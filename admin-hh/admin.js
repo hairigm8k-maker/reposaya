@@ -1,718 +1,1043 @@
-(function(){
-  function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-  function fmtBytes(b){ if(!b) return '0 B'; if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; if(b<1073741824) return (b/1048576).toFixed(2)+' MB'; return (b/1073741824).toFixed(2)+' GB'; }
-  function timeAgo(s){
-    if(!s) return '-';
-    try {
-      var t = new Date(String(s).replace(' ','T')+'Z').getTime();
-      var d = Date.now()-t;
-      if(d<60000) return 'just now';
-      var m = Math.floor(d/60000);
-      if(m<60) return m+'m ago';
-      var h = Math.floor(m/60);
-      if(h<24) return h+'h ago';
-      return Math.floor(h/24)+'d ago';
-    } catch(e){ return s; }
+/* =====================================================================
+   HairiHosting Admin Console
+   - Single IIFE, one global: window.AdminApp
+   - No inline onclick handlers: buttons use data-action + one delegated listener
+   - All requests go through api(); all list loaders go through fill()
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /* Helpers                                                             */
+  /* ------------------------------------------------------------------ */
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function toast(msg, type){
-    type = type || 'info';
-    var w = document.getElementById('toastWrap');
+
+  function fmtBytes(b) {
+    b = Number(b) || 0;
+    if (!b) return '0 B';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
+    return (b / 1073741824).toFixed(2) + ' GB';
+  }
+
+  // Accepts SQLite "YYYY-MM-DD HH:MM:SS" (UTC) and ISO strings. Returns Date or null.
+  function parseDate(s) {
+    if (s == null || s === '') return null;
+    var str = String(s).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) str += 'T00:00:00Z';
+    str = str.replace(' ', 'T');
+    if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(str)) str += 'Z';
+    var d = new Date(str);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function shortDur(ms) {
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return null;
+    if (m < 60) return m + 'm';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + 'h';
+    return Math.floor(h / 24) + 'd';
+  }
+
+  // "5m ago" for the past, "in 2d" for the future.
+  function timeAgo(s) {
+    var d = parseDate(s);
+    if (!d) return s ? String(s) : '-';
+    var diff = Date.now() - d.getTime();
+    if (diff >= 0) { var p = shortDur(diff); return p ? p + ' ago' : 'just now'; }
+    var f = shortDur(-diff);
+    return f ? 'in ' + f : 'in <1m';
+  }
+
+  function fmtDate(s) {
+    var d = parseDate(s);
+    if (!d) return '-';
+    try { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    catch (e) { return d.toDateString(); }
+  }
+
+  function fmtDateTime(s) {
+    var d = parseDate(s);
+    return d ? d.toLocaleString() : '-';
+  }
+
+  function toast(msg, type) {
+    var w = $('toastWrap');
+    if (!w) return;
     var e = document.createElement('div');
-    e.className = 'toast ' + type;
-    e.textContent = msg;
+    e.className = 'toast ' + (type || 'info');
+    e.textContent = String(msg == null ? '' : msg);
     w.appendChild(e);
-    setTimeout(function(){ e.style.transition = 'opacity .3s'; e.style.opacity = '0'; setTimeout(function(){ e.remove(); }, 300); }, 3500);
+    setTimeout(function () {
+      e.style.opacity = '0';
+      setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 300);
+    }, type === 'error' ? 5000 : 3500);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var t = document.createElement('textarea');
+      t.value = text;
+      t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+      document.body.appendChild(t);
+      t.select();
+      try { document.execCommand('copy') ? resolve() : reject(new Error('copy failed')); }
+      catch (e) { reject(e); }
+      document.body.removeChild(t);
+    });
+  }
+
+  function copyWithToast(text) {
+    copyText(String(text)).then(
+      function () { toast('Copied to clipboard', 'success'); },
+      function () { toast('Copy failed. Please select the text and copy it manually.', 'error'); }
+    );
+  }
+
+  // fetch wrapper: always resolves to parsed JSON or throws an Error with a readable message.
+  async function api(url, opts) {
+    opts = opts || {};
+    var init = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+    if (opts.body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    var r;
+    try { r = await fetch(url, init); }
+    catch (e) { throw new Error('Network error: ' + e.message); }
+    var d;
+    try { d = await r.json(); }
+    catch (e) { throw new Error('Unexpected server response (HTTP ' + r.status + ')'); }
+    if (r.status === 401) {
+      var err = new Error((d && d.error) || 'Session expired');
+      err.code = 'AUTH';
+      throw err;
+    }
+    return d;
+  }
+
+  function must(d) {
+    if (!d || !d.ok) throw new Error((d && d.error) || 'Request failed');
+    return d;
+  }
+
+  function errHtml(e) {
+    if (e && e.code === 'AUTH') {
+      return '<div class="alert alert-error"><strong>Session expired.</strong> Please <a href="/">sign in</a> again.</div>';
+    }
+    return '<div class="alert alert-error">' + esc((e && e.message) || 'Something went wrong') + '</div>';
+  }
+
+  // Load data into an element. Safe against: errors, element removed mid-request, out-of-order responses.
+  var fillSeq = {};
+  async function fill(elId, fetcher, build) {
+    var el = $(elId);
+    if (!el) return;
+    var mine = (fillSeq[elId] = (fillSeq[elId] || 0) + 1);
+    el.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
+    try {
+      var d = must(await fetcher());
+      if (mine !== fillSeq[elId] || !document.body.contains(el)) return;
+      el.innerHTML = build(d);
+    } catch (e) {
+      if (mine !== fillSeq[elId] || !document.body.contains(el)) return;
+      el.innerHTML = errHtml(e);
+    }
+  }
+
+  function header(title, sub, actions) {
+    return '<div class="page-header"><div class="page-header-row"><h1>' + esc(title) +
+      (sub ? ' <small>' + esc(sub) + '</small>' : '') + '</h1>' +
+      (actions ? '<div style="padding-bottom:4px">' + actions + '</div>' : '') + '</div></div>';
+  }
+
+  // Small button that dispatches through the delegated click handler.
+  function btn(action, label, cls, data) {
+    var a = '';
+    if (data) for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) a += ' data-' + k + '="' + esc(data[k]) + '"';
+    return '<button type="button" class="btn btn-sm' + (cls ? ' ' + cls : '') + '" data-action="' + action + '"' + a + '>' + esc(label) + '</button>';
+  }
+
+  function emptyRow(msg) { return '<div class="empty">' + esc(msg) + '</div>'; }
+
+  /* ------------------------------------------------------------------ */
+  /* Modals                                                              */
+  /* ------------------------------------------------------------------ */
+  var modalCtx = {};
+
+  function closeModal() {
+    var m = $('modalOverlay');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+    modalCtx = {};
+  }
+
+  function openModal(o) {
+    closeModal();
+    var ov = document.createElement('div');
+    ov.className = 'modal-backdrop';
+    ov.id = 'modalOverlay';
+    if (o.sticky) ov.setAttribute('data-sticky', '1');
+    ov.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" style="max-width:' + (o.width || 520) + 'px">' +
+        '<div class="modal-header"><button type="button" class="close" data-action="close-modal" aria-label="Close">&times;</button><h3>' + esc(o.title) + '</h3></div>' +
+        '<div class="modal-body">' + (o.body || '') + '</div>' +
+        '<div class="modal-footer">' + (o.footer || '') + '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    if (!o.sticky) {
+      ov.addEventListener('mousedown', function (e) { if (e.target === ov) closeModal(); });
+    }
+    setTimeout(function () {
+      var f = ov.querySelector('input:not([type=radio]):not([type=hidden]),select,textarea') || ov.querySelector('.btn-primary');
+      if (f) f.focus();
+    }, 30);
+    return ov;
+  }
+
+  function showCredentials(o) {
+    modalCtx = { copy: o.copy, onDone: o.onDone };
+    var rows = o.rows.map(function (r) {
+      return '<div class="kv-label">' + esc(r[0]) + '</div>' +
+        (r[2] ? '<code class="secret">' + esc(r[1]) + '</code>'
+              : '<div style="margin-bottom:12px;word-break:break-all">' + esc(r[1]) + '</div>');
+    }).join('');
+    var ov = openModal({
+      title: o.title, sticky: true, width: 480,
+      body: (o.note ? '<p class="muted">' + esc(o.note) + '</p>' : '') + rows +
+            (o.warn ? '<div class="alert alert-info" style="margin:0">' + esc(o.warn) + '</div>' : ''),
+      footer: '<button type="button" class="btn" data-action="copy-modal">Copy</button>' +
+              '<button type="button" class="btn btn-primary" data-action="modal-done">Done</button>'
+    });
+    modalCtx = { copy: o.copy, onDone: o.onDone };
+    return ov;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Plans                                                               */
+  /* ------------------------------------------------------------------ */
+  var PLANS = [
+    { id: 'monthly', label: 'Monthly', price: 'RM9.80 / month' },
+    { id: 'pro', label: 'Pro', price: 'RM49 / 5 months' },
+    { id: 'bisnes', label: 'Bisnes', price: 'RM117 / 1 year' }
+  ];
+  var PLAN_INFO = {
+    monthly: { label: 'MONTHLY', cls: 'badge-draft', desc: 'Monthly (1 bulan)' },
+    pro: { label: 'PRO', cls: 'badge-info', desc: 'Pro (5 bulan)' },
+    bisnes: { label: 'BISNES', cls: 'badge-warning', desc: 'Bisnes (1 tahun)' }
+  };
+  function planInfo(p) { return PLAN_INFO[p] || PLAN_INFO.pro; }
+
+  function planChooser(selected) {
+    return PLANS.map(function (p) {
+      var on = p.id === selected;
+      return '<label class="radio-opt' + (on ? ' selected' : '') + '"><input type="radio" name="plan" value="' + p.id + '"' + (on ? ' checked' : '') + '>' +
+        '<span><strong>' + p.label + '</strong><span class="opt-sub">' + p.price + '</span></span></label>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* App                                                                 */
+  /* ------------------------------------------------------------------ */
+  var PAGES = {
+    'overview': 'pageOverview',
+    'mailsender': 'pageMailsender',
+    'users': 'pageUsers',
+    'sites': 'pageSites',
+    'tokens': 'pageTokens',
+    'bulk-tokens': 'pageBulkTokens',
+    'notify': 'pageNotify',
+    'logs': 'pageLogs',
+    'aichat': 'pageAichat',
+    'settings': 'pageSettings',
+    'admins': 'pageAdmins',
+    'admin-sessions': 'pageAdminSessions',
+    'security-log': 'pageSecurityLog'
+  };
+
+  function hashPage() {
+    var h = (location.hash || '').replace(/^#/, '');
+    return Object.prototype.hasOwnProperty.call(PAGES, h) ? h : 'overview';
+  }
+
+  function closeDropdowns() {
+    var open = document.querySelectorAll('.dropdown.open');
+    for (var i = 0; i < open.length; i++) open[i].classList.remove('open');
   }
 
   var App = {
     user: null,
     page: 'overview',
-    init: async function(){
+    forms: {},
+    actions: {},
+    _renderToken: 0,
+    _chat: [],
+
+    init: async function () {
+      var main = $('main');
       try {
-        var r = await fetch('/api/auth/session');
-        var d = await r.json();
-        if (!d.ok || !d.authenticated) { document.getElementById('main').innerHTML = '<div class="loading">Not logged in. <a href="/" style="color:#34e8bb">Sign in</a></div>'; return; }
-        if (d.user.role !== 'admin' && d.user.role !== 'superadmin') { document.getElementById('main').innerHTML = '<div class="loading">Access denied.</div>'; return; }
+        var d = await api('/api/auth/session');
+        if (!d.ok || !d.authenticated) {
+          main.innerHTML = '<div class="alert alert-error"><strong>Not logged in.</strong> <a href="/">Sign in</a> to continue.</div>';
+          return;
+        }
+        if (d.user.role !== 'admin' && d.user.role !== 'superadmin') {
+          main.innerHTML = '<div class="alert alert-error"><strong>Access denied.</strong> This account is not an administrator.</div>';
+          return;
+        }
         this.user = d.user;
-        this.bindNav();
-        this.render('overview');
-      } catch(e) { document.getElementById('main').innerHTML = '<div class="loading" style="color:#ff8a8a">Error: ' + esc(e.message) + '</div>'; }
-    },
-    bindNav: function(){
-      var self = this;
-
-      // Close all dropdowns
-      function closeAll(){
-        document.querySelectorAll('.nav-group').forEach(function(g){ g.classList.remove('open'); });
+        $('navUser').textContent = d.user.name || d.user.email || 'Admin';
+        $('navCollapse').hidden = false;
+        $('navToggle').hidden = false;
+        this.go(hashPage());
+      } catch (e) {
+        main.innerHTML = errHtml(e);
       }
-
-      // Tab clicks (Dashboard)
-      document.querySelectorAll('.nav-tab[data-id]').forEach(function(el){
-        el.onclick = function(){
-          closeAll();
-          document.querySelectorAll('.nav-tab').forEach(function(x){ x.classList.remove('active'); });
-          document.querySelectorAll('.dropdown-item').forEach(function(x){ x.classList.remove('active'); });
-          el.classList.add('active');
-          self.page = el.dataset.id;
-          self.render(el.dataset.id);
-        };
-      });
-
-      // Toggle dropdowns
-      document.querySelectorAll('.nav-tab[data-toggle]').forEach(function(el){
-        el.onclick = function(e){
-          e.stopPropagation();
-          var group = el.closest('.nav-group');
-          var wasOpen = group.classList.contains('open');
-          closeAll();
-          if (!wasOpen) group.classList.add('open');
-        };
-      });
-
-      // Dropdown item clicks
-      document.querySelectorAll('.dropdown-item[data-id]').forEach(function(el){
-        el.onclick = function(){
-          var id = el.dataset.id;
-          closeAll();
-          document.querySelectorAll('.nav-tab').forEach(function(x){ x.classList.remove('active'); });
-          document.querySelectorAll('.dropdown-item').forEach(function(x){ x.classList.remove('active'); });
-          el.classList.add('active');
-          // Highlight parent group tab
-          var parentGroup = el.closest('.nav-group');
-          if (parentGroup) {
-            var parentTab = parentGroup.querySelector('.nav-tab.has-dropdown');
-            if (parentTab) parentTab.classList.add('active');
-          }
-          self.page = id;
-          self.render(id);
-        };
-      });
-
-      // Click outside closes dropdowns
-      document.addEventListener('click', function(e){
-        if (!e.target.closest('.nav-group')) closeAll();
-      });
-
-      // Log out
-      var lo = document.getElementById('navLogout');
-      if (lo) lo.onclick = function(){ if (confirm('Log out?')) fetch('/api/auth/logout',{method:'POST'}).finally(function(){ window.location.href='/'; }); };
     },
-    setPage: function(id){
+
+    highlight: function (id) {
+      var items = document.querySelectorAll('.nav li');
+      for (var i = 0; i < items.length; i++) items[i].classList.remove('active');
+      var links = document.querySelectorAll('.nav a[data-page]');
+      for (var j = 0; j < links.length; j++) {
+        if (links[j].getAttribute('data-page') !== id) continue;
+        var li = links[j].parentNode;
+        li.classList.add('active');
+        var dd = links[j].closest('.dropdown');
+        if (dd) dd.classList.add('active');
+      }
+    },
+
+    go: function (id) {
+      if (!this.user) return;
+      if (!Object.prototype.hasOwnProperty.call(PAGES, id)) id = 'overview';
       this.page = id;
-      document.querySelectorAll('.nav-tab[data-id]').forEach(function(x){ x.classList.toggle('active', x.dataset.id === id); });
-      this.render(id);
+      this.highlight(id);
+      closeDropdowns();
+      var nc = $('navCollapse');
+      if (nc) nc.classList.remove('in');
+      if (location.hash !== '#' + id) location.hash = '#' + id;
+      return this.render(id);
     },
-    render: async function(page){
-      var main = document.getElementById('main');
-      main.innerHTML = '<div class="loading">Loading...</div>';
+
+    setPage: function (id) { return this.go(id); },
+
+    render: async function (page) {
+      var main = $('main');
+      var token = ++this._renderToken;
+      main.innerHTML = '<div class="loading"><span class="spinner"></span>Loading...</div>';
+      window.scrollTo(0, 0);
       try {
-        if (page === 'overview') return await this.pageOverview(main);
-        if (page === 'users') return await this.pageUsers(main);
-        if (page === 'sites') return await this.pageSites(main);
-        if (page === 'tokens') return await this.pageTokens(main);
-    if (page === 'bulk-tokens' && this.pageBulkTokens) return await this.pageBulkTokens(main);
-        if (page === 'notify') return await this.pageNotify(main);
-        if (page === 'logs') return await this.pageLogs(main);
-        if (page === 'settings') return await this.pageSettings(main);
-        if (page === 'admins') return await this.pageAdmins(main);
-        if (page === 'admin-sessions') return await this.pageAdminSessions(main);
-    if (page === 'mailsender' && this.pageMailsender) return await this.pageMailsender(main);
-    if (page === 'aichat') return await this.pageAichat(main);
-        if (page === 'security-log') return await this.pageSecurityLog(main);
-      } catch(e){ main.innerHTML = '<div class="loading" style="color:#ff8a8a">Error: ' + esc(e.message) + '</div>'; }
+        var fnName = PAGES[page];
+        var fn = fnName && this[fnName];
+        if (typeof fn !== 'function') throw new Error('This page is not available (its script did not load). Try refreshing.');
+        await fn.call(this, main, token);
+      } catch (e) {
+        if (token === this._renderToken) main.innerHTML = errHtml(e);
+      }
     }
   };
   window.AdminApp = App;
-  App.pageOverview = async function(main){
-    var r = await fetch('/api/admin/stats');
-    var d = await r.json();
-    if (!d.ok) throw new Error(d.error);
-    var s = d.stats;
-    main.innerHTML =
-      '<div class="eyebrow">Overview</div>' +
-      '<h1 class="page-title">Command Center</h1>' +
-      '<p class="page-sub">Welcome back, ' + esc(this.user.name || 'Admin') + '. Here\'s what\'s happening across HairiHosting.</p>' +
 
-      '<div class="grid">' +
-        '<div class="card card-teal hoverable" onclick="AdminApp.setPage(\'users\')">' +
-          '<div class="card-title">Users</div>' +
-          '<div class="card-value">' + s.users + '</div>' +
-          '<div class="card-meta">' + s.active_users + ' active</div>' +
-        '</div>' +
-        '<div class="card card-lav hoverable" onclick="AdminApp.setPage(\'sites\')">' +
-          '<div class="card-title">Sites</div>' +
-          '<div class="card-value">' + s.sites + '</div>' +
-          '<div class="card-meta">' + s.live_sites + ' live</div>' +
-        '</div>' +
-        '<div class="card card-pink hoverable" onclick="AdminApp.setPage(\'tokens\')">' +
-          '<div class="card-title">Tokens</div>' +
-          '<div class="card-value">' + s.active_tokens + '</div>' +
-          '<div class="card-meta">active now</div>' +
-        '</div>' +
-        '<div class="card card-blue hoverable" onclick="AdminApp.setPage(\'logs\')">' +
-          '<div class="card-title">Visitors</div>' +
-          '<div class="card-value">' + s.visitors + '</div>' +
-          '<div class="card-meta">all time</div>' +
-        '</div>' +
-      '</div>' +
+  /* ------------------------------------------------------------------ */
+  /* Delegated events                                                    */
+  /* ------------------------------------------------------------------ */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!e.target.closest || !e.target.closest('.dropdown')) closeDropdowns();
+    if (!el) return;
+    var fn = App.actions[el.getAttribute('data-action')];
+    if (!fn) return;
+    e.preventDefault();
+    fn.call(App, el.dataset, el);
+  });
 
-      '<div class="hero">' +
-        '<h2>System Status</h2>' +
-        '<p>' + fmtBytes(s.storage_bytes) + ' storage used across ' + s.files + ' files · Cloudflare edge network</p>' +
-      '</div>' +
+  document.addEventListener('submit', function (e) {
+    var name = e.target.getAttribute && e.target.getAttribute('data-form');
+    if (!name || !App.forms[name]) return;
+    e.preventDefault();
+    App.forms[name].call(App, e.target);
+  });
 
-      '<div class="grid-2">' +
-        '<div class="card"><div class="card-title">Recent Users</div>' +
-          (d.recent_users.length ? '<table><tbody>' + d.recent_users.map(function(u){ return '<tr><td><div style="font-weight:600">' + esc(u.name || '-') + '</div><div style="font-size:11px;color:#c0c1c6;font-family:var(--mono)">' + esc(u.email) + '</div></td><td style="text-align:right;font-size:11px;color:#c0c1c6;font-family:var(--mono);white-space:nowrap">' + timeAgo(u.created_at) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p style="color:#c0c1c6;text-align:center;padding:20px;font-size:13px">No users yet</p>') +
-        '</div>' +
-        '<div class="card"><div class="card-title">Recent Sites</div>' +
-          (d.recent_sites.length ? '<table><tbody>' + d.recent_sites.map(function(x){ return '<tr><td><div style="font-weight:600">' + esc(x.name) + '</div><div style="font-size:11px;color:#c0c1c6;font-family:var(--mono)">' + esc(x.subdomain) + '</div></td><td style="text-align:right"><span class="badge badge-' + (x.status === 'live' ? 'live' : 'draft') + '">' + x.status + '</span></td></tr>'; }).join('') + '</tbody></table>' : '<p style="color:#c0c1c6;text-align:center;padding:20px;font-size:13px">No sites yet</p>') +
-        '</div>' +
-      '</div>';
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || t.type !== 'radio') return;
+    var scope = t.closest('form') || document;
+    var radios = scope.querySelectorAll('input[type=radio]');
+    for (var i = 0; i < radios.length; i++) {
+      if (radios[i].name !== t.name) continue;
+      var lab = radios[i].closest('.radio-opt');
+      if (lab) lab.classList.toggle('selected', radios[i].checked);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    closeDropdowns();
+    var m = $('modalOverlay');
+    if (m && m.getAttribute('data-sticky') !== '1') closeModal();
+  });
+
+  window.addEventListener('hashchange', function () {
+    if (!App.user) return;
+    var h = hashPage();
+    if (h !== App.page) App.go(h);
+  });
+
+  App.actions['go'] = function (d) { App.go(d.page); };
+  App.actions['toggle-dropdown'] = function (d, el) {
+    var li = el.closest('.dropdown');
+    var was = li.classList.contains('open');
+    closeDropdowns();
+    if (!was) li.classList.add('open');
+  };
+  App.actions['toggle-nav'] = function () { $('navCollapse').classList.toggle('in'); };
+  App.actions['logout'] = function () {
+    if (!confirm('Log out?')) return;
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
+      .catch(function () {})
+      .then(function () { window.location.href = '/'; });
+  };
+  App.actions['close-modal'] = function () { closeModal(); };
+  App.actions['copy-modal'] = function () { if (modalCtx.copy != null) copyWithToast(modalCtx.copy); };
+  App.actions['modal-done'] = function () {
+    var cb = modalCtx.onDone;
+    closeModal();
+    if (typeof cb === 'function') cb();
   };
 
-  App.pageUsers = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Manage</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:32px"><div><h1 class="page-title">Users</h1><p class="page-sub" style="margin-bottom:0">Manage all HairiHosting accounts</p></div><button class="btn btn-primary" id="btnNewUser">+ New User</button></div>' +
-      '<div class="card" style="margin-bottom:16px;padding:16px"><input class="input" id="userSearch" placeholder="Search by name, email or username..."></div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="userList"><div class="loading">Loading...</div></div></div>';
-    document.getElementById('btnNewUser').onclick = function(){ App.showNewUserModal(); };
-    var s = document.getElementById('userSearch');
-    var t = null;
-    s.oninput = function(){ clearTimeout(t); t = setTimeout(function(){ App.loadUsers(s.value); }, 300); };
-    App.loadUsers('');
-  };
+  /* ------------------------------------------------------------------ */
+  /* Overview                                                            */
+  /* ------------------------------------------------------------------ */
+  function tile(page, title, value, meta, color) {
+    return '<a class="tile tile-' + color + '" href="#' + page + '" data-action="go" data-page="' + page + '">' +
+      '<div class="tile-title">' + esc(title) + '</div>' +
+      '<div class="tile-value">' + esc(value) + '</div>' +
+      '<div class="tile-meta">' + esc(meta) + '</div></a>';
+  }
 
-  App.loadUsers = async function(q){
-    var el = document.getElementById('userList');
-    el.innerHTML = '<div class="loading">Loading...</div>';
-    var r = await fetch('/api/admin/users?q=' + encodeURIComponent(q || ''));
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff9592">' + esc(d.error) + '</div>'; return; }
-    if (!d.users.length) { el.innerHTML = '<div class="loading">No users found</div>'; return; }
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>User</th><th>Plan</th><th>Expires</th><th>Status</th><th>Sites</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
-      d.users.map(function(u){
-        var planLabel = u.plan === 'bisnes' ? 'BISNES' : 'PRO';
-        var planCls = u.plan === 'bisnes' ? 'badge-live' : 'badge-draft';
-        var expiresAt = u.plan_expires_at ? new Date(u.plan_expires_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '-';
-        var expired = u.plan_expires_at && new Date(u.plan_expires_at).getTime() < Date.now();
-        return '<tr><td><div style="font-weight:600">' + esc(u.name || '-') + '</div><div style="font-size:11px;color:#a1a4a5;font-family:var(--mono)">' + esc(u.email) + '</div>' + (u.username ? '<div style="font-size:10px;color:#a1a4a5;opacity:.7">@' + esc(u.username) + '</div>' : '') + '</td>' +
-          '<td><span class="badge ' + planCls + '">' + planLabel + '</span></td>' +
-          '<td style="font-family:var(--mono);font-size:12px;' + (expired ? 'color:#ff9592;' : 'color:#a1a4a5;') + '">' + expiresAt + '</td>' +
-          '<td><span class="badge badge-' + (u.status === 'active' ? 'active' : 'suspended') + '">' + u.status + '</span></td>' +
-          '<td style="font-family:var(--mono);font-size:13px">' + u.site_count + '</td>' +
-          '<td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" onclick="AdminApp.extendUser(' + u.id + ',\'' + esc(u.name || u.email) + '\')">Extend</button> ' +
-          '<button class="btn btn-sm" onclick="AdminApp.changePlan(' + u.id + ',\'' + u.plan + '\',\'' + esc(u.name || u.email) + '\')">Plan</button> ' +
-          '<button class="btn btn-sm" onclick="AdminApp.toggleUser(' + u.id + ',\'' + u.status + '\',\'' + esc(u.email) + '\')">' + (u.status === 'active' ? 'Suspend' : 'Activate') + '</button> ' +
-          '<button class="btn btn-sm btn-primary" style="margin-right:6px;background:#cc9166;border:none;color:#000;" onclick="AdminApp.resetStudent(' + u.id + ',\'' + esc(u.email) + '\')">Reset</button><button class="btn btn-sm btn-danger" onclick="AdminApp.deleteUser(' + u.id + ',\'' + esc(u.email) + '\')">Delete</button></td></tr>';
-      }).join('') + '</tbody></table></div>';
-  };
-
-  App.changePlan = function(id, current, name){
-    var newPlan = current === 'bisnes' ? 'pro' : 'bisnes';
-    var label = newPlan === 'bisnes' ? 'Bisnes (2 tahun)' : 'Pro (5 bulan)';
-    if (!confirm('Tukar ' + name + ' ke ' + label + '?\n\nExpiry akan reset.')) return;
-    (async function(){
-      var r = await fetch('/api/admin/users?id=' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: newPlan }) });
-      var d = await r.json();
-      if (d.ok) { toast('Plan updated','success'); App.loadUsers(document.getElementById('userSearch').value); }
-      else toast(d.error,'error');
-    })();
-  };
-
-  App.extendUser = function(id, name){
-    if (!confirm('Extend plan untuk ' + name + '?\n\nTempoh sama dengan plan semasa.')) return;
-    (async function(){
-      var r = await fetch('/api/admin/users?id=' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ extend: true }) });
-      var d = await r.json();
-      if (d.ok) { toast('Plan extended','success'); App.loadUsers(document.getElementById('userSearch').value); }
-      else toast(d.error,'error');
-    })();
-  };
-
-  App.showNewUserModal = function(){
-    var m = document.createElement('div');
-    m.id = 'modalOverlay';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto';
-    m.innerHTML = '<div style="background:#000;border:1px solid #292d30;border-radius:16px;padding:32px;max-width:520px;width:100%;margin:auto">' +
-      '<div class="eyebrow">Create</div>' +
-      '<h3 style="font-family:var(--serif);font-weight:400;font-size:28px;letter-spacing:-.04em;margin-bottom:24px;color:#fff">New User</h3>' +
-      '<div style="margin-bottom:16px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;display:block;margin-bottom:8px">Name</label><input class="input" id="nName" placeholder="Full name"></div>' +
-      '<div style="margin-bottom:16px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;display:block;margin-bottom:8px">Email</label><input class="input" id="nEmail" type="email" placeholder="user@example.com"></div>' +
-      '<div style="margin-bottom:24px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;display:block;margin-bottom:10px">Plan</label>' +
-        '<div style="display:flex;flex-direction:column;gap:10px">' +
-          '<label style="cursor:pointer;padding:14px 16px;border:2px solid #292d30;border-radius:8px;display:flex;align-items:center;gap:12px;transition:all .15s" class="plan-opt" data-plan="monthly"><input type="radio" name="nPlan" value="monthly" style="flex-shrink:0"><div style="flex:1;min-width:0"><div style="font-size:14px;color:#f0f0f0;font-weight:600">Monthly</div><div style="font-size:12px;color:#a1a4a5;font-family:var(--mono);margin-top:2px">RM9.80 / month</div></div></label>' +
-          '<label style="cursor:pointer;padding:14px 16px;border:2px solid #292d30;border-radius:8px;display:flex;align-items:center;gap:12px;transition:all .15s" class="plan-opt" data-plan="pro"><input type="radio" name="nPlan" value="pro" checked style="flex-shrink:0"><div style="flex:1;min-width:0"><div style="font-size:14px;color:#f0f0f0;font-weight:600">Pro</div><div style="font-size:12px;color:#a1a4a5;font-family:var(--mono);margin-top:2px">RM49 / 5 months</div></div></label>' +
-          '<label style="cursor:pointer;padding:14px 16px;border:2px solid #292d30;border-radius:8px;display:flex;align-items:center;gap:12px;transition:all .15s" class="plan-opt" data-plan="bisnes"><input type="radio" name="nPlan" value="bisnes" style="flex-shrink:0"><div style="flex:1;min-width:0"><div style="font-size:14px;color:#f0f0f0;font-weight:600">Bisnes</div><div style="font-size:12px;color:#a1a4a5;font-family:var(--mono);margin-top:2px">RM117 / 1 year</div></div></label>' +
+  App.pageOverview = function (main) {
+    main.innerHTML = header('Dashboard', 'Welcome back, ' + ((this.user && this.user.name) || 'Admin')) +
+      '<div id="ovBody"></div>';
+    return fill('ovBody', function () { return api('/api/admin/stats'); }, function (d) {
+      var s = d.stats || {};
+      var ru = d.recent_users || [];
+      var rs = d.recent_sites || [];
+      return '<div class="row-4">' +
+          tile('users', 'Users', s.users || 0, (s.active_users || 0) + ' active', 'blue') +
+          tile('sites', 'Sites', s.sites || 0, (s.live_sites || 0) + ' live', 'green') +
+          tile('tokens', 'Tokens', s.active_tokens || 0, 'active now', 'orange') +
+          tile('logs', 'Visitors', s.visitors || 0, 'all time', 'teal') +
         '</div>' +
-      '</div>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="nCancel">Cancel</button><button class="btn btn-primary" id="nCreate">Create User</button></div>' +
-    '</div>';
-    document.body.appendChild(m);
-    document.getElementById('nCancel').onclick = function(){ m.remove(); };
-    document.getElementById('nCreate').onclick = function(){ App.createUser(); };
-    m.querySelectorAll('.plan-opt').forEach(function(el){
-      el.onclick = function(){
-        m.querySelectorAll('.plan-opt').forEach(function(x){ x.style.borderColor='#292d30'; x.style.background='transparent'; });
-        el.style.borderColor = '#9281f7';
-        el.style.background = 'rgba(146,129,247,.08)';
-        el.querySelector('input').checked = true;
-      };
+        '<div class="hero"><h2>System Status</h2><p>' + esc(fmtBytes(s.storage_bytes)) + ' storage used across ' + esc(s.files || 0) + ' files &middot; Cloudflare edge network</p></div>' +
+        '<div class="row-2">' +
+          '<div class="card"><div class="card-head">Recent Users</div><div class="card-body flush">' +
+            (ru.length ? '<table class="table table-striped"><tbody>' + ru.map(function (u) {
+              return '<tr><td><strong>' + esc(u.name || '-') + '</strong><div class="small muted mono">' + esc(u.email) + '</div></td>' +
+                '<td class="text-right small muted nowrap vmid">' + esc(timeAgo(u.created_at)) + '</td></tr>';
+            }).join('') + '</tbody></table>' : emptyRow('No users yet')) +
+          '</div></div>' +
+          '<div class="card"><div class="card-head">Recent Sites</div><div class="card-body flush">' +
+            (rs.length ? '<table class="table table-striped"><tbody>' + rs.map(function (x) {
+              return '<tr><td><strong>' + esc(x.name) + '</strong><div class="small muted mono">' + esc(x.subdomain) + '</div></td>' +
+                '<td class="text-right vmid"><span class="badge badge-' + (x.status === 'live' ? 'live' : 'draft') + '">' + esc(x.status) + '</span></td></tr>';
+            }).join('') + '</tbody></table>' : emptyRow('No sites yet')) +
+          '</div></div>' +
+        '</div>';
     });
-    var proEl = m.querySelector('.plan-opt[data-plan="pro"]');
-    if (proEl) { proEl.style.borderColor = '#9281f7'; proEl.style.background = 'rgba(146,129,247,.08)'; }
-    setTimeout(function(){ document.getElementById('nName').focus(); }, 100);
   };
 
-  App.createUser = async function(){
-    var name = document.getElementById('nName').value.trim();
-    var email = document.getElementById('nEmail').value.trim();
-    var planEl = document.querySelector('input[name="nPlan"]:checked');
-    var plan = planEl ? planEl.value : 'pro';
-    if (!name || !email) { toast('Name and email required','error'); return; }
-    var btn = document.getElementById('nCreate');
-    btn.disabled = true; btn.textContent = 'Creating...';
+  /* ------------------------------------------------------------------ */
+  /* Users                                                               */
+  /* ------------------------------------------------------------------ */
+  function bindSearch(inputId, loader) {
+    var s = $(inputId), t = null;
+    if (!s) return;
+    s.addEventListener('input', function () {
+      clearTimeout(t);
+      t = setTimeout(function () { loader(s.value); }, 300);
+    });
+  }
+
+  function currentSearch(id) { var s = $(id); return s ? s.value : ''; }
+
+  App.pageUsers = function (main) {
+    main.innerHTML = header('Users', 'Manage all HairiHosting accounts',
+        '<button type="button" class="btn btn-primary" data-action="new-user">+ New User</button>') +
+      '<div class="card"><div class="card-body search-bar"><input class="input" id="userSearch" placeholder="Search by name, email or username..." autocomplete="off"></div></div>' +
+      '<div class="card"><div class="card-body flush" id="userList"></div></div>';
+    bindSearch('userSearch', function (q) { App.loadUsers(q); });
+    return App.loadUsers('');
+  };
+
+  App.loadUsers = function (q) {
+    return fill('userList', function () { return api('/api/admin/users?q=' + encodeURIComponent(q || '')); }, function (d) {
+      if (!d.users || !d.users.length) return emptyRow('No users found');
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>User</th><th>Plan</th><th>Expires</th><th>Status</th><th>Sites</th><th class="text-right">Actions</th></tr></thead><tbody>' +
+        d.users.map(function (u) {
+          var p = planInfo(u.plan);
+          var exp = parseDate(u.plan_expires_at);
+          var expired = !!(exp && exp.getTime() < Date.now());
+          var active = u.status === 'active';
+          return '<tr><td><strong>' + esc(u.name || '-') + '</strong><div class="small muted mono">' + esc(u.email) + '</div>' +
+              (u.username ? '<div class="small muted">@' + esc(u.username) + '</div>' : '') + '</td>' +
+            '<td class="vmid"><span class="badge ' + p.cls + '">' + p.label + '</span></td>' +
+            '<td class="nowrap vmid' + (expired ? ' text-error' : '') + '">' + esc(fmtDate(u.plan_expires_at)) + (expired ? ' <span class="small">(expired)</span>' : '') + '</td>' +
+            '<td class="vmid"><span class="badge badge-' + (active ? 'active' : 'suspended') + '">' + esc(u.status) + '</span></td>' +
+            '<td class="vmid">' + esc(u.site_count || 0) + '</td>' +
+            '<td class="text-right nowrap vmid actions">' +
+              btn('extend-user', 'Extend', '', { id: u.id, name: u.name || u.email }) +
+              btn('change-plan', 'Plan', '', { id: u.id, plan: u.plan || 'pro', name: u.name || u.email }) +
+              btn('toggle-user', active ? 'Suspend' : 'Activate', '', { id: u.id, status: u.status, email: u.email }) +
+              btn('reset-student', 'Reset', 'btn-warning', { id: u.id, email: u.email }) +
+              btn('delete-user', 'Delete', 'btn-danger', { id: u.id, email: u.email }) +
+            '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+  };
+
+  function refreshUsers() { if ($('userList')) App.loadUsers(currentSearch('userSearch')); }
+
+  App.extendUser = async function (id, name) {
+    if (!confirm('Extend plan for ' + name + '?\n\nThe same duration as the current plan will be added.')) return;
     try {
-      var r = await fetch('/api/admin/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, email: email, plan: plan }) });
-      var d = await r.json();
-      if (!d.ok) { toast(d.error,'error'); btn.disabled = false; btn.textContent = 'Create User'; return; }
-      document.getElementById('modalOverlay').remove();
+      must(await api('/api/admin/users?id=' + encodeURIComponent(id), { method: 'PATCH', body: { extend: true } }));
+      toast('Plan extended', 'success');
+      refreshUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  App.changePlan = function (id, current, name) {
+    openModal({
+      title: 'Change Plan', width: 440,
+      body: '<form id="changePlanForm" data-form="change-plan" data-id="' + esc(id) + '" data-name="' + esc(name) + '">' +
+        '<p>Choose a new plan for <strong>' + esc(name) + '</strong>.</p>' + planChooser(PLAN_INFO[current] ? current : 'pro') +
+        '<p class="help-block">The expiry date is reset to the full duration of the selected plan.</p></form>',
+      footer: '<button type="button" class="btn" data-action="close-modal">Cancel</button>' +
+              '<button type="submit" class="btn btn-primary" id="cpSave" form="changePlanForm">Save Plan</button>'
+    });
+  };
+
+  App.forms['change-plan'] = async function (f) {
+    var picked = f.querySelector('input[name=plan]:checked');
+    if (!picked) { toast('Select a plan', 'error'); return; }
+    var b = $('cpSave');
+    if (b) { b.disabled = true; b.textContent = 'Saving...'; }
+    try {
+      must(await api('/api/admin/users?id=' + encodeURIComponent(f.getAttribute('data-id')), { method: 'PATCH', body: { plan: picked.value } }));
+      closeModal();
+      toast('Plan updated', 'success');
+      refreshUsers();
+    } catch (e) {
+      toast(e.message, 'error');
+      if (b) { b.disabled = false; b.textContent = 'Save Plan'; }
+    }
+  };
+
+  App.showNewUserModal = function () {
+    openModal({
+      title: 'New User', width: 500,
+      body: '<form id="newUserForm" data-form="new-user" novalidate>' +
+        '<div class="form-group"><label for="nName">Name</label><input class="input" id="nName" placeholder="Full name" autocomplete="off"></div>' +
+        '<div class="form-group"><label for="nEmail">Email</label><input class="input" id="nEmail" type="email" placeholder="user@example.com" autocomplete="off"></div>' +
+        '<div class="form-group" style="margin-bottom:0"><label>Plan</label>' + planChooser('pro') + '</div></form>',
+      footer: '<button type="button" class="btn" data-action="close-modal">Cancel</button>' +
+              '<button type="submit" class="btn btn-primary" id="nCreate" form="newUserForm">Create User</button>'
+    });
+  };
+
+  App.forms['new-user'] = function () { return App.createUser(); };
+
+  App.createUser = async function () {
+    var name = ($('nName') || {}).value || '';
+    var email = ($('nEmail') || {}).value || '';
+    name = name.trim(); email = email.trim();
+    var planEl = document.querySelector('#newUserForm input[name=plan]:checked');
+    var plan = planEl ? planEl.value : 'pro';
+    if (!name || !email) { toast('Name and email required', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Enter a valid email address', 'error'); return; }
+    var b = $('nCreate');
+    b.disabled = true; b.textContent = 'Creating...';
+    try {
+      var d = must(await api('/api/admin/users', { method: 'POST', body: { name: name, email: email, plan: plan } }));
+      closeModal();
       App.showTempPassword(d.user.email, d.user.temp_password, d.user.plan);
-    } catch(e) { toast('Error: ' + e.message,'error'); btn.disabled = false; btn.textContent = 'Create User'; }
+    } catch (e) {
+      toast(e.message, 'error');
+      b.disabled = false; b.textContent = 'Create User';
+    }
   };
 
-  App.showTempPassword = function(email, pass, plan){
-    var planLabel = plan === 'bisnes' ? 'Bisnes (2 tahun)' : 'Pro (5 bulan)';
-    var m = document.createElement('div');
-    m.id = 'modalOverlay';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
-    m.innerHTML = '<div style="background:#000;border:1px solid #292d30;border-radius:16px;padding:32px;max-width:480px;width:100%">' +
-      '<div class="eyebrow" style="color:#3ad389">User Created</div>' +
-      '<h3 style="font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:-.04em;margin-bottom:8px;color:#fff">Save credentials</h3>' +
-      '<p style="font-size:13px;color:#a1a4a5;margin-bottom:20px">Share with the user. They can change password after login.</p>' +
-      '<div style="background:#0b0e14;border:1px solid #292d30;border-radius:6px;padding:16px;margin-bottom:20px">' +
-        '<div style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;margin-bottom:6px">Email</div>' +
-        '<div style="font-family:var(--mono);font-size:13px;margin-bottom:14px;color:#f0f0f0;word-break:break-all">' + esc(email) + '</div>' +
-        '<div style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;margin-bottom:6px">Plan</div>' +
-        '<div style="font-size:14px;color:#f0f0f0;margin-bottom:14px">' + esc(planLabel) + '</div>' +
-        '<div style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;margin-bottom:6px">Temp Password</div>' +
-        '<div style="font-family:var(--mono);font-size:16px;font-weight:500;color:#9281f7;word-break:break-all">' + esc(pass) + '</div>' +
-      '</div>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="tpCopy">Copy</button><button class="btn btn-primary" id="tpDone">Done</button></div>' +
-    '</div>';
-    document.body.appendChild(m);
-    document.getElementById('tpCopy').onclick = function(){ navigator.clipboard.writeText('Email: ' + email + '\nPlan: ' + planLabel + '\nPassword: ' + pass).then(function(){ toast('Copied','success'); }); };
-    document.getElementById('tpDone').onclick = function(){ m.remove(); App.loadUsers(''); };
+  App.showTempPassword = function (email, pass, plan) {
+    var planLabel = planInfo(plan).desc;
+    showCredentials({
+      title: 'User Created',
+      note: 'Share these credentials with the user. They can change the password after logging in.',
+      rows: [['Email', email], ['Plan', planLabel], ['Temp Password', pass, true]],
+      copy: 'Email: ' + email + '\nPlan: ' + planLabel + '\nPassword: ' + pass,
+      onDone: refreshUsers
+    });
   };
 
-  App.toggleUser = async function(id, status, email){
+  App.toggleUser = async function (id, status, email) {
     var newStatus = status === 'active' ? 'suspended' : 'active';
     if (!confirm((status === 'active' ? 'Suspend' : 'Activate') + ' user ' + email + '?')) return;
-    var r = await fetch('/api/admin/users?id=' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: newStatus }) });
-    var d = await r.json();
-    if (d.ok) { toast('User ' + newStatus,'success'); App.loadUsers(document.getElementById('userSearch').value); }
-    else toast(d.error,'error');
+    try {
+      must(await api('/api/admin/users?id=' + encodeURIComponent(id), { method: 'PATCH', body: { status: newStatus } }));
+      toast('User ' + newStatus, 'success');
+      refreshUsers();
+    } catch (e) { toast(e.message, 'error'); }
   };
 
-  App.deleteUser = async function(id, email){
+  App.deleteUser = async function (id, email) {
     if (!confirm('DELETE user ' + email + '?\n\nPermanently removes ALL their data. Cannot be undone.')) return;
     if (!confirm('Final confirm?')) return;
-    var r = await fetch('/api/admin/users?id=' + id, { method: 'DELETE' });
-    var d = await r.json();
-    if (d.ok) { toast('User deleted','success'); App.loadUsers(document.getElementById('userSearch').value); }
-    else toast(d.error,'error');
-  };
-
-  App.pageTokens = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Manage</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:32px"><div><h1 class="page-title">Login Tokens</h1><p class="page-sub" style="margin-bottom:0">Single-use tokens for user access</p></div><button class="btn btn-primary" id="btnNewToken">+ Generate</button></div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="tokenList"><div class="loading">Loading...</div></div></div>';
-    document.getElementById('btnNewToken').onclick = function(){ App.showNewTokenModal(); };
-    App.loadTokens();
-  };
-
-  App.loadTokens = async function(){
-    var el = document.getElementById('tokenList');
-    el.innerHTML = '<div class="loading">Loading...</div>';
-    var r = await fetch('/api/admin/tokens');
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff8a8a">' + esc(d.error) + '</div>'; return; }
-    if (!d.tokens.length) { el.innerHTML = '<div class="loading">No tokens yet</div>'; return; }
-    var now = Date.now();
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>User</th><th>Label</th><th>Prefix</th><th>Status</th><th>Expires</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
-      d.tokens.map(function(t){
-        var status = t.used_at ? 'USED' : (new Date(t.expires_at).getTime() < now ? 'EXPIRED' : 'ACTIVE');
-        var cls = status === 'ACTIVE' ? 'active' : (status === 'USED' ? 'used' : 'suspended');
-        return '<tr><td><div style="font-weight:600">' + esc(t.name || '-') + '</div><div style="font-size:11px;color:#c0c1c6;font-family:var(--mono)">' + esc(t.email) + '</div></td>' +
-          '<td>' + esc(t.label || '-') + '</td>' +
-          '<td style="font-family:var(--mono);font-size:12px;color:#c0c1c6">' + esc(t.token_prefix) + '...</td>' +
-          '<td><span class="badge badge-' + cls + '">' + status + '</span></td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#c0c1c6;white-space:nowrap">' + timeAgo(t.expires_at) + '</td>' +
-          '<td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="AdminApp.revokeToken(' + t.id + ')">Revoke</button></td></tr>';
-      }).join('') + '</tbody></table></div>';
-  };
-
-  App.showNewTokenModal = async function(){
-    var r = await fetch('/api/admin/users');
-    var d = await r.json();
-    if (!d.ok) { toast(d.error,'error'); return; }
-    var opts = d.users.map(function(u){ return '<option value="' + u.id + '">' + esc(u.name || u.email) + ' — ' + esc(u.email) + '</option>'; }).join('');
-    var m = document.createElement('div');
-    m.id = 'modalOverlay';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(1,28,66,.85);backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
-    m.innerHTML = '<div style="background:#0a2757;border:1px solid rgba(52,232,187,.3);border-radius:6px;padding:32px;max-width:460px;width:100%">' +
-      '<div class="eyebrow">Generate</div>' +
-      '<h3 style="font-family:var(--display);font-weight:300;font-size:28px;letter-spacing:-.56px;margin-bottom:24px">Login Token</h3>' +
-      '<div style="margin-bottom:16px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;display:block;margin-bottom:6px">User</label><select class="input" id="tkUser">' + opts + '</select></div>' +
-      '<div style="margin-bottom:16px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;display:block;margin-bottom:6px">Label (optional)</label><input class="input" id="tkLabel" placeholder="e.g. First login"></div>' +
-      '<div style="margin-bottom:24px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;display:block;margin-bottom:6px">Expires in</label><select class="input" id="tkExp"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></div>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" id="tkCancel">Cancel</button><button class="btn btn-primary" id="tkGen">Generate</button></div>' +
-    '</div>';
-    document.body.appendChild(m);
-    document.getElementById('tkCancel').onclick = function(){ m.remove(); };
-    document.getElementById('tkGen').onclick = function(){ App.createToken(); };
-  };
-
-  App.createToken = async function(){
-    var uid = document.getElementById('tkUser').value;
-    var label = document.getElementById('tkLabel').value.trim();
-    var exp = document.getElementById('tkExp').value;
-    var btn = document.getElementById('tkGen');
-    btn.disabled = true; btn.textContent = 'Generating...';
     try {
-      var r = await fetch('/api/admin/tokens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: parseInt(uid), label: label, expires_days: parseInt(exp) }) });
-      var d = await r.json();
-      if (!d.ok) { toast(d.error,'error'); btn.disabled = false; btn.textContent = 'Generate'; return; }
-      document.getElementById('modalOverlay').remove();
+      must(await api('/api/admin/users?id=' + encodeURIComponent(id), { method: 'DELETE' }));
+      toast('User deleted', 'success');
+      refreshUsers();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  App.resetStudent = async function (id, email) {
+    if (!confirm('Reset akaun untuk ' + email + '? Pelajar akan di-logout dan dapat password baru.')) return;
+    try {
+      var d = must(await api('/api/admin/reset-student', { method: 'POST', body: { user_id: parseInt(id, 10) } }));
+      showCredentials({
+        title: 'Reset Berjaya',
+        note: 'Password baru untuk ' + email + ' telah dijana.',
+        rows: [['Password Baru', d.new_password, true]],
+        warn: 'Sila berikan password ini kepada pelajar. Ia tidak akan dipaparkan lagi.',
+        copy: d.new_password,
+        onDone: refreshUsers
+      });
+      refreshUsers();
+    } catch (e) { toast('Gagal: ' + e.message, 'error'); }
+  };
+
+  App.actions['new-user'] = function () { App.showNewUserModal(); };
+  App.actions['extend-user'] = function (d) { App.extendUser(d.id, d.name); };
+  App.actions['change-plan'] = function (d) { App.changePlan(d.id, d.plan, d.name); };
+  App.actions['toggle-user'] = function (d) { App.toggleUser(d.id, d.status, d.email); };
+  App.actions['reset-student'] = function (d) { App.resetStudent(d.id, d.email); };
+  App.actions['delete-user'] = function (d) { App.deleteUser(d.id, d.email); };
+
+  /* ------------------------------------------------------------------ */
+  /* Login tokens                                                        */
+  /* ------------------------------------------------------------------ */
+  App.pageTokens = function (main) {
+    main.innerHTML = header('Login Tokens', 'Single-use tokens for user access',
+        '<button type="button" class="btn btn-primary" data-action="new-token">+ Generate</button>') +
+      '<div class="card"><div class="card-body flush" id="tokenList"></div></div>';
+    return App.loadTokens();
+  };
+
+  App.loadTokens = function () {
+    return fill('tokenList', function () { return api('/api/admin/tokens'); }, function (d) {
+      if (!d.tokens || !d.tokens.length) return emptyRow('No tokens yet');
+      var now = Date.now();
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>User</th><th>Label</th><th>Prefix</th><th>Status</th><th>Expires</th><th class="text-right">Actions</th></tr></thead><tbody>' +
+        d.tokens.map(function (t) {
+          var exp = parseDate(t.expires_at);
+          var status = t.used_at ? 'USED' : (exp && exp.getTime() < now ? 'EXPIRED' : 'ACTIVE');
+          var cls = status === 'ACTIVE' ? 'active' : (status === 'USED' ? 'used' : 'suspended');
+          return '<tr><td><strong>' + esc(t.name || '-') + '</strong><div class="small muted mono">' + esc(t.email) + '</div></td>' +
+            '<td class="vmid">' + esc(t.label || '-') + '</td>' +
+            '<td class="vmid mono small">' + esc(t.token_prefix) + '...</td>' +
+            '<td class="vmid"><span class="badge badge-' + cls + '">' + status + '</span></td>' +
+            '<td class="vmid small nowrap" title="' + esc(fmtDateTime(t.expires_at)) + '">' + esc(timeAgo(t.expires_at)) + '</td>' +
+            '<td class="text-right vmid">' + btn('revoke-token', 'Revoke', 'btn-danger', { id: t.id }) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+  };
+
+  App.showNewTokenModal = async function () {
+    var d;
+    try { d = must(await api('/api/admin/users')); }
+    catch (e) { toast(e.message, 'error'); return; }
+    if (!d.users || !d.users.length) { toast('No users available to generate a token for', 'error'); return; }
+    var opts = d.users.map(function (u) {
+      return '<option value="' + esc(u.id) + '">' + esc(u.name || u.email) + ' - ' + esc(u.email) + '</option>';
+    }).join('');
+    openModal({
+      title: 'Generate Login Token', width: 480,
+      body: '<form id="tokenForm" data-form="new-token" novalidate>' +
+        '<div class="form-group"><label for="tkUser">User</label><select class="input" id="tkUser">' + opts + '</select></div>' +
+        '<div class="form-group"><label for="tkLabel">Label (optional)</label><input class="input" id="tkLabel" placeholder="e.g. First login" maxlength="80"></div>' +
+        '<div class="form-group" style="margin-bottom:0"><label for="tkExp">Expires in</label><select class="input" id="tkExp"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></div></form>',
+      footer: '<button type="button" class="btn" data-action="close-modal">Cancel</button>' +
+              '<button type="submit" class="btn btn-primary" id="tkGen" form="tokenForm">Generate</button>'
+    });
+  };
+
+  App.forms['new-token'] = function () { return App.createToken(); };
+
+  App.createToken = async function () {
+    var uid = parseInt($('tkUser').value, 10);
+    var label = $('tkLabel').value.trim();
+    var exp = parseInt($('tkExp').value, 10);
+    if (!uid) { toast('Select a user', 'error'); return; }
+    var b = $('tkGen');
+    b.disabled = true; b.textContent = 'Generating...';
+    try {
+      var d = must(await api('/api/admin/tokens', { method: 'POST', body: { user_id: uid, label: label, expires_days: exp } }));
+      closeModal();
       App.showTokenResult(d.token, d.expires_at);
-    } catch(e) { toast('Error: ' + e.message,'error'); btn.disabled = false; btn.textContent = 'Generate'; }
+    } catch (e) {
+      toast(e.message, 'error');
+      b.disabled = false; b.textContent = 'Generate';
+    }
   };
 
-  App.showTokenResult = function(token, expiresAt){
-    var m = document.createElement('div');
-    m.id = 'modalOverlay';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(1,28,66,.85);backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
-    m.innerHTML = '<div style="background:#0a2757;border:1px solid rgba(52,232,187,.3);border-radius:6px;padding:32px;max-width:540px;width:100%">' +
-      '<div class="eyebrow" style="color:#34e8bb">✓ Token Generated</div>' +
-      '<h3 style="font-family:var(--display);font-weight:300;font-size:24px;letter-spacing:-.5px;margin-bottom:8px">Copy now</h3>' +
-      '<p style="font-size:13px;color:#c0c1c6;margin-bottom:20px">Only shown once. User pastes this on the login page.</p>' +
-      '<div style="background:rgba(52,232,187,.06);border:1px solid rgba(52,232,187,.3);border-radius:6px;padding:16px;margin-bottom:16px;word-break:break-all;font-family:var(--mono);font-size:13px;color:#34e8bb">' + esc(token) + '</div>' +
-      '<p style="font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;margin-bottom:20px">Expires ' + new Date(expiresAt).toLocaleString() + '</p>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" id="tkCopy">Copy</button><button class="btn btn-primary" id="tkDone">Done</button></div>' +
-    '</div>';
-    document.body.appendChild(m);
-    document.getElementById('tkCopy').onclick = function(){ navigator.clipboard.writeText(token).then(function(){ toast('Copied','success'); }); };
-    document.getElementById('tkDone').onclick = function(){ m.remove(); App.loadTokens(); };
+  App.showTokenResult = function (token, expiresAt) {
+    showCredentials({
+      title: 'Token Generated',
+      note: 'Copy it now. It is only shown once. The user pastes this on the login page.',
+      rows: [['Token', token, true], ['Expires', fmtDateTime(expiresAt)]],
+      copy: token,
+      onDone: function () { if ($('tokenList')) App.loadTokens(); }
+    });
+    if ($('tokenList')) App.loadTokens();
   };
 
-  App.revokeToken = async function(id){
+  App.revokeToken = async function (id) {
     if (!confirm('Revoke this token?')) return;
-    var r = await fetch('/api/admin/tokens?id=' + id, { method: 'DELETE' });
-    var d = await r.json();
-    if (d.ok) { toast('Token revoked','success'); App.loadTokens(); }
-    else toast(d.error,'error');
+    try {
+      must(await api('/api/admin/tokens?id=' + encodeURIComponent(id), { method: 'DELETE' }));
+      toast('Token revoked', 'success');
+      if ($('tokenList')) App.loadTokens();
+    } catch (e) { toast(e.message, 'error'); }
   };
 
-  App.pageSites = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Manage</div>' +
-      '<h1 class="page-title">Sites</h1>' +
-      '<p class="page-sub">All websites across all users</p>' +
-      '<div class="card" style="margin-bottom:16px;padding:16px"><input class="input" id="siteSearch" placeholder="Search name, subdomain or owner..."></div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="siteList"><div class="loading">Loading...</div></div></div>';
-    var s = document.getElementById('siteSearch');
-    var t = null;
-    s.oninput = function(){ clearTimeout(t); t = setTimeout(function(){ App.loadSites(s.value); }, 300); };
-    App.loadSites('');
+  App.actions['new-token'] = function () { App.showNewTokenModal(); };
+  App.actions['revoke-token'] = function (d) { App.revokeToken(d.id); };
+
+  /* ------------------------------------------------------------------ */
+  /* Sites                                                               */
+  /* ------------------------------------------------------------------ */
+  App.pageSites = function (main) {
+    main.innerHTML = header('Sites', 'All websites across all users') +
+      '<div class="card"><div class="card-body search-bar"><input class="input" id="siteSearch" placeholder="Search name, subdomain or owner..." autocomplete="off"></div></div>' +
+      '<div class="card"><div class="card-body flush" id="siteList"></div></div>';
+    bindSearch('siteSearch', function (q) { App.loadSites(q); });
+    return App.loadSites('');
   };
 
-  App.loadSites = async function(q){
-    var el = document.getElementById('siteList');
-    el.innerHTML = '<div class="loading">Loading...</div>';
-    var r = await fetch('/api/admin/sites?q=' + encodeURIComponent(q || ''));
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff8a8a">' + esc(d.error) + '</div>'; return; }
-    if (!d.sites.length) { el.innerHTML = '<div class="loading">No sites found</div>'; return; }
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Site</th><th>Owner</th><th>Status</th><th>Updated</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
-      d.sites.map(function(x){
-        return '<tr><td><div style="font-weight:600">' + esc(x.name) + '</div><div style="font-size:11px;color:#c0c1c6;font-family:var(--mono)">' + esc(x.subdomain) + '.hairiamri.buzz</div></td>' +
-          '<td><div style="font-size:13px">' + esc(x.owner_name || '-') + '</div><div style="font-size:11px;color:#c0c1c6;font-family:var(--mono)">' + esc(x.owner_email) + '</div></td>' +
-          '<td><span class="badge badge-' + (x.status === 'live' ? 'live' : 'draft') + '">' + x.status + '</span></td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#c0c1c6;white-space:nowrap">' + timeAgo(x.updated_at) + '</td>' +
-          '<td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="AdminApp.deleteSite(' + x.id + ',\'' + esc(x.subdomain) + '\')">Delete</button></td></tr>';
-      }).join('') + '</tbody></table></div>';
+  App.loadSites = function (q) {
+    return fill('siteList', function () { return api('/api/admin/sites?q=' + encodeURIComponent(q || '')); }, function (d) {
+      if (!d.sites || !d.sites.length) return emptyRow('No sites found');
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>Site</th><th>Owner</th><th>Status</th><th>Updated</th><th class="text-right">Actions</th></tr></thead><tbody>' +
+        d.sites.map(function (x) {
+          return '<tr><td><strong>' + esc(x.name) + '</strong><div class="small muted mono">' + esc(x.subdomain) + '.hairiamri.buzz</div></td>' +
+            '<td><div>' + esc(x.owner_name || '-') + '</div><div class="small muted mono">' + esc(x.owner_email) + '</div></td>' +
+            '<td class="vmid"><span class="badge badge-' + (x.status === 'live' ? 'live' : 'draft') + '">' + esc(x.status) + '</span></td>' +
+            '<td class="vmid small nowrap">' + esc(timeAgo(x.updated_at)) + '</td>' +
+            '<td class="text-right vmid">' + btn('delete-site', 'Delete', 'btn-danger', { id: x.id, sub: x.subdomain }) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
   };
 
-  App.deleteSite = async function(id, sub){
+  App.deleteSite = async function (id, sub) {
     if (!confirm('DELETE site ' + sub + '?\n\nRemoves site and all its files. Cannot be undone.')) return;
-    var r = await fetch('/api/admin/sites?id=' + id, { method: 'DELETE' });
-    var d = await r.json();
-    if (d.ok) { toast('Site deleted','success'); App.loadSites(document.getElementById('siteSearch').value); }
-    else toast(d.error,'error');
-  };
-
-  App.pageNotify = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Manage</div>' +
-      '<h1 class="page-title">Broadcast</h1>' +
-      '<p class="page-sub">Send a notification to all users or a specific user</p>' +
-      '<div class="card" style="max-width:680px">' +
-        '<div style="margin-bottom:18px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;display:block;margin-bottom:6px">Target</label><select class="input" id="nTarget"><option value="all">All Users</option></select></div>' +
-        '<div style="margin-bottom:18px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;display:block;margin-bottom:6px">Title</label><input class="input" id="nTitle" placeholder="Notification title" maxlength="120"></div>' +
-        '<div style="margin-bottom:24px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c1c6;display:block;margin-bottom:6px">Body (HTML allowed)</label><textarea class="input" id="nBody" style="min-height:160px;font-family:var(--mono);font-size:12.5px;resize:vertical;line-height:1.6" placeholder="&#60;p&#62;Message...&#60;/p&#62;"></textarea></div>' +
-        '<button class="btn btn-primary" id="btnSend">Send Notification</button>' +
-      '</div>';
     try {
-      var r = await fetch('/api/admin/users');
-      var d = await r.json();
-      if (d.ok) {
-        var sel = document.getElementById('nTarget');
-        d.users.forEach(function(u){
-          var opt = document.createElement('option');
-          opt.value = 'user:' + u.id;
-          opt.textContent = 'User — ' + (u.name || u.email);
-          sel.appendChild(opt);
-        });
-      }
-    } catch(e) {}
-    document.getElementById('btnSend').onclick = function(){ App.sendNotify(); };
+      must(await api('/api/admin/sites?id=' + encodeURIComponent(id), { method: 'DELETE' }));
+      toast('Site deleted', 'success');
+      if ($('siteList')) App.loadSites(currentSearch('siteSearch'));
+    } catch (e) { toast(e.message, 'error'); }
   };
 
-  App.sendNotify = async function(){
-    var target = document.getElementById('nTarget').value;
-    var title = document.getElementById('nTitle').value.trim();
-    var body = document.getElementById('nBody').value.trim();
-    if (!title || !body) { toast('Title and body required','error'); return; }
+  App.actions['delete-site'] = function (d) { App.deleteSite(d.id, d.sub); };
+
+  /* ------------------------------------------------------------------ */
+  /* Broadcast (in-app notification)                                     */
+  /* ------------------------------------------------------------------ */
+  async function fillUserOptions(selectId, prefix) {
+    try {
+      var d = await api('/api/admin/users');
+      var sel = $(selectId);
+      if (!d || !d.ok || !sel) return;
+      (d.users || []).forEach(function (u) {
+        var o = document.createElement('option');
+        o.value = 'user:' + u.id;
+        o.textContent = prefix + (u.name || u.email);
+        sel.appendChild(o);
+      });
+    } catch (e) { /* the form still works for "All Users" */ }
+  }
+
+  App.pageNotify = function (main) {
+    main.innerHTML = header('Broadcast', 'Send a notification to all users or a specific user') +
+      '<div class="card" style="max-width:700px"><div class="card-body"><form data-form="notify" novalidate>' +
+        '<div class="form-group"><label for="nTarget">Target</label><select class="input" id="nTarget"><option value="all">All Users</option></select></div>' +
+        '<div class="form-group"><label for="nTitle">Title</label><input class="input" id="nTitle" placeholder="Notification title" maxlength="120"></div>' +
+        '<div class="form-group"><label for="nBody">Body (HTML allowed)</label><textarea class="input mono" id="nBody" style="min-height:160px;font-size:12.5px;line-height:1.6" placeholder="&lt;p&gt;Message...&lt;/p&gt;"></textarea></div>' +
+        '<button type="submit" class="btn btn-primary" id="btnSend">Send Notification</button>' +
+      '</form></div></div>';
+    fillUserOptions('nTarget', 'User - ');
+  };
+
+  App.forms['notify'] = function () { return App.sendNotify(); };
+
+  App.sendNotify = async function () {
+    var target = $('nTarget').value;
+    var title = $('nTitle').value.trim();
+    var body = $('nBody').value.trim();
+    if (!title || !body) { toast('Title and body required', 'error'); return; }
+    if (target === 'all' && !confirm('Send this notification to ALL users?')) return;
     var payload = { title: title, body: body, target: 'all' };
-    if (target.indexOf('user:') === 0) { payload.target = 'user'; payload.user_id = parseInt(target.slice(5)); }
-    var btn = document.getElementById('btnSend');
-    btn.disabled = true; btn.textContent = 'Sending...';
+    if (target.indexOf('user:') === 0) { payload.target = 'user'; payload.user_id = parseInt(target.slice(5), 10); }
+    var b = $('btnSend');
+    b.disabled = true; b.textContent = 'Sending...';
     try {
-      var r = await fetch('/api/admin/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      var d = await r.json();
-      if (d.ok) { toast('Sent to ' + d.sent + ' user(s)','success'); document.getElementById('nTitle').value = ''; document.getElementById('nBody').value = ''; }
-      else toast(d.error,'error');
-    } catch(e) { toast('Error: ' + e.message,'error'); }
-    btn.disabled = false; btn.textContent = 'Send Notification';
+      var d = must(await api('/api/admin/notify', { method: 'POST', body: payload }));
+      toast('Sent to ' + d.sent + ' user(s)', 'success');
+      if ($('nTitle')) { $('nTitle').value = ''; $('nBody').value = ''; }
+    } catch (e) { toast(e.message, 'error'); }
+    if ($('btnSend')) { $('btnSend').disabled = false; $('btnSend').textContent = 'Send Notification'; }
   };
 
-  App.pageLogs = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">System</div>' +
-      '<h1 class="page-title">Audit Log</h1>' +
-      '<p class="page-sub">Recent admin actions</p>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="logList"><div class="loading">Loading...</div></div></div>';
-    var el = document.getElementById('logList');
-    var r = await fetch('/api/admin/logs');
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff8a8a">' + esc(d.error) + '</div>'; return; }
-    if (!d.logs.length) { el.innerHTML = '<div class="loading">No logs yet</div>'; return; }
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>' +
-      d.logs.map(function(l){
-        return '<tr><td style="font-family:var(--mono);font-size:11px;color:#c0c1c6;white-space:nowrap">' + timeAgo(l.created_at) + '</td>' +
-          '<td style="font-size:13px">' + esc(l.admin_name || l.admin_email || '-') + '</td>' +
-          '<td><span class="badge" style="background:rgba(52,232,187,.12);color:#34e8bb">' + esc(l.action) + '</span></td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#c0c1c6">' + esc(l.target_type || '-') + (l.target_id ? ' #' + l.target_id : '') + '</td>' +
-          '<td style="font-size:12.5px;color:#c0c1c6">' + esc(l.details || '-') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+  /* ------------------------------------------------------------------ */
+  /* Audit log                                                           */
+  /* ------------------------------------------------------------------ */
+  App.pageLogs = function (main) {
+    main.innerHTML = header('Audit Log', 'Recent admin actions') +
+      '<div class="card"><div class="card-body flush" id="logList"></div></div>';
+    return fill('logList', function () { return api('/api/admin/logs'); }, function (d) {
+      if (!d.logs || !d.logs.length) return emptyRow('No logs yet');
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>Time</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>' +
+        d.logs.map(function (l) {
+          return '<tr><td class="small nowrap" title="' + esc(fmtDateTime(l.created_at)) + '">' + esc(timeAgo(l.created_at)) + '</td>' +
+            '<td>' + esc(l.admin_name || l.admin_email || '-') + '</td>' +
+            '<td><span class="badge badge-info">' + esc(l.action) + '</span></td>' +
+            '<td class="small mono">' + esc(l.target_type || '-') + (l.target_id ? ' #' + esc(l.target_id) : '') + '</td>' +
+            '<td class="small">' + esc(l.details || '-') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
   };
 
-  App.pageSettings = async function(main){
-    var r = await fetch('/api/admin/settings');
-    var d = await r.json();
-    if (!d.ok) throw new Error(d.error);
-    var s = d.settings;
-    main.innerHTML =
-      '<div class="eyebrow">System</div>' +
-      '<h1 class="page-title">Settings</h1>' +
-      '<p class="page-sub">Global configuration for HairiHosting</p>' +
-      '<div class="card" style="max-width:640px">' +
-        '<div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--graphite)">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:16px">' +
-            '<div><div style="font-size:14px;color:var(--bone);margin-bottom:4px">Maintenance Mode</div><div style="font-size:12px;color:var(--ash);font-family:var(--mono)">Block new signups + show maintenance banner</div></div>' +
-            '<select class="input" id="sMaint" style="max-width:120px"><option value="off"' + (s.maintenance_mode === 'off' ? ' selected' : '') + '>OFF</option><option value="on"' + (s.maintenance_mode === 'on' ? ' selected' : '') + '>ON</option></select>' +
-          '</div>' +
-        '</div>' +
-        '<div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--graphite)">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:16px">' +
-            '<div><div style="font-size:14px;color:var(--bone);margin-bottom:4px">Signups Enabled</div><div style="font-size:12px;color:var(--ash);font-family:var(--mono)">Allow new user registration</div></div>' +
-            '<select class="input" id="sSignup" style="max-width:120px"><option value="on"' + (s.signup_enabled === 'on' ? ' selected' : '') + '>ON</option><option value="off"' + (s.signup_enabled === 'off' ? ' selected' : '') + '>OFF</option></select>' +
-          '</div>' +
-        '</div>' +
-        '<div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--graphite)">' +
-          '<div style="font-size:14px;color:var(--bone);margin-bottom:8px">Max Sites per User</div>' +
-          '<input class="input" id="sMaxSites" type="number" value="' + esc(s.max_sites_per_user) + '" style="max-width:120px">' +
-        '</div>' +
-        '<div style="margin-bottom:24px">' +
-          '<div style="font-size:14px;color:var(--bone);margin-bottom:8px">Announcement Banner</div>' +
-          '<textarea class="input" id="sAnnounce" placeholder="HTML allowed. Kosongkan untuk tutup." style="min-height:100px">' + esc(s.announcement || '') + '</textarea>' +
-        '</div>' +
-        '<button class="btn btn-primary" id="sSave">Save Settings</button>' +
-      '</div>';
-    document.getElementById('sSave').onclick = async function(){
-      var payload = {
-        maintenance_mode: document.getElementById('sMaint').value,
-        signup_enabled: document.getElementById('sSignup').value,
-        max_sites_per_user: document.getElementById('sMaxSites').value,
-        announcement: document.getElementById('sAnnounce').value
-      };
-      var r = await fetch('/api/admin/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      var d = await r.json();
-      if (d.ok) toast('Settings saved','success');
-      else toast(d.error,'error');
+  /* ------------------------------------------------------------------ */
+  /* Settings                                                            */
+  /* ------------------------------------------------------------------ */
+  function onOffOptions(val, first) {
+    var order = first === 'on' ? ['on', 'off'] : ['off', 'on'];
+    return order.map(function (v) {
+      return '<option value="' + v + '"' + (val === v ? ' selected' : '') + '>' + v.toUpperCase() + '</option>';
+    }).join('');
+  }
+
+  App.pageSettings = function (main) {
+    main.innerHTML = header('Settings', 'Global configuration for HairiHosting') + '<div id="setBody"></div>';
+    return fill('setBody', function () { return api('/api/admin/settings'); }, function (d) {
+      var s = d.settings || {};
+      return '<div class="card" style="max-width:660px"><div class="card-body"><form data-form="settings" novalidate>' +
+        '<div class="setting-row"><div><label for="sMaint" style="margin:0">Maintenance Mode</label><div class="help-block" style="margin:0">Block new signups + show maintenance banner</div></div>' +
+          '<select class="input" id="sMaint">' + onOffOptions(s.maintenance_mode, 'off') + '</select></div>' +
+        '<div class="setting-row"><div><label for="sSignup" style="margin:0">Signups Enabled</label><div class="help-block" style="margin:0">Allow new user registration</div></div>' +
+          '<select class="input" id="sSignup">' + onOffOptions(s.signup_enabled, 'on') + '</select></div>' +
+        '<div class="setting-row"><div><label for="sMaxSites" style="margin:0">Max Sites per User</label></div>' +
+          '<input class="input" id="sMaxSites" type="number" min="0" value="' + esc(s.max_sites_per_user) + '"></div>' +
+        '<div class="form-group"><label for="sAnnounce">Announcement Banner</label>' +
+          '<textarea class="input" id="sAnnounce" placeholder="HTML allowed. Kosongkan untuk tutup." style="min-height:100px">' + esc(s.announcement || '') + '</textarea></div>' +
+        '<button type="submit" class="btn btn-primary" id="sSave">Save Settings</button>' +
+      '</form></div></div>';
+    });
+  };
+
+  App.forms['settings'] = async function () {
+    var maxSites = parseInt($('sMaxSites').value, 10);
+    if (isNaN(maxSites) || maxSites < 0) { toast('Max sites must be a number (0 or more)', 'error'); return; }
+    var payload = {
+      maintenance_mode: $('sMaint').value,
+      signup_enabled: $('sSignup').value,
+      max_sites_per_user: String(maxSites),
+      announcement: $('sAnnounce').value
     };
+    var b = $('sSave');
+    b.disabled = true; b.textContent = 'Saving...';
+    try {
+      must(await api('/api/admin/settings', { method: 'PATCH', body: payload }));
+      toast('Settings saved', 'success');
+    } catch (e) { toast(e.message, 'error'); }
+    if ($('sSave')) { $('sSave').disabled = false; $('sSave').textContent = 'Save Settings'; }
   };
 
-  App.pageAdmins = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Security</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:32px"><div><h1 class="page-title">Admin Users</h1><p class="page-sub" style="margin-bottom:0">Manage who has admin access</p></div><button class="btn btn-primary" id="btnNewAdmin">+ New Admin</button></div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="adminList"><div class="loading">Loading...</div></div></div>';
-    document.getElementById('btnNewAdmin').onclick = function(){ App.showNewAdminModal(); };
-    App.loadAdmins();
+  /* ------------------------------------------------------------------ */
+  /* Admin users                                                         */
+  /* ------------------------------------------------------------------ */
+  App.pageAdmins = function (main) {
+    main.innerHTML = header('Admin Users', 'Manage who has admin access',
+        '<button type="button" class="btn btn-primary" data-action="new-admin">+ New Admin</button>') +
+      '<div class="card"><div class="card-body flush" id="adminList"></div></div>';
+    return App.loadAdmins();
   };
 
-  App.loadAdmins = async function(){
-    var el = document.getElementById('adminList');
-    el.innerHTML = '<div class="loading">Loading...</div>';
-    var r = await fetch('/api/admin/admins');
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff9592">' + esc(d.error) + '</div>'; return; }
-    if (!d.admins.length) { el.innerHTML = '<div class="loading">No admins yet</div>'; return; }
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Admin</th><th>Role</th><th>Status</th><th>Joined</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
-      d.admins.map(function(a){
-        var isMe = a.id === App.user.id;
-        return '<tr><td><div style="font-weight:600">' + esc(a.name || '-') + (isMe ? ' <span style="font-size:11px;color:#9281f7">(you)</span>' : '') + '</div><div style="font-size:11px;color:#a1a4a5;font-family:var(--mono)">' + esc(a.email) + '</div></td>' +
-          '<td><span class="badge badge-violet">' + esc(a.role) + '</span></td>' +
-          '<td><span class="badge badge-' + a.status + '">' + a.status + '</span></td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#a1a4a5">' + timeAgo(a.created_at) + '</td>' +
-          '<td style="text-align:right">' + (isMe ? '<span style="font-size:11px;color:#a1a4a5;font-family:var(--mono)">—</span>' : '<button class="btn btn-sm btn-danger" onclick="AdminApp.demoteAdmin(' + a.id + ',\'' + esc(a.email) + '\')">Demote</button>') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+  App.loadAdmins = function () {
+    return fill('adminList', function () { return api('/api/admin/admins'); }, function (d) {
+      if (!d.admins || !d.admins.length) return emptyRow('No admins yet');
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>Admin</th><th>Role</th><th>Status</th><th>Joined</th><th class="text-right">Actions</th></tr></thead><tbody>' +
+        d.admins.map(function (a) {
+          var isMe = App.user && a.id === App.user.id;
+          return '<tr><td><strong>' + esc(a.name || '-') + '</strong>' + (isMe ? ' <span class="small text-success">(you)</span>' : '') +
+              '<div class="small muted mono">' + esc(a.email) + '</div></td>' +
+            '<td class="vmid"><span class="badge badge-info">' + esc(a.role) + '</span></td>' +
+            '<td class="vmid"><span class="badge badge-' + (a.status === 'active' ? 'active' : 'suspended') + '">' + esc(a.status) + '</span></td>' +
+            '<td class="vmid small nowrap">' + esc(timeAgo(a.created_at)) + '</td>' +
+            '<td class="text-right vmid">' + (isMe ? '<span class="muted">&mdash;</span>' : btn('demote-admin', 'Demote', 'btn-danger', { id: a.id, email: a.email })) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
   };
 
-  App.showNewAdminModal = function(){
-    var m = document.createElement('div');
-    m.id = 'modalOverlay';
-    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
-    m.innerHTML = '<div style="background:#000;border:1px solid #292d30;border-radius:16px;padding:32px;max-width:480px;width:100%">' +
-      '<div class="eyebrow">Create</div>' +
-      '<h3 style="font-family:var(--serif);font-weight:400;font-size:28px;letter-spacing:-.04em;margin-bottom:24px;color:#fff">New Admin</h3>' +
-      '<div style="margin-bottom:16px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;display:block;margin-bottom:8px">Name</label><input class="input" id="aName" placeholder="Full name"></div>' +
-      '<div style="margin-bottom:24px"><label style="font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#a1a4a5;display:block;margin-bottom:8px">Email</label><input class="input" id="aEmail" type="email" placeholder="admin@example.com"></div>' +
-      '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="aCancel">Cancel</button><button class="btn btn-primary" id="aCreate">Create Admin</button></div>' +
-    '</div>';
-    document.body.appendChild(m);
-    document.getElementById('aCancel').onclick = function(){ m.remove(); };
-    document.getElementById('aCreate').onclick = async function(){
-      var name = document.getElementById('aName').value.trim();
-      var email = document.getElementById('aEmail').value.trim();
-      if (!name || !email) { toast('Name and email required','error'); return; }
-      var btn = this;
-      btn.disabled = true; btn.textContent = 'Creating...';
-      var r = await fetch('/api/admin/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, email: email }) });
-      var d = await r.json();
-      if (!d.ok) { toast(d.error,'error'); btn.disabled = false; btn.textContent = 'Create Admin'; return; }
-      m.remove();
-      if (d.promoted) { toast('User promoted to admin','success'); App.loadAdmins(); }
-      else {
-        alert('Admin created!\n\nEmail: ' + d.admin.email + '\nPassword: ' + d.admin.temp_password);
-        App.loadAdmins();
+  App.showNewAdminModal = function () {
+    openModal({
+      title: 'New Admin', width: 480,
+      body: '<form id="adminForm" data-form="new-admin" novalidate>' +
+        '<div class="form-group"><label for="aName">Name</label><input class="input" id="aName" placeholder="Full name" autocomplete="off"></div>' +
+        '<div class="form-group" style="margin-bottom:0"><label for="aEmail">Email</label><input class="input" id="aEmail" type="email" placeholder="admin@example.com" autocomplete="off">' +
+        '<span class="help-block">If the email already belongs to a user, that user is promoted to admin.</span></div></form>',
+      footer: '<button type="button" class="btn" data-action="close-modal">Cancel</button>' +
+              '<button type="submit" class="btn btn-primary" id="aCreate" form="adminForm">Create Admin</button>'
+    });
+  };
+
+  App.forms['new-admin'] = async function () {
+    var name = $('aName').value.trim();
+    var email = $('aEmail').value.trim();
+    if (!name || !email) { toast('Name and email required', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Enter a valid email address', 'error'); return; }
+    var b = $('aCreate');
+    b.disabled = true; b.textContent = 'Creating...';
+    try {
+      var d = must(await api('/api/admin/admins', { method: 'POST', body: { name: name, email: email } }));
+      closeModal();
+      if (d.promoted) {
+        toast('User promoted to admin', 'success');
+        if ($('adminList')) App.loadAdmins();
+      } else {
+        showCredentials({
+          title: 'Admin Created',
+          note: 'Share these credentials with the new admin.',
+          rows: [['Email', d.admin.email], ['Temp Password', d.admin.temp_password, true]],
+          copy: 'Email: ' + d.admin.email + '\nPassword: ' + d.admin.temp_password,
+          onDone: function () { if ($('adminList')) App.loadAdmins(); }
+        });
+        if ($('adminList')) App.loadAdmins();
       }
-    };
-    setTimeout(function(){ document.getElementById('aName').focus(); }, 100);
+    } catch (e) {
+      toast(e.message, 'error');
+      b.disabled = false; b.textContent = 'Create Admin';
+    }
   };
 
-  App.demoteAdmin = async function(id, email){
+  App.demoteAdmin = async function (id, email) {
     if (!confirm('Demote ' + email + ' to regular user?\n\nTheir sessions will be revoked.')) return;
-    var r = await fetch('/api/admin/admins?id=' + id, { method: 'DELETE' });
-    var d = await r.json();
-    if (d.ok) { toast('Admin demoted','success'); App.loadAdmins(); }
-    else toast(d.error,'error');
+    try {
+      must(await api('/api/admin/admins?id=' + encodeURIComponent(id), { method: 'DELETE' }));
+      toast('Admin demoted', 'success');
+      if ($('adminList')) App.loadAdmins();
+    } catch (e) { toast(e.message, 'error'); }
   };
 
-  App.pageAdminSessions = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Security</div>' +
-      '<h1 class="page-title">Active Admin Sessions</h1>' +
-      '<p class="page-sub">Devices currently signed in as admin</p>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="sessionsList"><div class="loading">Loading...</div></div></div>';
-    var el = document.getElementById('sessionsList');
-    var r = await fetch('/api/admin/admin-sessions');
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff9592">' + esc(d.error) + '</div>'; return; }
-    if (!d.sessions.length) { el.innerHTML = '<div class="loading">No active sessions</div>'; return; }
-    function deviceIcon(ua){
-      if (!ua) return 'Unknown';
-      var u = ua.toLowerCase();
-      if (/ipad|tablet/.test(u)) return 'Tablet';
-      if (/mobile|iphone|android/.test(u)) return 'Mobile';
-      return 'Desktop';
-    }
-    function browser(ua){
-      if (!ua) return 'Unknown';
-      if (/edg\//i.test(ua)) return 'Edge';
-      if (/chrome\//i.test(ua)) return 'Chrome';
-      if (/firefox\//i.test(ua)) return 'Firefox';
-      if (/safari\//i.test(ua)) return 'Safari';
-      return 'Browser';
-    }
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Admin</th><th>Device</th><th>IP</th><th>Last Active</th><th style="text-align:right">Actions</th></tr></thead><tbody>' +
-      d.sessions.map(function(s){
-        var isMe = s.token_prefix + '' === '' ? false : false;
-        return '<tr><td><div style="font-weight:600">' + esc(s.name || '-') + '</div><div style="font-size:11px;color:#a1a4a5;font-family:var(--mono)">' + esc(s.email) + '</div></td>' +
-          '<td><div style="font-size:13px">' + esc(browser(s.user_agent)) + ' on ' + esc(deviceIcon(s.user_agent)) + '</div></td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#a1a4a5">' + esc(s.ip) + '</td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#a1a4a5">' + timeAgo(s.last_active) + '</td>' +
-          '<td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="AdminApp.revokeAdminSession(\'' + s.token_prefix + '\')">Revoke</button></td></tr>';
-      }).join('') + '</tbody></table></div>';
+  App.actions['new-admin'] = function () { App.showNewAdminModal(); };
+  App.actions['demote-admin'] = function (d) { App.demoteAdmin(d.id, d.email); };
+
+  /* ------------------------------------------------------------------ */
+  /* Admin sessions                                                      */
+  /* ------------------------------------------------------------------ */
+  function deviceType(ua) {
+    if (!ua) return 'Unknown';
+    var u = ua.toLowerCase();
+    if (/ipad|tablet/.test(u)) return 'Tablet';
+    if (/mobile|iphone|android/.test(u)) return 'Mobile';
+    return 'Desktop';
+  }
+  function browserName(ua) {
+    if (!ua) return 'Unknown';
+    if (/edg\//i.test(ua)) return 'Edge';
+    if (/chrome\//i.test(ua)) return 'Chrome';
+    if (/firefox\//i.test(ua)) return 'Firefox';
+    if (/safari\//i.test(ua)) return 'Safari';
+    return 'Browser';
+  }
+
+  App.pageAdminSessions = function (main) {
+    main.innerHTML = header('Active Admin Sessions', 'Devices currently signed in as admin') +
+      '<div class="card"><div class="card-body flush" id="sessionsList"></div></div>';
+    return fill('sessionsList', function () { return api('/api/admin/admin-sessions'); }, function (d) {
+      if (!d.sessions || !d.sessions.length) return emptyRow('No active sessions');
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>Admin</th><th>Device</th><th>IP</th><th>Last Active</th><th class="text-right">Actions</th></tr></thead><tbody>' +
+        d.sessions.map(function (s) {
+          return '<tr><td><strong>' + esc(s.name || '-') + '</strong><div class="small muted mono">' + esc(s.email) + '</div></td>' +
+            '<td class="vmid">' + esc(browserName(s.user_agent)) + ' on ' + esc(deviceType(s.user_agent)) + '</td>' +
+            '<td class="vmid small mono">' + esc(s.ip || '-') + '</td>' +
+            '<td class="vmid small nowrap">' + esc(timeAgo(s.last_active)) + '</td>' +
+            '<td class="text-right vmid">' + btn('revoke-session', 'Revoke', 'btn-danger', { prefix: s.token_prefix }) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
   };
 
-  App.revokeAdminSession = async function(prefix){
-    if (!confirm('Revoke this admin session?')) return;
-    var r = await fetch('/api/admin/admin-sessions?prefix=' + encodeURIComponent(prefix), { method: 'DELETE' });
-    var d = await r.json();
-    if (d.ok) { toast('Session revoked','success'); App.render('admin-sessions'); }
-    else toast(d.error,'error');
+  App.revokeAdminSession = async function (prefix) {
+    if (!confirm('Revoke this admin session?\n\nIf this is your own current session you will be signed out.')) return;
+    try {
+      must(await api('/api/admin/admin-sessions?prefix=' + encodeURIComponent(prefix), { method: 'DELETE' }));
+      toast('Session revoked', 'success');
+      if (App.page === 'admin-sessions') App.render('admin-sessions');
+    } catch (e) { toast(e.message, 'error'); }
   };
 
-  App.pageSecurityLog = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Security</div>' +
-      '<h1 class="page-title">Security Log</h1>' +
-      '<p class="page-sub">All login attempts — success and failed</p>' +
-      '<div class="card" style="margin-bottom:16px;padding:16px;display:flex;gap:10px">' +
-        '<button class="btn btn-sm" id="filterAll">All</button>' +
-        '<button class="btn btn-sm" id="filterSuccess">Success</button>' +
-        '<button class="btn btn-sm" id="filterFailed">Failed</button>' +
-      '</div>' +
-      '<div class="card" style="padding:0;overflow:hidden"><div id="secLogList"><div class="loading">Loading...</div></div></div>';
-    document.getElementById('filterAll').onclick = function(){ App.loadSecurityLog('all'); };
-    document.getElementById('filterSuccess').onclick = function(){ App.loadSecurityLog('success'); };
-    document.getElementById('filterFailed').onclick = function(){ App.loadSecurityLog('failed'); };
-    App.loadSecurityLog('all');
+  App.actions['revoke-session'] = function (d) { App.revokeAdminSession(d.prefix); };
+
+  /* ------------------------------------------------------------------ */
+  /* Security log                                                        */
+  /* ------------------------------------------------------------------ */
+  App.pageSecurityLog = function (main) {
+    main.innerHTML = header('Security Log', 'All login attempts - success and failed') +
+      '<div class="card"><div class="card-body search-bar"><div class="btn-group" id="secFilters">' +
+        '<button type="button" class="btn btn-sm active" data-action="sec-filter" data-filter="all">All</button>' +
+        '<button type="button" class="btn btn-sm" data-action="sec-filter" data-filter="success">Success</button>' +
+        '<button type="button" class="btn btn-sm" data-action="sec-filter" data-filter="failed">Failed</button>' +
+      '</div></div></div>' +
+      '<div class="card"><div class="card-body flush" id="secLogList"></div></div>';
+    return App.loadSecurityLog('all');
   };
 
-  App.loadSecurityLog = async function(filter){
-    var el = document.getElementById('secLogList');
-    el.innerHTML = '<div class="loading">Loading...</div>';
-    var r = await fetch('/api/admin/security?filter=' + filter);
-    var d = await r.json();
-    if (!d.ok) { el.innerHTML = '<div class="loading" style="color:#ff9592">' + esc(d.error) + '</div>'; return; }
-    if (!d.logs.length) { el.innerHTML = '<div class="loading">No entries</div>'; return; }
-    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Time</th><th>Email</th><th>Status</th><th>Reason</th><th>IP</th></tr></thead><tbody>' +
-      d.logs.map(function(l){
-        var isSuccess = l.status === 'success';
-        return '<tr><td style="font-family:var(--mono);font-size:11px;color:#a1a4a5;white-space:nowrap">' + timeAgo(l.created_at) + '</td>' +
-          '<td style="font-family:var(--mono);font-size:12px">' + esc(l.email || '-') + '</td>' +
-          '<td><span class="badge badge-' + (isSuccess ? 'active' : 'suspended') + '">' + l.status + '</span></td>' +
-          '<td style="font-size:12px;color:#a1a4a5;font-family:var(--mono)">' + esc(l.reason || '-') + '</td>' +
-          '<td style="font-family:var(--mono);font-size:11px;color:#a1a4a5">' + esc(l.ip || '-') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+  App.loadSecurityLog = function (filter) {
+    var btns = document.querySelectorAll('#secFilters .btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-filter') === filter);
+    return fill('secLogList', function () { return api('/api/admin/security?filter=' + encodeURIComponent(filter)); }, function (d) {
+      if (!d.logs || !d.logs.length) return emptyRow('No entries');
+      return '<div class="table-wrap"><table class="table table-striped table-hover"><thead><tr>' +
+        '<th>Time</th><th>Email</th><th>Status</th><th>Reason</th><th>IP</th></tr></thead><tbody>' +
+        d.logs.map(function (l) {
+          var ok = l.status === 'success';
+          return '<tr><td class="small nowrap" title="' + esc(fmtDateTime(l.created_at)) + '">' + esc(timeAgo(l.created_at)) + '</td>' +
+            '<td class="mono small">' + esc(l.email || '-') + '</td>' +
+            '<td><span class="badge badge-' + (ok ? 'active' : 'suspended') + '">' + esc(l.status) + '</span></td>' +
+            '<td class="small">' + esc(l.reason || '-') + '</td>' +
+            '<td class="mono small">' + esc(l.ip || '-') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
   };
 
+  App.actions['sec-filter'] = function (d) { App.loadSecurityLog(d.filter); };
 
+  /* ------------------------------------------------------------------ */
+  /* Send email                                                          */
+  /* ------------------------------------------------------------------ */
   App.mailTemplates = {
     'welcome': {
       subject: 'Welcome to HairiHosting',
@@ -756,14 +1081,10 @@
     }
   };
 
-  App.pageMailsender = async function(main){
-    main.innerHTML =
-      '<div class="eyebrow">Manage</div>' +
-      '<h1 class="page-title">Send Email</h1>' +
-      '<p class="page-sub">Send a custom email to all users or a specific user</p>' +
-      '<div class="card" style="max-width:680px">' +
-        '<label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c0c6;display:block;margin-bottom:6px">Quick Template</label>' +
-        '<select class="input" id="eTemplate" style="margin-bottom:18px">' +
+  App.pageMailsender = function (main) {
+    main.innerHTML = header('Send Email', 'Send a custom email to all users or a specific user') +
+      '<div class="card" style="max-width:700px"><div class="card-body"><form data-form="send-email" novalidate>' +
+        '<div class="form-group"><label for="eTemplate">Quick Template</label><select class="input" id="eTemplate">' +
           '<option value="">-- Select a template --</option>' +
           '<option value="welcome">Welcome</option>' +
           '<option value="feature">Feature Launch</option>' +
@@ -775,229 +1096,134 @@
           '<option value="storage">Storage Warning</option>' +
           '<option value="reengagement">Re-engagement</option>' +
           '<option value="milestone">Milestone</option>' +
-        '</select>' +
-        '<label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c0c6;display:block;margin-bottom:6px">Target</label>' +
-      '<select class="input" id="eTarget">' +
-        '<option value="all">All Users</option>' +
-        '<option value="custom">Custom Email...</option>' +
-      '</select>' +
-      '<input type="email" class="input" id="eCustomEmail" placeholder="Enter email address" style="display:none;margin-top:10px;">' +
-        '<label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c0c6;display:block;margin:18px 0 6px">Subject</label>' +
-        '<input type="text" class="input" id="eSubject" placeholder="Email subject" maxlength="200">' +
-        '<label style="font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#c0c0c6;display:block;margin:18px 0 6px">Body (HTML allowed)</label>' +
-        '<textarea class="input" id="eBody" style="min-height:220px;font-family:var(--mono);font-size:12.5px;line-height:1.6" placeholder="<p>Your message...</p>"></textarea>' +
-        '<button class="btn btn-primary" id="btnSendEmail" style="margin-top:18px">Send Email</button>' +
-      '</div>';
+        '</select></div>' +
+        '<div class="form-group"><label for="eTarget">Target</label><select class="input" id="eTarget">' +
+          '<option value="all">All Users</option><option value="custom">Custom Email...</option></select>' +
+          '<input type="email" class="input" id="eCustomEmail" placeholder="Enter email address" style="display:none;margin-top:10px" autocomplete="off"></div>' +
+        '<div class="form-group"><label for="eSubject">Subject</label><input type="text" class="input" id="eSubject" placeholder="Email subject" maxlength="200"></div>' +
+        '<div class="form-group"><label for="eBody">Body (HTML allowed)</label><textarea class="input mono" id="eBody" style="min-height:220px;font-size:12.5px;line-height:1.6" placeholder="&lt;p&gt;Your message...&lt;/p&gt;"></textarea></div>' +
+        '<button type="submit" class="btn btn-primary" id="btnSendEmail">Send Email</button>' +
+      '</form></div></div>';
 
-    document.getElementById('eTemplate').onchange = function(){
-      var key = this.value;
-      if (!key || !App.mailTemplates[key]) return;
-      var t = App.mailTemplates[key];
-      document.getElementById('eSubject').value = t.subject;
-      document.getElementById('eBody').value = t.body;
-    };
-
-    try {
-      var r = await fetch('/api/admin/users');
-      var d = await r.json();
-      if (d && d.ok && d.users) {
-        var sel = document.getElementById('eTarget');
-        d.users.forEach(function(u){
-          var o = document.createElement('option');
-          o.value = 'user:' + u.id;
-          o.textContent = 'User - ' + (u.name || u.email);
-          sel.appendChild(o);
-        });
-      }
-    } catch(e) { console.error('load users:', e); }
-    document.getElementById('eTarget').addEventListener('change', function() { var custom = document.getElementById('eCustomEmail'); if (custom) { custom.style.display = (this.value === 'custom') ? 'block' : 'none'; } });
-    document.getElementById('btnSendEmail').onclick = function(){ App.sendEmailBroadcast(); };
+    $('eTemplate').addEventListener('change', function () {
+      var t = App.mailTemplates[this.value];
+      if (!t) return;
+      $('eSubject').value = t.subject;
+      $('eBody').value = t.body;
+    });
+    $('eTarget').addEventListener('change', function () {
+      var c = $('eCustomEmail');
+      if (c) c.style.display = this.value === 'custom' ? 'block' : 'none';
+    });
+    fillUserOptions('eTarget', 'User - ');
   };
 
-  App.sendEmailBroadcast = async function(){
-    var target = document.getElementById('eTarget').value;
-    var subject = document.getElementById('eSubject').value.trim();
-    var body = document.getElementById('eBody').value.trim();
+  App.forms['send-email'] = function () { return App.sendEmailBroadcast(); };
+
+  App.sendEmailBroadcast = async function () {
+    var target = $('eTarget').value;
+    var subject = $('eSubject').value.trim();
+    var body = $('eBody').value.trim();
     if (!subject || !body) { toast('Subject and body required', 'error'); return; }
-    var targetVal = document.getElementById('eTarget').value; 
-    var payload = { subject: subject, body: body, target: targetVal };
-    if (targetVal === 'custom') {
-      payload.custom_email = document.getElementById('eCustomEmail').value.trim();
-    } else if (targetVal.indexOf('user:') === 0) {
+    var payload = { subject: subject, body: body, target: target };
+    if (target === 'custom') {
+      var ce = $('eCustomEmail').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ce)) { toast('Enter a valid email address', 'error'); return; }
+      payload.custom_email = ce;
+    } else if (target.indexOf('user:') === 0) {
       payload.target = 'user';
-      payload.user_id = parseInt(targetVal.slice(5));
+      payload.user_id = parseInt(target.slice(5), 10);
+    } else if (target === 'all' && !confirm('Send this email to ALL active users?')) {
+      return;
     }
-    if (target.indexOf('user:') === 0) { payload.target = 'user'; payload.user_id = parseInt(target.slice(5)); }
-    var btn = document.getElementById('btnSendEmail');
-    btn.disabled = true; btn.textContent = 'Sending...';
+    var b = $('btnSendEmail');
+    b.disabled = true; b.textContent = 'Sending...';
     try {
-      var r = await fetch('/api/admin/send-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      var d = await r.json();
-      if (d && d.ok) {
-        toast('Sent to ' + d.sent + ' user(s)' + (d.failed ? ' (' + d.failed + ' failed)' : ''), 'success');
-        document.getElementById('eSubject').value = '';
-        document.getElementById('eBody').value = '';
-      } else {
-        toast((d && d.error) || 'Failed', 'error');
-      }
-    } catch(e) { toast('Error: ' + e.message, 'error'); }
-    btn.disabled = false; btn.textContent = 'Send Email';
+      var d = must(await api('/api/admin/send-email', { method: 'POST', body: payload }));
+      toast('Sent to ' + d.sent + ' user(s)' + (d.failed ? ' (' + d.failed + ' failed)' : ''), d.failed ? 'info' : 'success');
+      if ($('eSubject')) { $('eSubject').value = ''; $('eBody').value = ''; }
+    } catch (e) { toast(e.message, 'error'); }
+    if ($('btnSendEmail')) { $('btnSendEmail').disabled = false; $('btnSendEmail').textContent = 'Send Email'; }
   };
 
-  document.addEventListener('DOMContentLoaded', function(){ App.init(); });
+  /* ------------------------------------------------------------------ */
+  /* AI assistant                                                        */
+  /* ------------------------------------------------------------------ */
+  function fmtReply(t) {
+    return esc(t)
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  }
 
-  App.pageAichat = async function(main) {
-    main.innerHTML = `
-      <div class="eyebrow">System</div>
-      <h1 class="page-title">AI Assistant</h1>
-      <p class="page-sub">Chat with AI to manage your platform via MCP</p>
-      
-      <div class="card" style="max-width:800px; display:flex; flex-direction:column; height:600px; padding:0; overflow:hidden;">
-        <div id="chatHistory" style="flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; background:#0f1115;">
-          
-        </div>
-        
-        <div style="padding:16px; border-top:1px solid var(--border); background:var(--card); display:flex; gap:10px;">
-          <textarea id="chatInput" class="input" style="flex:1; min-height:48px; max-height:120px; resize:none;" placeholder="Taip arahan kat sini..."></textarea>
-          <button class="btn btn-primary" id="btnSendChat" style="width:80px;">Send</button>
-        </div>
-      </div>
-    `;
+  function addChatMsg(role, text, id) {
+    var log = $('chatLog');
+    if (!log) return null;
+    var e = document.createElement('div');
+    e.className = 'msg ' + (role === 'me' ? 'msg-me' : role === 'err' ? 'msg-err' : role === 'wait' ? 'msg-wait' : 'msg-ai');
+    if (id) e.id = id;
+    if (role === 'ai') e.innerHTML = fmtReply(text); else e.textContent = text;
+    log.appendChild(e);
+    log.scrollTop = log.scrollHeight;
+    return e;
+  }
 
-    document.getElementById('btnSendChat').onclick = function() { App.sendAIChat(); };
-    document.getElementById('chatInput').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); App.sendAIChat(); }
+  App.pageAichat = function (main) {
+    main.innerHTML = header('AI Assistant', 'Chat with AI to manage your platform via MCP') +
+      '<div class="card chat"><div class="chat-log" id="chatLog"></div>' +
+      '<div class="chat-form"><textarea id="chatInput" class="input" placeholder="Taip arahan kat sini..." aria-label="Message"></textarea>' +
+      '<button type="button" class="btn btn-primary" id="btnSendChat" data-action="chat-send">Send</button></div></div>';
+    App._chat.forEach(function (m) { addChatMsg(m.r, m.t); });
+    $('chatInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); App.sendAIChat(); }
     });
   };
 
-  App.sendAIChat = async function() {
-    const input = document.getElementById('chatInput');
-    const btn = document.getElementById('btnSendChat');
-    const history = document.getElementById('chatHistory');
-    const msg = input.value.trim();
-    
+  App.sendAIChat = async function () {
+    var input = $('chatInput'), b = $('btnSendChat');
+    if (!input || input.disabled) return;
+    var msg = input.value.trim();
     if (!msg) return;
-    
-    history.innerHTML += `<div style="align-self:flex-end; background:var(--copper); color:#000; padding:10px 14px; border-radius:12px 12px 0 12px; max-width:80%; font-size:14px;">${msg}</div>`;
+    App._chat.push({ r: 'me', t: msg });
+    addChatMsg('me', msg);
     input.value = '';
-    input.disabled = true; btn.disabled = true; btn.textContent = '...';
-    history.scrollTop = history.scrollHeight;
+    input.disabled = true; b.disabled = true; b.textContent = '...';
+    var waitId = 'chatWait' + Date.now();
+    addChatMsg('wait', 'Thinking...', waitId);
 
-    const loadingId = 'load-' + Date.now();
-    history.innerHTML += `<div id="${loadingId}" style="align-self:flex-start; background:var(--panel); border:1px solid var(--border); padding:10px 14px; border-radius:12px 12px 12px 0; color:var(--fog); font-size:13px; font-style:italic;">Thinking...</div>`;
-    history.scrollTop = history.scrollHeight;
-
+    var role, text;
     try {
-      const res = await fetch('/api/admin/ai-chat', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: msg })
-      });
-      const data = await res.json();
-      
-      document.getElementById(loadingId).remove();
-      
-      if (data.ok) {
-        history.innerHTML += `<div style="align-self:flex-start; background:var(--panel); border:1px solid var(--border); padding:10px 14px; border-radius:12px 12px 12px 0; max-width:80%; font-size:14px; white-space:pre-wrap;">${data.reply}</div>`;
-      } else {
-        history.innerHTML += `<div style="align-self:flex-start; background:rgba(248,113,113,0.1); border:1px solid #f87171; color:#f87171; padding:10px 14px; border-radius:12px 12px 12px 0; max-width:80%; font-size:14px;">Error: ${data.error}</div>`;
-      }
+      var d = await api('/api/admin/ai-chat', { method: 'POST', body: { message: msg } });
+      if (d.ok) { role = 'ai'; text = String(d.reply == null ? '' : d.reply); }
+      else { role = 'err'; text = 'Error: ' + (d.error || 'Request failed'); }
     } catch (e) {
-      document.getElementById(loadingId).remove();
-      history.innerHTML += `<div style="align-self:flex-start; background:rgba(248,113,113,0.1); border:1px solid #f87171; color:#f87171; padding:10px 14px; border-radius:12px 12px 12px 0; max-width:80%; font-size:14px;">Ralat: ${e.message}</div>`;
+      role = 'err';
+      text = e.code === 'AUTH' ? 'Session expired. Please sign in again.' : 'Ralat: ' + e.message;
     }
+    App._chat.push({ r: role, t: text });
+    var w = $(waitId);
+    if (w && w.parentNode) w.parentNode.removeChild(w);
+    addChatMsg(role, text);
 
-    input.disabled = false; btn.disabled = false; btn.textContent = 'Send';
-    input.focus();
-    history.scrollTop = history.scrollHeight;
+    var i2 = $('chatInput'), b2 = $('btnSendChat');
+    if (i2) { i2.disabled = false; i2.focus(); }
+    if (b2) { b2.disabled = false; b2.textContent = 'Send'; }
   };
 
+  App.actions['chat-send'] = function () { App.sendAIChat(); };
+
+  /* ------------------------------------------------------------------ */
+  /* Shared toolkit for extension scripts (e.g. bulk-tokens.js)          */
+  /* ------------------------------------------------------------------ */
+  App.ui = {
+    $: $, esc: esc, toast: toast, api: api, must: must, fill: fill, header: header,
+    copyText: copyText, copyWithToast: copyWithToast, errHtml: errHtml,
+    timeAgo: timeAgo, fmtDate: fmtDate, fmtDateTime: fmtDateTime, emptyRow: emptyRow,
+    openModal: openModal, closeModal: closeModal
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { App.init(); });
+  } else {
+    App.init();
+  }
 })();
-
-AdminApp.resetStudent = async function(id, email) {
-  if (!confirm('Reset akaun untuk ' + email + '? Pelajar akan di-logout dan dapat password baru.')) return;
-  
-  try {
-    var r = await fetch('/api/admin/reset-student', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: id })
-    });
-    var d = await r.json();
-    
-    if (d.ok) {
-      // --- UI MODAL CANTIK ---
-      var modalHtml = `
-      <div id="resetPassModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
-        <div style="background:#08080a;border:1px solid #1c1d22;border-radius:14px;max-width:400px;width:100%;padding:24px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.5);">
-          
-          <div style="width:56px;height:56px;background:rgba(74,222,128,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          </div>
-          
-          <h2 style="color:#fff;font-family:Georgia,serif;font-size:22px;margin:0 0 8px;font-weight:400;">Reset Berjaya</h2>
-          <p style="color:#9194a1;font-size:13px;margin:0 0 20px;line-height:1.5;">Password baru untuk <strong style="color:#cc9166;">${email}</strong> telah dijana.</p>
-          
-          <div style="background:#121317;border:1px solid #2a2d36;border-radius:8px;padding:16px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
-            <code style="color:#cc9166;font-size:18px;letter-spacing:1px;font-weight:bold;font-family:monospace;">${d.new_password}</code>
-            <button onclick="navigator.clipboard.writeText('${d.new_password}'); this.innerText='Copied!'; this.style.color='#4ade80'; setTimeout(()=>{this.innerText='Copy'; this.style.color='#fff';}, 2000);" style="background:#2a2d36;color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:bold;transition:0.2s;">Copy</button>
-          </div>
-
-          <p style="color:#f59e0b;font-size:12px;margin-bottom:20px;text-align:left;padding:12px;background:rgba(245,158,11,0.1);border-radius:6px;line-height:1.4;">⚠️ Sila berikan password ini kepada pelajar. Ia tidak akan dipaparkan lagi.</p>
-
-          <button onclick="document.getElementById('resetPassModal').remove()" style="width:100%;background:#cc9166;color:#08080a;border:none;padding:14px;border-radius:8px;font-weight:bold;font-size:14px;cursor:pointer;">Tutup</button>
-        </div>
-      </div>`;
-      document.body.insertAdjacentHTML('beforeend', modalHtml);
-      App.loadUsers();
-    } else { 
-      toast('Gagal: ' + d.error, 'error'); 
-    }
-  } catch(e) { 
-    toast('Error: ' + e.message, 'error'); 
-  }
-};
-
-
-
-App.sendAIChat = async function() {
-  const input = document.getElementById('chatInput');
-  const btn = document.getElementById('btnSendChat');
-  const history = document.getElementById('chatHistory');
-  const msg = input.value.trim();
-  
-  if (!msg) return;
-  
-  // Tunjuk mesej user
-  history.innerHTML += `<div style="align-self:flex-end; background:var(--copper); color:#000; padding:10px 14px; border-radius:12px 12px 0 12px; max-width:80%; font-size:14px;">${msg}</div>`;
-  input.value = '';
-  input.disabled = true; btn.disabled = true; btn.textContent = '...';
-  history.scrollTop = history.scrollHeight;
-
-  // Tunjuk loading
-  const loadingId = 'load-' + Date.now();
-  history.innerHTML += `<div id="${loadingId}" style="align-self:flex-start; background:var(--panel); border:1px solid var(--border); padding:10px 14px; border-radius:12px 12px 12px 0; color:var(--fog); font-size:13px; font-style:italic;">Thinking...</div>`;
-  history.scrollTop = history.scrollHeight;
-
-  try {
-    const res = await fetch('/api/admin/ai-chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: msg })
-    });
-    const data = await res.json();
-    
-    document.getElementById(loadingId).remove();
-    
-    if (data.ok) {
-      history.innerHTML += `<div style="align-self:flex-start; background:var(--panel); border:1px solid var(--border); padding:10px 14px; border-radius:12px 12px 12px 0; max-width:80%; font-size:14px; white-space:pre-wrap;">${data.reply}</div>`;
-    } else {
-      history.innerHTML += `<div style="align-self:flex-start; background:rgba(248,113,113,0.1); border:1px solid #f87171; color:#f87171; padding:10px 14px; border-radius:12px 12px 12px 0; max-width:80%; font-size:14px;">Error: ${data.error}</div>`;
-    }
-  } catch (e) {
-    document.getElementById(loadingId).remove();
-    history.innerHTML += `<div style="align-self:flex-start; background:rgba(248,113,113,0.1); border:1px solid #f87171; color:#f87171; padding:10px 14px; border-radius:12px 12px 12px 0; max-width:80%; font-size:14px;">Ralat: ${e.message}</div>`;
-  }
-
-  input.disabled = false; btn.disabled = false; btn.textContent = 'Send';
-  input.focus();
-  history.scrollTop = history.scrollHeight;
-};
