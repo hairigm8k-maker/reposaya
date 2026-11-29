@@ -16,7 +16,6 @@
 /admin /admin-hh/ 301
 /admin/ /admin-hh/ 301
 
-# Friendly extensionless URLs
-/terma /terma.html 301
-/privacy /privacy.html 301
+# Friendly extensionless URLs (Cloudflare Pages serves .html files at the
+# extensionless path automatically, so never redirect extensionless -> .html)
 /cli-docs /cli-docs/ 301

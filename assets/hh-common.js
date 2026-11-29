@@ -112,7 +112,7 @@ window.HHT = {
 
     document.getElementById('hhCkAccept').onclick = function(){ dismiss('accepted'); };
     document.getElementById('hhCkReject').onclick = function(){ dismiss('rejected'); };
-    document.getElementById('hhCkLearn').onclick = function(){ window.location.href = '/privacy.html'; };
+    document.getElementById('hhCkLearn').onclick = function(){ window.location.href = '/privacy'; };
   }
 
   if (document.readyState === 'loading') {

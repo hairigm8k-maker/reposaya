@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
         'INSERT INTO password_resets (token, user_id, expires_at) VALUES (?, ?, ?)'
       ).bind(token, user.id, expiresAt).run();
 
-      const resetUrl = 'https://hairiamri.buzz/reset-password.html?token=' + token;
+      const resetUrl = 'https://hairiamri.buzz/reset-password?token=' + token;
       const emailPromise = sendEmail(env, user.email, 'Reset your HairiHosting password', resetPasswordEmail(user.name || 'there', resetUrl, 30));
       if (waitUntil) waitUntil(emailPromise);
       else await emailPromise;
