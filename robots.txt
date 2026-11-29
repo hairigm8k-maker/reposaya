@@ -1,4 +1,22 @@
+# HairiHosting — https://hairiamri.buzz
+# Public pages are crawlable; app, auth, and internal pages are excluded.
+
 User-agent: *
 Allow: /
+
+# Private application pages
+Disallow: /admin-hh
+Disallow: /dashboard
+Disallow: /api
+Disallow: /functions
+Disallow: /workers
+Disallow: /cli/
+
+# Internal / non-public content
+Disallow: /_archive
+Disallow: /templates
+
+# Cloudflare internal endpoints
+Disallow: /cdn-cgi/
 
 Sitemap: https://hairiamri.buzz/sitemap.xml

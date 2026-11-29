@@ -1,0 +1,22 @@
+# HairiHosting canonical redirects
+# https://developers.cloudflare.com/pages/configuration/redirects/
+
+# Keep one canonical homepage URL
+/index.html / 301
+/login / 301
+/signin / 301
+
+# Old pages that are no longer part of the public site
+/daftar.html / 301
+/daftar / 301
+/blog.html / 301
+/blog / 301
+
+# Legacy admin path
+/admin /admin-hh/ 301
+/admin/ /admin-hh/ 301
+
+# Friendly extensionless URLs
+/terma /terma.html 301
+/privacy /privacy.html 301
+/cli-docs /cli-docs/ 301

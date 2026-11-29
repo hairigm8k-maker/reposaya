@@ -3,8 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>CLI Documentation · HairiHosting</title>
+<title>CLI Documentation — HairiHosting hh-cli-deploy</title>
+<meta name="description" content="Complete documentation for hh-cli-deploy: install the HairiHosting CLI, log in, deploy static HTML sites to your subdomain, and manage deployments from the terminal.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="googlebot" content="index, follow">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://hairiamri.buzz/cli-docs/">
 <link rel="icon" type="image/png" href="/favicon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="HairiHosting">
+<meta property="og:title" content="CLI Documentation — HairiHosting hh-cli-deploy">
+<meta property="og:description" content="Install the HairiHosting CLI, log in, deploy static HTML sites to your subdomain, and manage deployments from the terminal.">
+<meta property="og:url" content="https://hairiamri.buzz/cli-docs/">
+<meta property="og:image" content="https://hairiamri.buzz/banner.png">
+<meta property="og:locale" content="en_MY">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CLI Documentation — HairiHosting hh-cli-deploy">
+<meta name="twitter:description" content="Install the HairiHosting CLI, log in, deploy static HTML sites to your subdomain, and manage deployments from the terminal.">
+<meta name="twitter:image" content="https://hairiamri.buzz/banner.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -110,6 +126,41 @@ td code{font-size:12.5px}
   .top-brand{font-size:14px}
 }
 </style>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://hairiamri.buzz/cli-docs/#article",
+      "headline": "HairiHosting CLI Documentation — hh-cli-deploy",
+      "description": "Install the HairiHosting CLI, log in, deploy static HTML sites to your subdomain, and manage deployments from the terminal.",
+      "url": "https://hairiamri.buzz/cli-docs/",
+      "mainEntityOfPage": "https://hairiamri.buzz/cli-docs/",
+      "dateModified": "2026-11-29",
+      "author": {
+        "@type": "Organization",
+        "name": "HairiHosting",
+        "url": "https://hairiamri.buzz/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "HairiHosting",
+        "url": "https://hairiamri.buzz/"
+      },
+      "inLanguage": "en-MY"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://hairiamri.buzz/" },
+        { "@type": "ListItem", "position": 2, "name": "CLI Documentation", "item": "https://hairiamri.buzz/cli-docs/" }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -120,6 +171,8 @@ td code{font-size:12.5px}
   <span class="top-title">CLI Documentation</span>
   <div class="top-spacer"></div>
   <a href="/dashboard/" class="top-link">Dashboard</a>
+  <a href="/privacy.html" class="top-link">Privacy</a>
+  <a href="/terma.html" class="top-link">Terms</a>
   <a href="/" class="top-link">Sign In</a>
 </header>
 
@@ -231,7 +284,7 @@ td code{font-size:12.5px}
         <div class="step-body">
           <h3>Get your API key</h3>
           <p>Open the API Keys page in your dashboard and create a new key:</p>
-          <p><a href="/dashboard/#/api-keys" target="_blank">Open API Keys →</a></p>
+          <p><a href="/dashboard/#/api-keys" target="_blank" rel="noopener">Open API Keys →</a></p>
           <p>Copy the key (starts with <code>hh_live_</code>). You'll only see it once.</p>
         </div>
       </div>
@@ -281,7 +334,7 @@ hh deploy mysite</code></pre>
 
     <hr>
 
-    <h1 style="font-size:28px;margin-bottom:24px">Commands Reference</h1>
+    <h2 style="font-size:28px;margin:0 0 24px">Commands Reference</h2>
 
     <section id="cmd-login">
       <h2>login</h2>

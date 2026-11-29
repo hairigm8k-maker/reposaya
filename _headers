@@ -24,6 +24,51 @@
 /admin/*
   X-Robots-Tag: noindex, nofollow
 
+/admin-hh/*
+  X-Robots-Tag: noindex, nofollow
+
+/dashboard/*
+  X-Robots-Tag: noindex, nofollow
+
+/api/*
+  X-Robots-Tag: noindex, nofollow
+
+/functions/*
+  X-Robots-Tag: noindex, nofollow
+
+/workers/*
+  X-Robots-Tag: noindex, nofollow
+
+/cli/*
+  X-Robots-Tag: noindex, nofollow
+
+/templates/*
+  X-Robots-Tag: noindex, nofollow
+
+/redesign/*
+  X-Robots-Tag: noindex, follow
+
+/game/*
+  X-Robots-Tag: noindex, follow
+
+/cube/*
+  X-Robots-Tag: noindex, follow
+
+/forgot-password.html
+  X-Robots-Tag: noindex, follow
+
+/reset-password.html
+  X-Robots-Tag: noindex, follow
+
+/redeem.html
+  X-Robots-Tag: noindex, follow
+
+/maintenance.html
+  X-Robots-Tag: noindex, follow
+
+/404.html
+  X-Robots-Tag: noindex, nofollow
+
 # ============================================
 # Debug page — jangan index
 # ============================================
@@ -36,6 +81,12 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+/sitemap.xml
+  Cache-Control: public, max-age=3600
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+
 /*.css
   Cache-Control: public, max-age=604800
 
@@ -44,6 +95,9 @@
 # ============================================
 # HTML — no cache supaya changes cepat live
 # ============================================
+/
+  Cache-Control: public, max-age=300, must-revalidate
+
 /*.html
   Cache-Control: public, max-age=300, must-revalidate
 
