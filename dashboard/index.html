@@ -12,7 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-:root{--bg:#08080a;--card:#040406;--panel:#121317;--border:#1c1d22;--border2:#2e3038;--text:#e2e3e9;--fog:#9194a1;--ash:#5e616e;--copper:#cc9166;--white:#ffffff;--serif:'Playfair Display',serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
+:root{--bg:#f5f6f8;--card:#ffffff;--panel:#f0f2f5;--border:#e5e7eb;--border2:#d1d5db;--text:#252a34;--fog:#687080;--ash:#9299a6;--copper:#b77b50;--white:#252a34;--serif:'Playfair Display',serif;--sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:inherit;text-decoration:none}
@@ -423,45 +423,41 @@ window.copyText=copyText;
 })();
 </script>
 
-<script id="force-theme">
-  document.addEventListener('DOMContentLoaded', function() {
-    var style = document.createElement('style');
-    style.innerHTML = `
-      :root {
-        --new-bg: #09090b;
-        --new-surface: #111113;
-        --new-border: #27272a;
-        --new-text: #ededed;
-        --new-muted: #a1a1aa;
-        --new-hover: #18181b;
-        --new-accent: #3b82f6;
-      }
-      body, .app-container, #app, .main-content { background-color: var(--new-bg) !important; color: var(--new-text) !important; font-family: 'Inter', sans-serif !important; }
-      .badge, .status-badge, [class*="badge"] { display: none !important; }
-      .card { background: transparent !important; border: none !important; border-bottom: 1px solid var(--new-border) !important; border-radius: 0 !important; box-shadow: none !important; padding: 16px 0 !important; }
-      
-      .sb-nav { padding: 12px 8px !important; }
-      .sb-item { display: flex !important; align-items: center !important; gap: 12px !important; padding: 8px 12px !important; border-radius: 6px !important; color: var(--new-muted) !important; transition: all 0.2s ease !important; text-decoration: none !important; margin-bottom: 2px !important; }
-      
-      /* ANIMASI HOVER */
-      .sb-item:hover { background-color: var(--new-hover) !important; color: var(--new-text) !important; }
-      .sb-item:hover .sb-icon { transform: scale(1.2) rotate(-8deg) !important; stroke: var(--new-accent) !important; color: var(--new-accent) !important; }
-      .sb-item:hover .sb-label { transform: translateX(4px) !important; color: var(--new-text) !important; }
-      
-      .sb-item.active { background-color: var(--new-hover) !important; color: var(--new-text) !important; }
-      .sb-item.active .sb-icon { stroke: var(--new-text) !important; }
-      .sb-icon { transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important; transform-origin: center !important; }
-      .sb-label { transition: transform 0.2s ease !important; }
-      
-      header, .topbar, .hh-header { background-color: var(--new-bg) !important; border-bottom: 1px solid var(--new-border) !important; }
-      .btn-primary, .hh-btn-primary { background-color: var(--new-text) !important; color: var(--new-bg) !important; border-radius: 6px !important; border: none !important; }
-      .btn-outline { background: transparent !important; border: 1px solid var(--new-border) !important; color: var(--new-text) !important; }
-      input, textarea, select { background-color: var(--new-bg) !important; border: 1px solid var(--new-border) !important; color: var(--new-text) !important; border-radius: 6px !important; }
-    `;
-    document.head.appendChild(style);
-    console.log("Force Theme CSS Injected!");
-  });
-</script>
+<style id="hairihosting-light-theme">
+/* HAIRIHOSTING PREMIUM LIGHT THEME — CSS GENERATED BACKGROUND */
+:root{color-scheme:light;--bg:#f5f6f8;--card:#fff;--panel:#f0f2f5;--border:#e5e7eb;--border2:#d1d5db;--text:#252a34;--fog:#687080;--ash:#9299a6;--copper:#b77b50;--white:#252a34}
+html,body{background:radial-gradient(ellipse at 10% 0%,rgba(183,123,80,.09),transparent 38%),radial-gradient(ellipse at 90% 20%,rgba(148,163,184,.12),transparent 35%),linear-gradient(135deg,#f8f9fb 0%,#f2f4f7 50%,#f8f9fb 100%)!important;color:var(--text)!important}
+.layout,.main,.content{background:transparent!important}
+.sidebar{background:rgba(255,255,255,.94)!important;border-right:1px solid var(--border)!important;box-shadow:5px 0 25px rgba(15,23,42,.025)}
+.sb-brand{border-bottom:1px solid var(--border)!important}.sb-brand img{filter:none!important}
+.sb-title{color:#9299a6!important}.sb-link{color:#687080!important}
+.sb-link:hover,.sb-link.active{background:#f1f3f6!important;color:#252a34!important}
+.sb-link.active::before{background:var(--copper)!important}
+.topbar{background:rgba(255,255,255,.9)!important;border-bottom:1px solid var(--border)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.tb-menu,.tb-btn{color:var(--text)!important}.tb-btn{border-color:var(--border)!important}.tb-btn:hover{background:var(--panel)!important}
+.tb-user{background:#f0f2f5!important;color:var(--text)!important;border-color:var(--border)!important}
+.page-title,.card-value,.site-row-name,.template-name{color:#252a34!important}.page-sub,.card-title,.card-meta,.template-desc{color:#687080!important}.eyebrow{color:var(--copper)!important}
+.card,.site-row,.nf-card{background:rgba(255,255,255,.96)!important;border:1px solid #e5e7eb!important;border-radius:14px!important;box-shadow:0 4px 18px rgba(15,23,42,.035)}
+.site-row:hover,.nf-card:hover{background:#fff!important;border-color:#d1d5db!important;box-shadow:0 8px 25px rgba(15,23,42,.07)}
+.input,.select,textarea,input,select{background:#fff!important;color:#252a34!important;border-color:#d9dde5!important}
+.input::placeholder,textarea::placeholder{color:#a0a7b3!important}.input:focus,.select:focus,textarea:focus{border-color:var(--copper)!important;box-shadow:0 0 0 3px rgba(183,123,80,.10)}
+.select option{background:#fff!important;color:#252a34!important}.label{color:#454c59!important}
+.btn-primary{background:#252a34!important;color:#fff!important;border:1px solid #252a34!important}.btn-primary:hover{background:#414957!important}
+.btn-ghost{background:#fff!important;color:#252a34!important;border-color:#d9dde5!important}.btn-ghost:hover{background:#f3f4f6!important;border-color:var(--copper)!important}
+.tabs{border-color:var(--border)!important}.tab-btn{color:#7b8492!important}.tab-btn:hover{color:#252a34!important}.tab-btn.tab-active{color:var(--copper)!important;border-bottom-color:var(--copper)!important;background:rgba(183,123,80,.06)!important}
+.editor-area{background:#fff!important;color:#252a34!important;border-color:#d9dde5!important}
+.file-item,.template-card{background:#f7f8fa!important;border-color:#e5e7eb!important}.file-item-name,.nf-name,.site-row-sub{color:var(--copper)!important}
+.modal-box,.mod-card{background:#fff!important;border-color:#e5e7eb!important;box-shadow:0 20px 60px rgba(15,23,42,.15)!important}
+.modal-title,.mod-title{color:#252a34!important}.modal-text,.mod-body{color:#687080!important}.mod-input{background:#f7f8fa!important;color:#252a34!important;border-color:#d9dde5!important}
+#notifDropdown{background:#fff!important;border-color:#e5e7eb!important;box-shadow:0 12px 35px rgba(15,23,42,.12)!important}
+.toast{background:#fff!important;color:#252a34!important;border-color:#e5e7eb!important;box-shadow:0 8px 25px rgba(15,23,42,.10)}
+.chart{border-color:#e5e7eb!important}.chart-label{color:#9299a6!important}
+.badge-live{background:#dcfce7!important;color:#15803d!important}.badge-draft{background:#fef3c7!important;color:#92400e!important}
+.overlay{background:rgba(15,23,42,.35)!important;backdrop-filter:blur(3px)}
+*{scrollbar-color:#d1d5db transparent}*::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:10px}
+.card,.site-row,.btn,.sb-link,.tb-btn,.nf-card{transition:all .2s ease}
+/* Keep the original navigation class names and all application behavior intact. */
+</style>
 
 <script id="zip-upload-logic">
   document.addEventListener('DOMContentLoaded', function() {
