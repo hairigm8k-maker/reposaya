@@ -411,7 +411,7 @@ async function cmdList() {
 
 // ===== DELETE =====
 async function cmdDelete(args) {
-  var subdomain = args._[1];
+  var subdomain = args._[0];
   if (!subdomain) { logError('Usage: hairihosting delete <subdomain>'); process.exit(1); }
   var readline = require('readline');
   var rl = readline.createInterface({ input: process.stdin, output: process.stdout });
