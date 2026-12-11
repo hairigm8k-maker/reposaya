@@ -111,6 +111,23 @@ export async function verifyApiKey(env, key) {
   };
 }
 
+// Explains why an API key was rejected (for CLI error messages). Never reveals other users' data.
+export async function apiKeyFailureReason(env, request) {
+  const authHeader = request.headers.get('Authorization') || '';
+  if (authHeader.indexOf('Bearer ') !== 0) return 'Missing Authorization: Bearer header';
+  const key = authHeader.slice(7).trim();
+  if (key.indexOf('hh_live_') !== 0) return 'Key must start with hh_live_';
+  if (key.length !== 56) return 'Key looks incomplete (' + key.length + ' chars, expected 56). Copy it again from the dashboard when you create it.';
+  const hash = await hashPassword(key);
+  const row = await env.DB.prepare(
+    'SELECT k.expires_at, u.status FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.key_hash = ?'
+  ).bind(hash).first();
+  if (!row) return 'API key not found (revoked, or copied wrongly)';
+  if (row.status !== 'active') return 'Account is not active (status: ' + row.status + ')';
+  if (row.expires_at && Date.now() > new Date(row.expires_at).getTime()) return 'API key expired';
+  return 'Unauthorized';
+}
+
 export async function authenticate(request, env) {
   const cookieToken = getCookie(request, 'hh_session');
   if (cookieToken) {
