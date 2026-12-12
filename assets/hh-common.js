@@ -73,7 +73,7 @@ window.HHT = {
       '.hh-ck-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
       '.hh-ck-btn{display:flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:32px;font-family:Jost,Futura,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .12s;text-decoration:none;border:2px solid transparent;white-space:nowrap}' +
       '.hh-ck-btn:active{transform:scale(0.97)}' +
-      '.hh-ck-accept{grid-column:1/-1;background:#234386;color:#ffffff;border-color:#234386;padding:12px 14px}' +
+      '.hh-ck-accept{grid-column:1/-1;order:-1;background:#234386;color:#ffffff;border-color:#234386;padding:12px 14px}' +
       '.hh-ck-accept:hover{background:#1b3570;border-color:#1b3570}' +
       '.hh-ck-reject{background:transparent;color:#5b5b5b;border-color:#d9cfbf}' +
       '.hh-ck-reject:hover{color:#000;border-color:#000}' +

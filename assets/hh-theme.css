@@ -120,3 +120,12 @@ body.t-deco::after{left:-30px;top:60px;width:170px;height:250px;transform:rotate
 .hh-toast.warning{border-left-color:var(--t-honey)!important}
 .hh-spinner{border-color:rgba(255,255,255,.3)!important;border-top-color:#fff!important}
 @media(max-width:480px){.hh-card{padding:28px 22px!important}.hh-title{font-size:38px!important}}
+/* Decorative blobs and line art bleed past the edges on purpose: never let them cause sideways scrolling. */
+body.t-deco{overflow-x:clip}
+@supports not (overflow:clip){body.t-deco{overflow-x:hidden}}
+@media(max-width:480px){
+  .hh-card::before{right:-2px;top:-26px;width:96px;height:84px}
+  .hh-card::after{left:-14px;bottom:-22px;width:84px;height:76px}
+  .hh-title{font-size:34px!important}
+  .hh-subtitle{font-size:20px!important}
+}
