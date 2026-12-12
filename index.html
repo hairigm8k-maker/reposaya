@@ -54,15 +54,8 @@
 .hc-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.65,0,.35,1);will-change:transform}
 .hc-slide{flex:0 0 100%;height:100%;display:block}
 .hc-slide img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
-.hc-nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid #000;background:rgba(255,255,255,.92);color:var(--t-indigo);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;opacity:0;transition:opacity .2s,background .2s}
-.hc-nav[hidden]{display:none}
-.hc-nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.hc-prev{left:10px}.hc-next{right:10px}
-.hc-frame:hover .hc-nav,.hc-nav:focus-visible{opacity:1}
-.hc-nav:hover{background:var(--t-honey)}
-@media(hover:none){.hc-nav{opacity:1;width:30px;height:30px}}
 .hc-dots{display:flex;justify-content:center;gap:8px;margin-top:14px;min-height:10px}
-.hc-dot{width:10px;height:10px;border-radius:999px;border:1px solid var(--t-indigo);background:transparent;padding:0;cursor:pointer;transition:width .3s,background .3s}
+.hc-dot{width:10px;height:10px;border-radius:999px;border:1px solid var(--t-indigo);background:transparent;padding:0;transition:width .3s,background .3s}
 .hc-dot.active{width:28px;background:var(--t-indigo)}
 @media(min-width:1024px){
   .hh-login-split{display:grid;grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:64px;max-width:1240px;margin:0 auto}
@@ -203,10 +196,8 @@
           </a>
         </div>
       </div>
-      <button type="button" class="hc-nav hc-prev" id="hcPrev" aria-label="Previous slide" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" class="hc-nav hc-next" id="hcNext" aria-label="Next slide" hidden><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
-    <div class="hc-dots" id="hcDots" role="tablist" aria-label="Choose slide"></div>
+    <div class="hc-dots" id="hcDots" aria-hidden="true"></div>
   </section>
 </div>
 
@@ -332,32 +323,25 @@ form.addEventListener('submit', async (e) => {
 </script>
 
 <script>
-/* Banner carousel: slides from /api/banners, auto-advance every 5s. */
+/* Banner carousel: slides from /api/banners, auto-advance every 5s (no manual controls). */
 (function(){
   var root = document.getElementById('hhCarousel'); if (!root) return;
   var track = document.getElementById('hcTrack'), dotsEl = document.getElementById('hcDots');
-  var prev = document.getElementById('hcPrev'), next = document.getElementById('hcNext');
-  var INTERVAL = 5000, idx = 0, count = 1, timer = null, paused = false;
+  var INTERVAL = 5000, idx = 0, count = 1, timer = null;
 
   function esc(s){ return String(s || '').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
   function go(i){
     idx = (i + count) % count;
     track.style.transform = 'translateX(' + (-idx * 100) + '%)';
-    var dots = dotsEl.children;
-    for (var k = 0; k < dots.length; k++) {
-      dots[k].classList.toggle('active', k === idx);
-      dots[k].setAttribute('aria-selected', k === idx ? 'true' : 'false');
-    }
-    var slides = track.children;
-    for (var s = 0; s < slides.length; s++) {
-      slides[s].setAttribute('aria-hidden', s === idx ? 'false' : 'true');
-      slides[s].tabIndex = s === idx ? 0 : -1;
+    for (var k = 0; k < dotsEl.children.length; k++) dotsEl.children[k].classList.toggle('active', k === idx);
+    for (var s = 0; s < track.children.length; s++) {
+      track.children[s].setAttribute('aria-hidden', s === idx ? 'false' : 'true');
+      track.children[s].tabIndex = s === idx ? 0 : -1;
     }
   }
   function stop(){ clearInterval(timer); timer = null; }
-  function start(){ stop(); if (count > 1 && !paused && !document.hidden) timer = setInterval(function(){ go(idx + 1); }, INTERVAL); }
-  function restart(){ start(); }
+  function start(){ stop(); if (count > 1 && !document.hidden) timer = setInterval(function(){ go(idx + 1); }, INTERVAL); }
 
   function build(list){
     track.innerHTML = list.map(function(b, i){
@@ -367,36 +351,12 @@ form.addEventListener('submit', async (e) => {
         : '<div class="hc-slide">' + img + '</div>';
     }).join('');
     count = list.length;
-    dotsEl.innerHTML = count > 1 ? list.map(function(b, i){
-      return '<button type="button" class="hc-dot" role="tab" aria-label="Slide ' + (i + 1) + '" data-i="' + i + '"></button>';
-    }).join('') : '';
-    prev.hidden = next.hidden = count < 2;
+    dotsEl.innerHTML = count > 1 ? new Array(count + 1).join('<span class="hc-dot"></span>') : '';
     go(0); start();
   }
 
-  prev.addEventListener('click', function(){ go(idx - 1); restart(); });
-  next.addEventListener('click', function(){ go(idx + 1); restart(); });
-  dotsEl.addEventListener('click', function(e){ var d = e.target.closest('.hc-dot'); if (d) { go(+d.getAttribute('data-i')); restart(); } });
-  root.addEventListener('mouseenter', function(){ paused = true; stop(); });
-  root.addEventListener('mouseleave', function(){ paused = false; start(); });
-  root.addEventListener('focusin', function(){ paused = true; stop(); });
-  root.addEventListener('focusout', function(){ paused = false; start(); });
-  root.addEventListener('keydown', function(e){
-    if (e.key === 'ArrowLeft') { go(idx - 1); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { go(idx + 1); e.preventDefault(); }
-  });
+  // Pause only while the tab is in the background, so it never skips slides unseen.
   document.addEventListener('visibilitychange', function(){ document.hidden ? stop() : start(); });
-
-  // Swipe on touch screens; a swipe must not also open the slide's link.
-  var x0 = null, swiped = false;
-  track.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; swiped = false; stop(); }, { passive: true });
-  track.addEventListener('touchend', function(e){
-    if (x0 === null) return;
-    var dx = e.changedTouches[0].clientX - x0; x0 = null;
-    if (Math.abs(dx) > 40 && count > 1) { swiped = true; go(idx + (dx < 0 ? 1 : -1)); }
-    start();
-  });
-  track.addEventListener('click', function(e){ if (swiped) { e.preventDefault(); swiped = false; } }, true);
 
   go(0);
   fetch('/api/banners').then(function(r){ return r.json(); }).then(function(d){
