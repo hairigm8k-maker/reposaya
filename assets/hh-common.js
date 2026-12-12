@@ -93,7 +93,7 @@ window.HHT = {
           '</div>' +
           '<div class="hh-ck-body">' +
             '<div class="hh-ck-title">We use cookies</div>' +
-            '<p class="hh-ck-desc">HairiHosting uses cookies to keep you signed in and improve your experience.</p>' +
+            '<p class="hh-ck-desc">HairiHosting uses cookies to keep you signed in and, if you accept, to show ads from Google on public pages.</p>' +
           '</div>' +
         '</div>' +
         '<div class="hh-ck-actions">' +
@@ -106,6 +106,7 @@ window.HHT = {
 
     function dismiss(choice) {
       localStorage.setItem('hh_cookie_consent', choice);
+      try { window.dispatchEvent(new CustomEvent('hh:consent', { detail: choice })); } catch (e) {}
       banner.classList.add('hh-ck-out');
       setTimeout(function(){ banner.remove(); }, 300);
     }
