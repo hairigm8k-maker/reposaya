@@ -253,6 +253,7 @@ var ICONS={
 
 /* Sidebar icons (line art) */
 var NAV_ICONS={
+  bot:'<rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1"/><circle cx="9.3" cy="13.3" r="1.1"/><circle cx="14.7" cy="13.3" r="1.1"/><path d="M2.5 12.5v2.5M21.5 12.5v2.5"/>',
   home:'<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/>',
   activity:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
@@ -309,6 +310,7 @@ var App={
       {id:'api-keys',label:'API Keys',icon:'key'},
     ]},
     {title:'Help',items:[
+      {id:'ai-helper',label:'AI Helper',icon:'bot'},
       {id:'support',label:'Support',icon:'help'},
       {id:'docs',label:'CLI Docs',icon:'code',external:true}
     ]}
@@ -440,6 +442,7 @@ window.copyText=copyText;
 <script src="/dashboard/modal.js?v=20261212"></script>
 <script src="/dashboard/domains.js?v=20261212"></script>
 <script src="/dashboard/prompts.js?v=20261213"></script>
+<script src="/dashboard/ai-helper.js?v=20261213"></script>
 <script src="/dashboard/student-block.js"></script>
 
 <!-- Admin Quick Link (fixed, top-right) -->
@@ -461,6 +464,8 @@ window.copyText=copyText;
     })
     .catch(function(e){ console.error('Session fetch error:', e); });
 })();
+
+
 </script>
 
 <style id="cream-indigo-theme">
