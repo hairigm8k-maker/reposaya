@@ -70,7 +70,7 @@
     var btn = document.getElementById('setSave');
     btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     try {
-      var r = await fetch('/api/auth/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      var r = await HHLoader.fetch('/api/auth/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       var d = await r.json();
       if (d.ok) { toast('Settings saved', 'success'); App.applyZoomLock(payload.appearance.lockZoom); }
       else toast(d.error || 'Failed', 'error');

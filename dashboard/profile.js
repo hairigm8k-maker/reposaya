@@ -122,7 +122,7 @@
     var btn = document.getElementById('pfSaveBtn');
     btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     try {
-      var r = await fetch('/api/auth/profile', {
+      var r = await HHLoader.fetch('/api/auth/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name, username: username, bio: bio, website: website })

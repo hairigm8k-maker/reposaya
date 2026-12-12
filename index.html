@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="/assets/hh-preloader.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HairiHosting | HTML Hosting &amp; Subdomain Platform Malaysia</title>
 <meta name="description" content="HairiHosting is a fast static HTML hosting platform in Malaysia. Sign in to deploy websites to your own subdomain with free SSL, global CDN, and CLI support.">
@@ -222,7 +222,7 @@ form.addEventListener('submit', async (e) => {
   btnText.innerHTML = '<span class="hh-spinner"></span> Sign in...';
 
   try {
-    const res = await fetch('/api/auth/login', {
+    const res = await HHLoader.fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password, turnstile_token: document.querySelector('[name="cf-turnstile-response"]')?.value || '' })
@@ -273,7 +273,7 @@ form.addEventListener('submit', async (e) => {
       if (!tk) { alert("Enter your token"); return; }
       bT.disabled = true; bT.textContent = "Signing in...";
       try {
-        var r = await fetch("/api/auth/login-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tk }) });
+        var r = await HHLoader.fetch("/api/auth/login-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tk }) });
         var d = await r.json();
         if (d.ok) { window.location.href = d.redirect || "/dashboard/"; }
         else { alert(d.error || "Failed"); bT.disabled = false; bT.textContent = "Sign In with Token"; }
