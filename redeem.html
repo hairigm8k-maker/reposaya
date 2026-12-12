@@ -57,6 +57,7 @@ function showAlert(msg,type){alertEl.className='alert '+type;alertEl.textContent
 function clearAlert(){alertEl.className='alert';alertEl.textContent=''}
 var DEVICE_KEY='hh_class_redeem_'+location.hostname;
 if(localStorage.getItem(DEVICE_KEY)){showAlert('This device has already redeemed a token. Please contact the administrator for assistance.','error');btn.disabled=true}
+try{var pre=JSON.parse(sessionStorage.getItem('hh_redeem_prefill')||'null');if(pre){codeEl.value=pre.code||'';tokenEl.value=pre.token||'';sessionStorage.removeItem('hh_redeem_prefill')}}catch(e){}
 document.getElementById('form').onsubmit=async function(e){
 e.preventDefault();clearAlert();
 var code=codeEl.value.trim().toUpperCase(),tok=tokenEl.value.trim();
@@ -68,7 +69,7 @@ btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Joining...';
 try{
 var r=await fetch('/api/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({class_code:code,token:tok,turnstile_token:document.querySelector('[name="cf-turnstile-response"]')?.value||''})});
 var d=await r.json();
-if(d.ok){localStorage.setItem(DEVICE_KEY,'1');showAlert('Success! Redirecting...','success');setTimeout(function(){window.location.href=d.redirect||'/dashboard/'},1000)}
+if(d.ok){localStorage.setItem(DEVICE_KEY,'1');localStorage.removeItem('hh_secret_claim_'+location.hostname);showAlert('Success! Redirecting...','success');setTimeout(function(){window.location.href=d.redirect||'/dashboard/'},1000)}
 else{showAlert(d.error||'Failed','error');btn.disabled=false;btn.textContent='Join Class'}
 }catch(err){showAlert('Connection error','error');btn.disabled=false;btn.textContent='Join Class'}
 };
