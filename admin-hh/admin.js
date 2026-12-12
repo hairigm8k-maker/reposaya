@@ -256,6 +256,7 @@
     'tokens': 'pageTokens',
     'bulk-tokens': 'pageBulkTokens',
     'secret-keys': 'pageSecretKeys',
+    'banners': 'pageBanners',
     'notify': 'pageNotify',
     'logs': 'pageLogs',
     'aichat': 'pageAichat',
