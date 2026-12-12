@@ -1,6 +1,6 @@
 import { requireAdmin, logAdmin } from '../../_admin.js';
 import { json } from '../../_utils.js';
-import { sendEmail } from '../../_emails.js';
+import { sendEmail, customEmail as themedEmail } from '../../_emails.js';
 
 export async function onRequestPost({ request, env }) {
   const guard = await requireAdmin(request, env);
@@ -17,7 +17,7 @@ export async function onRequestPost({ request, env }) {
     if (subject.length > 200) return json({ ok: false, error: 'Subject too long' }, 400);
     if (htmlBody.length > 50000) return json({ ok: false, error: 'Body too long' }, 400);
 
-    const wrappedHtml = wrapEmail(htmlBody);
+    const wrappedHtml = themedEmail(subject, htmlBody);
 
     if (target === 'custom' && body.custom_email) {
       const customEmail = body.custom_email.trim().toLowerCase();
@@ -55,6 +55,3 @@ export async function onRequestPost({ request, env }) {
   }
 }
 
-function wrapEmail(content) {
-  return '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f0f0f0;font-family:Inter,system-ui,-apple-system,sans-serif"><table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f0f0;padding:32px 16px"><tr><td align="center"><table width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#fff;border:1px solid #d8d8d8;border-radius:10px;overflow:hidden"><tr><td style="padding:18px 32px;background:#080808"><img src="https://try.hairiamri.buzz/1792065698584-qrh6au.png" alt="HairiHosting" width="130" style="height:24px;display:block;border:0"></td></tr><tr><td style="padding:40px 32px">' + content + '</td></tr><tr><td style="padding:20px 32px;background:#f0f0f0;border-top:1px solid #d8d8d8"><p style="margin:0 0 8px;font-size:12px;color:#5a5a5a">Questions? Email <a href="mailto:feedback@hairiamri.buzz" style="color:#146ef5">feedback@hairiamri.buzz</a>.</p><p style="margin:0 0 8px;font-size:10px;color:#bdbdbd">This email was automatically generated.</p><p style="margin:0;font-size:11px;color:#5a5a5a">HairiHosting &middot; hairiamri.buzz</p></td></tr></table></td></tr></table></body></html>';
-}
