@@ -6,330 +6,78 @@
 <meta name="robots" content="noindex,nofollow">
 <title>404 - Page Not Found | HairiHosting</title>
 <meta name="description" content="The page you are looking for could not be found on HairiHosting.">
-
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#fbf9f6">
+<link rel="stylesheet" href="/assets/hh-theme.css">
 <style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    background: #fff;
-    color: #202124;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-header {
-    padding: 28px 7%;
-}
-
-.logo {
-    width: 165px;
-    height: auto;
-    object-fit: contain;
-}
-
-main {
-    flex: 1;
-    max-width: 1200px;
-    width: 86%;
-    margin: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 50px;
-    padding: 65px 0;
-}
-
-.content {
-    flex: 1;
-}
-
-.code {
-    font-size: clamp(90px, 12vw, 150px);
-    font-weight: 600;
-    letter-spacing: -8px;
-    line-height: 1;
-    margin-bottom: 25px;
-}
-
-h1 {
-    font-size: 34px;
-    font-weight: 400;
-    letter-spacing: -1px;
-    margin-bottom: 20px;
-}
-
-.description {
-    color: #5f6368;
-    font-size: 17px;
-    line-height: 1.7;
-    max-width: 550px;
-    margin-bottom: 32px;
-}
-
-.actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 24px;
-}
-
-.home-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    background: #1a73e8;
-    color: white;
-    text-decoration: none;
-    padding: 13px 23px;
-    border-radius: 4px;
-    font-size: 14px;
-    font-weight: 600;
-    transition: .2s;
-}
-
-.home-btn:hover {
-    background: #1765cc;
-    box-shadow: 0 2px 6px #0002;
-}
-
-.contact {
-    color: #1a73e8;
-    text-decoration: none;
-    font-size: 15px;
-}
-
-.contact:hover {
-    text-decoration: underline;
-}
-
-.illustration {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.error-art {
-    width: 320px;
-    height: 300px;
-    position: relative;
-}
-
-.document {
-    position: absolute;
-    width: 155px;
-    height: 205px;
-    background: #f1f5fb;
-    border: 1px solid #dce4ef;
-    border-radius: 14px;
-    left: 65px;
-    top: 30px;
-    transform: rotate(-7deg);
-}
-
-.document:before {
-    content: "";
-    position: absolute;
-    right: 0;
-    top: 0;
-    border-top: 40px solid white;
-    border-left: 40px solid #dce4ef;
-}
-
-.face {
-    position: absolute;
-    top: 95px;
-    left: 35px;
-    width: 85px;
-    height: 55px;
-}
-
-.eye {
-    position: absolute;
-    width: 12px;
-    height: 12px;
-    background: #8293a9;
-    border-radius: 50%;
-    top: 0;
-}
-
-.eye:first-child { left: 5px; }
-.eye:nth-child(2) { right: 5px; }
-
-.mouth {
-    position: absolute;
-    width: 42px;
-    height: 20px;
-    border-top: 5px solid #8293a9;
-    border-radius: 50%;
-    top: 28px;
-    left: 21px;
-}
-
-.cloud {
-    position: absolute;
-    right: 5px;
-    top: 20px;
-    width: 85px;
-    height: 30px;
-    background: #f1f5fb;
-    border-radius: 30px;
-}
-
-.cloud:before {
-    content: "";
-    position: absolute;
-    width: 42px;
-    height: 42px;
-    background: #f1f5fb;
-    border-radius: 50%;
-    left: 18px;
-    top: -18px;
-}
-
-footer {
-    width: 86%;
-    margin: 0 auto;
-    border-top: 1px solid #dadce0;
-    padding: 25px 0;
-    display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    flex-wrap: wrap;
-    color: #5f6368;
-    font-size: 13px;
-}
-
-.footer-links {
-    display: flex;
-    gap: 22px;
-}
-
-.footer-links a {
-    color: #5f6368;
-    text-decoration: none;
-}
-
-.footer-links a:hover {
-    color: #1a73e8;
-}
-
-@media(max-width: 750px) {
-    header {
-        padding: 24px 6%;
-    }
-
-    main {
-        flex-direction: column;
-        align-items: flex-start;
-        width: 88%;
-        padding: 45px 0;
-        gap: 45px;
-    }
-
-    .code {
-        font-size: 100px;
-    }
-
-    h1 {
-        font-size: 27px;
-    }
-
-    .description {
-        font-size: 15px;
-    }
-
-    .illustration {
-        width: 100%;
-    }
-
-    .error-art {
-        transform: scale(.85);
-    }
-
-    footer {
-        width: 88%;
-        flex-direction: column;
-        line-height: 1.8;
-    }
-
-    .footer-links {
-        gap: 18px;
-        flex-wrap: wrap;
-    }
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;flex-direction:column}
+header{padding:24px 7%;border-bottom:1px solid #000}
+header img{height:34px;width:auto;display:block}
+main{flex:1;max-width:1120px;width:86%;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:48px;padding:64px 0}
+.content{flex:1;position:relative}
+.code{font-family:var(--t-display);font-size:clamp(120px,16vw,200px);line-height:.82;color:var(--t-indigo);letter-spacing:.02em;margin-bottom:18px;position:relative;display:inline-block}
+.code::before{content:'';position:absolute;left:-30px;top:-20px;width:180px;height:150px;background:var(--t-blob) no-repeat center/contain;z-index:-1;opacity:.75;transform:rotate(-8deg)}
+h1{margin-bottom:12px;font-size:48px}
+.desc{font-size:16px;line-height:1.75;color:#1a1a1a;max-width:520px;margin:14px 0 30px}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.art{flex:1;display:flex;justify-content:center;align-items:center;position:relative;min-height:320px}
+.art::before{content:'';position:absolute;width:300px;height:280px;background:var(--t-blob-sage) no-repeat center/contain;opacity:.85}
+.art .sheet{position:relative;width:170px;height:220px;background:#fff;border-radius:8px;box-shadow:var(--t-shadow-lg);transform:rotate(-7deg)}
+.art .sheet::before{content:'';position:absolute;right:0;top:0;border-top:38px solid var(--t-paper);border-left:38px solid var(--t-line2);border-top-right-radius:8px}
+.art .face{position:absolute;top:96px;left:42px;width:86px;height:56px}
+.art .eye{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--t-indigo);top:0}
+.art .eye:first-child{left:6px}.art .eye:nth-child(2){right:6px}
+.art .mouth{position:absolute;width:42px;height:20px;border-top:3px solid var(--t-indigo);border-radius:50%;top:30px;left:22px}
+.art .lines{position:absolute;left:28px;right:28px;top:40px;height:2px;background:var(--t-line);box-shadow:0 12px 0 var(--t-line),0 24px 0 var(--t-line)}
+footer{width:86%;margin:0 auto;border-top:1px solid #000;padding:24px 0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--t-muted)}
+footer nav{display:flex;gap:20px;flex-wrap:wrap}
+footer a{font-family:var(--t-label);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-indigo);text-decoration:none}
+footer a:hover{color:var(--t-orange)}
+@media(max-width:750px){
+  main{flex-direction:column;align-items:flex-start;width:88%;padding:44px 0;gap:30px}
+  h1{font-size:38px}
+  .art{width:100%;min-height:260px;transform:scale(.85)}
+  footer{width:88%;flex-direction:column}
 }
 </style>
 </head>
-
-<body>
+<body class="t-deco">
 
 <header>
-    <a href="/">
-        <img src="assets/logoUtama/logoUtama.png"
-             alt="HairiHosting"
-             class="logo">
-    </a>
+  <a href="/"><img src="/assets/logoUtama/logoUtama.png" alt="HairiHosting"></a>
 </header>
 
 <main>
-    <section class="content">
-        <div class="code">404</div>
-
-        <h1>Halaman Tidak Dijumpai</h1>
-
-        <p class="description">
-            Maaf, halaman yang anda cari tidak tersedia.
-            Mungkin pautan telah berubah atau alamat URL
-            yang dimasukkan tidak betul.
-        </p>
-
-        <div class="actions">
-            <a href="/" class="home-btn">
-                ← Kembali ke Halaman Utama
-            </a>
-
-            <a href="https://hairiamri.buzz/dashboard/#/support" class="support">
-                Hubungi Sokongan HairiHosting →
-            </a>
-        </div>
-    </section>
-
-    <div class="illustration">
-        <div class="error-art">
-            <div class="cloud"></div>
-            <div class="document">
-                <div class="face">
-                    <span class="eye"></span>
-                    <span class="eye"></span>
-                    <span class="mouth"></span>
-                </div>
-            </div>
-        </div>
+  <section class="content">
+    <div class="code">404</div>
+    <h1 class="t-title">Halaman Tidak Dijumpai</h1>
+    <p class="t-script">Alamak, tersesat pula…</p>
+    <p class="desc">Maaf, halaman yang anda cari tidak tersedia. Mungkin pautan telah berubah atau alamat URL yang dimasukkan tidak betul.</p>
+    <div class="actions">
+      <a href="/" class="t-btn">← Kembali ke Halaman Utama</a>
+      <a href="/dashboard/#/support" class="t-btn t-btn-outline">Hubungi Sokongan →</a>
     </div>
+  </section>
+
+  <div class="art" aria-hidden="true">
+    <div class="sheet">
+      <div class="lines"></div>
+      <div class="face"><span class="eye"></span><span class="eye"></span><span class="mouth"></span></div>
+    </div>
+  </div>
 </main>
 
 <footer>
-    <div>
-        © <span id="year"></span> HairiHosting. Semua Hak Cipta Terpelihara.
-    </div>
-
-    <div class="footer-links">
-        <a href="/">Utama</a>
-        <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Sokongan</a>
-        <a href="/privacy">Polisi Privasi</a>
-    </div>
+  <div>© <span id="year"></span> HairiHosting. Semua Hak Cipta Terpelihara.</div>
+  <nav>
+    <a href="/">Utama</a>
+    <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Sokongan</a>
+    <a href="/privacy">Polisi Privasi</a>
+    <a href="/terma">Terma</a>
+  </nav>
 </footer>
 
-<script>
-document.getElementById("year").textContent =
-    new Date().getFullYear();
-</script>
-
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 </html>

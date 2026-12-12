@@ -63,22 +63,22 @@ window.HHT = {
       '#hhCookieBanner{position:fixed;bottom:0;left:0;right:0;z-index:99999;padding:0 16px calc(16px + env(safe-area-inset-bottom));pointer-events:none;animation:hhCkIn .3s ease}' +
       '@keyframes hhCkIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}' +
       '#hhCookieBanner.hh-ck-out{opacity:0;transform:translateY(20px);transition:all .25s}' +
-      '.hh-ck-content{pointer-events:auto;max-width:560px;margin:0 auto;background:#121317;border:1px solid #1c1d22;border-radius:14px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,0.5);font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}' +
+      '.hh-ck-content{pointer-events:auto;max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #000;border-radius:8px;padding:18px;box-shadow:rgba(0,0,0,.16) -14px 10px 49px 0;font-family:Inter,system-ui,-apple-system,sans-serif}' +
       '.hh-ck-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}' +
-      '.hh-ck-icon{flex-shrink:0;width:36px;height:36px;border-radius:10px;background:rgba(204,145,102,0.12);display:flex;align-items:center;justify-content:center}' +
-      '.hh-ck-icon svg{width:18px;height:18px;stroke:#cc9166;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+      '.hh-ck-icon{flex-shrink:0;width:38px;height:38px;border-radius:50%;background:#ffc400;display:flex;align-items:center;justify-content:center}' +
+      '.hh-ck-icon svg{width:18px;height:18px;stroke:#234386;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
       '.hh-ck-body{flex:1;min-width:0}' +
-      '.hh-ck-title{font-size:13.5px;font-weight:600;color:#ffffff;margin:0 0 4px;line-height:1.3}' +
-      '.hh-ck-desc{font-size:12.5px;color:#9194a1;margin:0;line-height:1.5}' +
+      '.hh-ck-title{font-family:"Bebas Neue",Impact,sans-serif;font-size:22px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:#234386;margin:0 0 2px;line-height:1.1}' +
+      '.hh-ck-desc{font-size:13px;color:#5b5b5b;margin:0;line-height:1.5}' +
       '.hh-ck-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
-      '.hh-ck-btn{display:flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .12s;text-decoration:none;border:1px solid transparent;white-space:nowrap}' +
+      '.hh-ck-btn{display:flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:32px;font-family:Jost,Futura,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .12s;text-decoration:none;border:2px solid transparent;white-space:nowrap}' +
       '.hh-ck-btn:active{transform:scale(0.97)}' +
-      '.hh-ck-accept{grid-column:1/-1;background:#cc9166;color:#08080a;font-size:13.5px;padding:12px 14px}' +
-      '.hh-ck-accept:hover{background:#d9a377}' +
-      '.hh-ck-reject{background:transparent;color:#9194a1;border-color:#1c1d22}' +
-      '.hh-ck-reject:hover{color:#e2e3e9;border-color:#3a3b42}' +
-      '.hh-ck-learn{background:transparent;color:#cc9166;border-color:rgba(204,145,102,0.3);text-align:center}' +
-      '.hh-ck-learn:hover{background:rgba(204,145,102,0.08);border-color:#cc9166}' +
+      '.hh-ck-accept{grid-column:1/-1;background:#234386;color:#ffffff;border-color:#234386;padding:12px 14px}' +
+      '.hh-ck-accept:hover{background:#1b3570;border-color:#1b3570}' +
+      '.hh-ck-reject{background:transparent;color:#5b5b5b;border-color:#d9cfbf}' +
+      '.hh-ck-reject:hover{color:#000;border-color:#000}' +
+      '.hh-ck-learn{background:transparent;color:#ed7328;border-color:#ed7328;text-align:center}' +
+      '.hh-ck-learn:hover{background:rgba(237,115,40,0.07)}' +
       '@media(min-width:520px){.hh-ck-actions{grid-template-columns:1fr 1fr 1fr}.hh-ck-accept{grid-column:auto;order:2}.hh-ck-learn{order:1}.hh-ck-reject{order:3}}';
     document.head.appendChild(css);
 
@@ -89,7 +89,7 @@ window.HHT = {
       '<div class="hh-ck-content">' +
         '<div class="hh-ck-head">' +
           '<div class="hh-ck-icon">' +
-            '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="10" r="1" fill="#cc9166"/><circle cx="15" cy="9" r="1" fill="#cc9166"/><circle cx="14" cy="15" r="1" fill="#cc9166"/><circle cx="9" cy="15" r="1" fill="#cc9166"/></svg>' +
+            '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="10" r="1" fill="#234386"/><circle cx="15" cy="9" r="1" fill="#234386"/><circle cx="14" cy="15" r="1" fill="#234386"/><circle cx="9" cy="15" r="1" fill="#234386"/></svg>' +
           '</div>' +
           '<div class="hh-ck-body">' +
             '<div class="hh-ck-title">We use cookies</div>' +

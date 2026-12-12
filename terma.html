@@ -4,27 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Terma &amp; Syarat Perkhidmatan — HairiHosting</title>
-<meta name="description" content="Terma dan syarat perkhidmatan HairiHosting: akaun, hosting HTML statik, subdomain, pembayaran, kandungan pengguna, dan tanggungjawab pelanggan.">
+<meta name="description" content="Terma dan syarat penggunaan HairiHosting: akaun dan token kelas, pelan langganan, subdomain *.hairiamri.buzz, kandungan yang dibenarkan, CLI dan API key, serta penamatan akaun.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="googlebot" content="index, follow">
-<meta name="theme-color" content="#08080a">
+<meta name="theme-color" content="#fbf9f6">
 <link rel="canonical" href="https://hairiamri.buzz/terma">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HairiHosting">
 <meta property="og:title" content="Terma &amp; Syarat Perkhidmatan — HairiHosting">
-<meta property="og:description" content="Terma dan syarat perkhidmatan HairiHosting untuk akaun, hosting HTML statik, dan subdomain.">
+<meta property="og:description" content="Terma penggunaan platform hosting HTML statik HairiHosting: akaun, pelan, subdomain, kandungan dan API.">
 <meta property="og:url" content="https://hairiamri.buzz/terma">
 <meta property="og:image" content="https://hairiamri.buzz/banner.png">
 <meta property="og:locale" content="ms_MY">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Terma &amp; Syarat Perkhidmatan — HairiHosting">
-<meta name="twitter:description" content="Terma dan syarat perkhidmatan HairiHosting untuk akaun, hosting HTML statik, dan subdomain.">
+<meta name="twitter:description" content="Terma penggunaan platform hosting HTML statik HairiHosting: akaun, pelan, subdomain, kandungan dan API.">
 <meta name="twitter:image" content="https://hairiamri.buzz/banner.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/assets/hh-theme.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:0 0 6px 20px}
+.toc a{text-decoration:none}
+.toc a:hover{color:var(--t-orange)}
+.limits td:last-child{font-family:var(--t-mono);font-size:13px;color:var(--t-indigo);white-space:nowrap}
+@media(max-width:600px){.toc{grid-template-columns:1fr}}
+</style>
 
 <script type="application/ld+json">
 {
@@ -35,8 +40,8 @@
       "@id": "https://hairiamri.buzz/terma#webpage",
       "url": "https://hairiamri.buzz/terma",
       "name": "Terma & Syarat Perkhidmatan — HairiHosting",
-      "description": "Terma dan syarat perkhidmatan HairiHosting untuk akaun, hosting HTML statik, dan subdomain.",
-      "dateModified": "2026-11-29",
+      "description": "Terma penggunaan platform hosting HTML statik HairiHosting: akaun, pelan, subdomain, kandungan dan API.",
+      "dateModified": "2026-12-12",
       "isPartOf": {
         "@type": "WebSite",
         "name": "HairiHosting",
@@ -55,65 +60,154 @@
 }
 </script>
 </head>
-<body>
+<body class="t-deco">
 
-<header class="main-nav">
-<div class="nav-left">
-<a href="/" class="hamburger" style="text-decoration:none; color:#1a1a1a;">
-<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-</a>
-<img src="assets/logoUtama/logoUtama.png" alt="Logo" class="logo-img">
-</div>
+<header class="t-topbar">
+  <div class="t-topbar-in">
+    <a href="/"><img src="/assets/logoUtama/logoUtama.png" alt="HairiHosting"></a>
+    <a href="/" class="t-pill">← Utama</a>
+  </div>
 </header>
 
-<div class="divider-bar">
-<div class="rgb-line"></div>
-</div>
+<main class="t-doc">
+  <div class="t-doc-head">
+    <span class="t-blob" aria-hidden="true"></span>
+    <div class="t-eyebrow">Perundangan</div>
+    <h1 class="t-title">Terma &amp; Syarat</h1>
+    <p class="t-script">Peraturan ringkas supaya semua orang boleh hosting dengan tenang</p>
+    <p style="margin-top:10px;font-size:13px;color:var(--t-muted)">Kemas kini terakhir: 12 Disember 2026</p>
+  </div>
 
-<section class="section-terma">
-<h1 class="terma-title">Terma &amp; Syarat</h1>
-<p class="terma-date">Kemas kini: 29 November 2026</p>
+  <article class="t-doc-body">
 
-<div class="terma-content">
+    <div class="t-note" style="margin-top:0">
+      <strong>Ringkasnya:</strong> anda memiliki laman web anda, anda bertanggungjawab ke atas kandungannya, dan kami menyediakan tempat untuk menyiarkannya di <code>*.hairiamri.buzz</code>. Jangan gunakan HairiHosting untuk perkara yang menyalahi undang-undang atau merosakkan orang lain. Dengan mendaftar atau menggunakan HairiHosting, anda bersetuju dengan terma di bawah.
+    </div>
 
-<h2>1. Perkhidmatan</h2>
-<p>HairiHosting (hairiamri.buzz) menawarkan perkhidmatan hosting HTML statik, subdomain, dan pembinaan landing page. Akses hosting boleh diperoleh melalui token kelas atau langganan, manakala perkhidmatan pembinaan landing page bermula dari RM99. Perkhidmatan termasuk reka bentuk, setup domain, hosting, dan SSL untuk tahun pertama.</p>
+    <h3>Kandungan</h3>
+    <ol class="toc">
+      <li><a href="#perkhidmatan">Tentang perkhidmatan</a></li>
+      <li><a href="#akaun">Akaun &amp; akses</a></li>
+      <li><a href="#pelan">Pelan &amp; had penggunaan</a></li>
+      <li><a href="#bayaran">Langganan &amp; bayaran</a></li>
+      <li><a href="#subdomain">Subdomain &amp; domain sendiri</a></li>
+      <li><a href="#kandungan">Kandungan anda</a></li>
+      <li><a href="#dilarang">Penggunaan yang dilarang</a></li>
+      <li><a href="#api">CLI, API key &amp; automasi</a></li>
+      <li><a href="#analitik">Analitik &amp; privasi</a></li>
+      <li><a href="#ketersediaan">Ketersediaan &amp; salinan data</a></li>
+      <li><a href="#penamatan">Penggantungan &amp; penamatan</a></li>
+      <li><a href="#liabiliti">Had liabiliti</a></li>
+      <li><a href="#perubahan">Perubahan terma</a></li>
+      <li><a href="#undang">Undang-undang</a></li>
+      <li><a href="#hubungi">Hubungi kami</a></li>
+    </ol>
 
-<h2>2. Proses Tempahan</h2>
-<p>Tempahan dibuat melalui WhatsApp atau borang pendaftaran. Projek akan bermula selepas brief dan deposit diterima.</p>
+    <h2 id="perkhidmatan">1. Tentang Perkhidmatan</h2>
+    <p>HairiHosting (<a href="https://hairiamri.buzz/">hairiamri.buzz</a>) ialah platform hosting laman web statik untuk pelajar, peniaga dan pembangun di Malaysia. Melalui dashboard, anda boleh membina dan menerbitkan laman HTML, CSS dan JavaScript menggunakan editor dalam pelayar, muat naik ZIP, muat naik gambar, templat sedia ada, atau alat baris arahan <a href="/cli-docs/">hh-cli-deploy</a>.</p>
+    <p>Setiap laman disiarkan pada subdomain anda sendiri dengan SSL (HTTPS) dan penghantaran melalui rangkaian Cloudflare. HairiHosting hanya menyokong laman statik. Kod sisi pelayan (seperti PHP atau pangkalan data anda sendiri) tidak dijalankan.</p>
 
-<h2>3. Masa Siap</h2>
-<p>Landing page akan disiapkan dalam 3 - 5 hari bekerja selepas brief lengkap diterima. Kelewatan mungkin berlaku sekiranya maklumat tidak lengkap.</p>
+    <h2 id="akaun">2. Akaun &amp; Akses</h2>
+    <ul>
+      <li>Akaun boleh diaktifkan melalui <strong>token kelas</strong> (kod kelas + token peribadi di halaman <a href="/redeem">Redeem</a>), atau melalui akaun yang disediakan oleh pentadbir selepas langganan.</li>
+      <li><strong>Token log masuk</strong> (<code>hh_tok_…</code>) hanya boleh digunakan sekali. Jangan kongsi token anda dengan orang lain.</li>
+      <li>Setiap peranti hanya boleh menebus satu token kelas. Percubaan menebus token secara berulang atau menggunakan token orang lain boleh menyebabkan akaun digantung.</li>
+      <li>Anda bertanggungjawab menjaga kerahsiaan kata laluan, sesi log masuk dan API key anda. Semua aktiviti di bawah akaun anda dianggap dilakukan oleh anda.</li>
+      <li>Maklumkan kepada kami dengan segera jika anda mengesyaki akaun anda telah diceroboh. Anda juga boleh log keluar daripada semua peranti di halaman <strong>Security</strong> dalam dashboard.</li>
+    </ul>
 
-<h2>4. Revision</h2>
-<p>Setiap projek termasuk 1 kali revision percuma. Revision tambahan akan dikenakan caj minimum yang akan dimaklumkan terlebih dahulu.</p>
+    <h2 id="pelan">3. Pelan &amp; Had Penggunaan</h2>
+    <p>HairiHosting menawarkan beberapa pelan, termasuk <strong>Pelajar</strong>, <strong>Pro</strong> dan <strong>Bisnes</strong>. Ciri dan tempoh setiap pelan dipaparkan dalam dashboard anda. Had semasa platform adalah seperti berikut:</p>
+    <table class="limits">
+      <thead><tr><th>Perkara</th><th>Had</th></tr></thead>
+      <tbody>
+        <tr><td>Saiz setiap fail gambar</td><td>1.5 MB</td></tr>
+        <tr><td>Saiz fail ZIP untuk import laman</td><td>20 MB</td></tr>
+        <tr><td>Bilangan API key aktif setiap akaun</td><td>10</td></tr>
+        <tr><td>Format subdomain</td><td>3–30 aksara, a-z 0-9 -</td></tr>
+      </tbody>
+    </table>
+    <p>Akaun <strong>Pelajar</strong> tidak mempunyai akses kepada API key, CLI dan domain sendiri. Ciri-ciri ini boleh dibuka dengan menaik taraf ke pelan berbayar. Kami boleh mengubah had ini dari semasa ke semasa untuk memastikan platform kekal stabil untuk semua pengguna.</p>
 
-<h2>5. Pembayaran</h2>
-<p>Pembayaran penuh perlu diselesaikan sebelum website diserahkan sepenuhnya kepada pelanggan.</p>
+    <h2 id="bayaran">4. Langganan &amp; Bayaran</h2>
+    <ul>
+      <li>Harga dan tempoh setiap pelan dimaklumkan semasa pembelian melalui saluran rasmi HairiHosting (WhatsApp atau e-mel).</li>
+      <li>Tarikh tamat pelan dipaparkan di halaman utama dashboard. Anda bertanggungjawab memperbaharui pelan sebelum tarikh tersebut.</li>
+      <li>Selepas pelan tamat, sesetengah ciri mungkin dihadkan dan laman anda boleh dinyahaktifkan sehingga pelan diperbaharui.</li>
+      <li>Bayaran yang telah dibuat tidak akan dikembalikan selepas akaun atau pelan diaktifkan, kecuali jika dipersetujui secara bertulis oleh HairiHosting.</li>
+    </ul>
 
-<h2>6. Hak Cipta</h2>
-<p>Selepas pembayaran penuh, pelanggan memiliki hak penuh ke atas reka bentuk dan kandungan landing page yang dibina.</p>
+    <h2 id="subdomain">5. Subdomain &amp; Domain Sendiri</h2>
+    <ul>
+      <li>Subdomain diberikan atas dasar siapa cepat dia dapat. Beberapa nama dikhaskan untuk kegunaan sistem (contohnya <code>www</code>, <code>api</code>, <code>admin</code>, <code>dashboard</code>) dan tidak boleh digunakan.</li>
+      <li>Kami berhak menarik balik subdomain yang menyamar sebagai jenama, organisasi atau individu lain, mengelirukan, atau melanggar terma ini.</li>
+      <li>Jika pelan anda membenarkan domain sendiri, anda mesti memiliki domain tersebut dan mengurus tetapan DNS-nya. Domain hanya akan disambungkan selepas pengesahan DNS berjaya.</li>
+      <li>Pembaharuan dan bayaran domain sendiri adalah tanggungjawab anda bersama pendaftar domain anda.</li>
+    </ul>
 
-<h2>7. Domain &amp; Hosting</h2>
-<p>Setiap akaun boleh menggunakan subdomain *.hairiamri.buzz. Domain dan hosting disediakan untuk tahun pertama bagi pakej landing page. Pembaharuan tahun berikutnya adalah tanggungjawab pelanggan.</p>
+    <h2 id="kandungan">6. Kandungan Anda</h2>
+    <p>Anda kekal sebagai pemilik semua kod, teks, gambar dan fail yang anda muat naik. Dengan menyiarkan laman di HairiHosting, anda memberi kami kebenaran terhad untuk menyimpan, memproses dan memaparkan kandungan tersebut kepada pelawat, semata-mata untuk menjalankan perkhidmatan.</p>
+    <p>Anda mengesahkan bahawa anda mempunyai hak untuk menggunakan semua kandungan dalam laman anda, termasuk logo, gambar, fon dan templat pihak ketiga. Templat yang disediakan dalam dashboard boleh digunakan dan diubah suai untuk laman anda sendiri.</p>
 
-<h2>8. Kandungan Pelanggan</h2>
-<p>Pelanggan bertanggungjawab memastikan semua kandungan (gambar, teks, logo) yang diberikan tidak melanggar hak cipta pihak lain.</p>
+    <h2 id="dilarang">7. Penggunaan Yang Dilarang</h2>
+    <p>Anda tidak boleh menggunakan HairiHosting untuk:</p>
+    <ul>
+      <li>Laman phishing, borang mencuri kata laluan atau maklumat bank, atau laman yang menyamar sebagai pihak lain.</li>
+      <li>Penipuan, skim cepat kaya, perjudian haram, atau penjualan barangan yang menyalahi undang-undang Malaysia.</li>
+      <li>Perisian hasad (malware), skrip perlombongan kripto, atau kod yang menyerang pelawat atau sistem lain.</li>
+      <li>Kandungan lucah, kebencian, ugutan, atau yang menghina kaum dan agama.</li>
+      <li>Kandungan yang melanggar hak cipta atau tanda dagangan orang lain.</li>
+      <li>Spam, atau trafik berlebihan yang sengaja dibuat untuk membebankan platform.</li>
+      <li>Cubaan menceroboh, mengimbas atau memintas keselamatan HairiHosting atau akaun pengguna lain.</li>
+    </ul>
+    <p>Nama subdomain disemak secara automatik, dan kandungan laman boleh disemak oleh pentadbir. Laman yang melanggar peraturan ini boleh dinyahaktifkan tanpa notis awal.</p>
 
-<h2>9. Penafian</h2>
-<p>Kami tidak bertanggungjawab terhadap sebarang kerugian tidak langsung yang berpunca daripada penggunaan website yang dibina.</p>
+    <h2 id="api">8. CLI, API Key &amp; Automasi</h2>
+    <ul>
+      <li>API key (<code>hh_live_…</code>) memberi akses penuh untuk menerbitkan dan memadam laman di akaun anda. Simpan di tempat selamat, dan jangan masukkan ke dalam repositori awam.</li>
+      <li>API key hanya dipaparkan sekali semasa dicipta. Batalkan (revoke) key yang tidak digunakan atau yang disyaki bocor di halaman <strong>API Keys</strong>.</li>
+      <li>Penggunaan CLI dan API tertakluk kepada terma yang sama seperti dashboard. Automasi yang menjejaskan prestasi platform boleh disekat.</li>
+    </ul>
 
-<h2>10. Perubahan Terma</h2>
-<p>hairiamri.buzz berhak mengubah terma ini pada bila-bila masa. Perubahan akan dimaklumkan melalui laman web.</p>
+    <h2 id="analitik">9. Analitik &amp; Privasi</h2>
+    <p>Dashboard memaparkan statistik pelawat laman anda (jumlah lawatan, negara, peranti, pelayar dan sumber trafik). Cara kami mengumpul dan melindungi data diterangkan dalam <a href="/privacy">Dasar Privasi</a>. Jika laman anda mengumpul maklumat peribadi pelawat (contohnya melalui borang), anda bertanggungjawab mematuhi Akta Perlindungan Data Peribadi 2010 (PDPA).</p>
 
-<h2>11. Hubungi Kami</h2>
-<p>Untuk sebarang pertanyaan berkaitan terma ini, hubungi kami melalui <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">WhatsApp</a> atau <a href="mailto:feedback@hairiamri.buzz">Email</a>.</p>
+    <h2 id="ketersediaan">10. Ketersediaan &amp; Salinan Data</h2>
+    <p>Kami berusaha memastikan HairiHosting sentiasa beroperasi, tetapi kami tidak menjamin perkhidmatan bebas gangguan 100%. Penyelenggaraan berjadual atau gangguan pihak ketiga boleh berlaku dari semasa ke semasa.</p>
+    <p>Simpan salinan fail anda sendiri. Anda boleh memuat turun laman anda menggunakan butang <strong>Export ZIP</strong> dalam editor, atau mengeksport data akaun anda dari halaman <strong>Security</strong> dalam dashboard.</p>
 
-</div>
+    <h2 id="penamatan">11. Penggantungan &amp; Penamatan</h2>
+    <ul>
+      <li>Kami boleh menggantung atau menamatkan akaun atau laman yang melanggar terma ini, membahayakan pengguna lain, atau digunakan untuk aktiviti yang menyalahi undang-undang.</li>
+      <li>Anda boleh menyahaktifkan atau memadam akaun anda pada bila-bila masa melalui halaman <strong>Security</strong> dalam dashboard.</li>
+      <li>Apabila akaun dipadam, semua laman, fail dan analitik yang berkaitan akan dibuang secara kekal dalam tempoh 30 hari, dan subdomain anda boleh digunakan oleh pengguna lain.</li>
+    </ul>
 
-<a href="/" class="terma-back">← Balik ke Utama</a>
-<p style="text-align:center;margin-top:12px;font-size:13px;color:#5e616e"><a href="/privacy" style="color:#cc9166">Dasar Privasi</a> · <a href="/cli-docs/" style="color:#cc9166">Dokumentasi CLI</a></p>
-</section>
+    <h2 id="liabiliti">12. Had Liabiliti</h2>
+    <p>HairiHosting disediakan "seadanya". Setakat yang dibenarkan oleh undang-undang, kami tidak bertanggungjawab ke atas sebarang kerugian tidak langsung, kehilangan keuntungan, kehilangan data atau gangguan perniagaan akibat penggunaan atau ketidakupayaan menggunakan perkhidmatan. Jumlah liabiliti kami, jika ada, tidak melebihi jumlah yang anda bayar untuk pelan semasa anda.</p>
+
+    <h2 id="perubahan">13. Perubahan Terma</h2>
+    <p>Kami boleh mengemas kini terma ini apabila platform berubah. Tarikh kemas kini akan dipaparkan di bahagian atas halaman ini, dan perubahan penting akan dimaklumkan melalui notifikasi dashboard atau e-mel. Dengan terus menggunakan HairiHosting selepas perubahan, anda bersetuju dengan terma yang baharu.</p>
+
+    <h2 id="undang">14. Undang-undang</h2>
+    <p>Terma ini ditadbir oleh undang-undang Malaysia. Sebarang pertikaian akan cuba diselesaikan secara baik terlebih dahulu sebelum dibawa ke mahkamah yang berbidang kuasa di Malaysia.</p>
+
+    <h2 id="hubungi">15. Hubungi Kami</h2>
+    <p>Ada soalan tentang terma ini? Hubungi kami melalui <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">WhatsApp</a>, e-mel <a href="mailto:feedback@hairiamri.buzz">feedback@hairiamri.buzz</a>, atau halaman <strong>Support</strong> dalam dashboard.</p>
+
+  </article>
+</main>
+
+<footer class="t-footer">
+  <nav aria-label="Footer">
+    <a href="/">Utama</a>
+    <a href="/privacy">Dasar Privasi</a>
+    <a href="/cli-docs/">Dokumentasi CLI</a>
+    <a href="/redeem">Redeem Token</a>
+    <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Sokongan</a>
+  </nav>
+  <div>&copy; 2026 HairiHosting. Semua hak terpelihara.</div>
+</footer>
 
 </body>
 </html>

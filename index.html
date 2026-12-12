@@ -10,15 +10,15 @@
 <meta name="author" content="HairiHosting">
 <meta name="geo.region" content="MY">
 <meta name="geo.placename" content="Malaysia">
-<meta name="theme-color" content="#08080a">
+<meta name="theme-color" content="#fbf9f6">
 <meta name="google-site-verification" content="1xOpEBf3V2wikEtzfzGE6BGR4oyXZ6IfZMsQzQZrF2U">
 <link rel="canonical" href="https://hairiamri.buzz/">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/hh-common.css">
+<link rel="stylesheet" href="assets/hh-theme.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <!-- Open Graph -->
@@ -40,20 +40,26 @@
 <meta name="twitter:image" content="https://hairiamri.buzz/banner.png">
 
 <style>
-.hh-seo-about{position:relative;z-index:1;max-width:760px;margin:0 auto 28px;padding:28px 24px;border-top:1px solid #1c1d22;color:#c7c9d1;font-size:13.5px;line-height:1.8}
-.hh-seo-about h2{font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:400;color:#fff;margin-bottom:12px}
+.hh-tabs{display:flex;background:var(--t-paper);border:1px solid #000;border-radius:32px;padding:4px;margin-bottom:24px}
+.hh-tab{flex:1;background:transparent;color:var(--t-indigo);border:0;padding:10px;border-radius:32px;font-family:var(--t-label);font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.hh-tab.active{background:var(--t-indigo);color:#fff}
+.hh-token-hint{text-align:center;margin-top:16px;font-size:12.5px;color:var(--t-muted)}
+.hh-promo{display:block;margin-top:10px;border-radius:8px;overflow:hidden;box-shadow:var(--t-shadow)}
+.hh-seo-about{position:relative;max-width:760px;margin:0 auto 28px;padding:36px 40px;background:#fff;border-radius:8px;box-shadow:var(--t-shadow);color:#1a1a1a;font-size:14.5px;line-height:1.8}
+.hh-seo-about::before{content:'';position:absolute;right:-30px;top:-28px;width:120px;height:110px;background:var(--t-blob) no-repeat center/contain;z-index:-1;opacity:.75}
+.hh-seo-about h2{font-family:var(--t-display);font-size:34px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--t-indigo);margin-bottom:12px;line-height:1}
 .hh-seo-about p{margin-bottom:12px}
-.hh-seo-about ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:12px 0 0 20px}
+.hh-seo-about ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:16px 0 0 20px}
 .hh-seo-about li{margin-bottom:4px}
-.hh-seo-about a{color:#cc9166;text-decoration:none}
-.hh-seo-about a:hover{text-decoration:underline}
-.hh-seo-footer{position:relative;z-index:1;max-width:760px;margin:0 auto 28px;padding:0 24px;text-align:center;font-size:12.5px;line-height:1.7;color:#9194a1}
-.hh-seo-footer p{max-width:640px;margin:0 auto 12px}
-.hh-seo-footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-bottom:10px}
-.hh-seo-footer a{color:#c7c9d1;text-decoration:none}
-.hh-seo-footer a:hover{color:#cc9166;text-decoration:underline}
-.hh-seo-footer .hh-seo-copy{color:#5e616e}
-@media(max-width:540px){.hh-seo-about ul{grid-template-columns:1fr}}
+.hh-seo-about li::marker{color:var(--t-orange)}
+.hh-seo-about a{color:var(--t-indigo);text-decoration:underline;text-underline-offset:3px}
+.hh-seo-footer{max-width:760px;margin:0 auto;padding:28px 24px 40px;text-align:center;font-size:13px;line-height:1.7;color:var(--t-muted);border-top:1px solid #000}
+.hh-seo-footer p{max-width:640px;margin:0 auto 14px}
+.hh-seo-footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;margin-bottom:12px}
+.hh-seo-footer a{font-family:var(--t-label);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-indigo);text-decoration:none}
+.hh-seo-footer a:hover{color:var(--t-orange)}
+.hh-seo-footer .hh-seo-copy{color:var(--t-subtle)}
+@media(max-width:540px){.hh-seo-about{padding:26px 22px;margin:0 16px 28px}.hh-seo-about ul{grid-template-columns:1fr}}
 </style>
 
 <script type="application/ld+json">
@@ -107,20 +113,20 @@
 }
 </script>
 </head>
-<body>
+<body class="t-deco">
 
 <div class="hh-auth-wrap">
   <div class="hh-card hh-card-sm">
 
     <div class="hh-brand">
-      <img src="assets/logoUtama/logoUtama-white.png" alt="HairiHosting" class="hh-brand-logo" width="2172" height="724" fetchpriority="high">
+      <img src="assets/logoUtama/logoUtama.png" alt="HairiHosting" class="hh-brand-logo" fetchpriority="high">
     </div>
 
     <div class="hh-eyebrow">Sign In</div>
     <h1 class="hh-title">Welcome Back to HairiHosting</h1>
     <p class="hh-subtitle">Sign in to manage your static HTML websites, subdomains, and deployments.</p>
 
-    <div id="tabNav" style="display:flex;background:#121317;border:1px solid #1c1d22;border-radius:9999px;padding:4px;margin-bottom:24px"><button type="button" id="tabEmailBtn" style="flex:1;background:#fff;color:#000;border:0;padding:10px;border-radius:9999px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Email</button><button type="button" id="tabTokenBtn" style="flex:1;background:transparent;color:#9194a1;border:0;padding:10px;border-radius:9999px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Login Token</button></div>
+    <div id="tabNav" class="hh-tabs"><button type="button" id="tabEmailBtn" class="hh-tab active">Email</button><button type="button" id="tabTokenBtn" class="hh-tab">Login Token</button></div>
   <form id="loginForm" autocomplete="on">
       <div class="hh-field">
         <label class="hh-label" for="email">Email</label>
@@ -134,7 +140,7 @@
         <div class="hh-error" id="passwordError">Password is required</div>
       </div>
 
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXYkp4-x-R1aMji" data-theme="dark" style="margin-bottom:12px;display:flex;justify-content:center"></div>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXYkp4-x-R1aMji" data-theme="light" style="margin-bottom:12px;display:flex;justify-content:center"></div>
         <button type="submit" class="hh-btn hh-btn-primary" id="submitBtn">
         <span id="btnText">Sign In</span>
       </button>
@@ -142,7 +148,7 @@
           
         </form>
 
-  <div id="tokenForm" style="display:none"><div style="margin-bottom:16px"><label style="display:block;font-size:14px;font-weight:500;color:#c7c9d1;margin-bottom:8px">Login Token</label><input type="text" id="loginToken" class="hh-input" placeholder="hh_tok_xxxxxxxxxxxx" autocomplete="off" spellcheck="false"></div><button type="button" class="hh-btn hh-btn-primary" id="tokenSubmitBtn" style="width:100%">Sign In with Token</button><div style="text-align:center;margin-top:16px;font-size:12px;color:#5e616e">Token is single-use. Get it from admin via WhatsApp or Telegram.</div></div>
+  <div id="tokenForm" style="display:none"><div class="hh-field"><label class="hh-label" for="loginToken">Login Token</label><input type="text" id="loginToken" class="hh-input" placeholder="hh_tok_xxxxxxxxxxxx" autocomplete="off" spellcheck="false" style="font-family:var(--t-mono)"></div><button type="button" class="hh-btn hh-btn-primary" id="tokenSubmitBtn" style="width:100%">Sign In with Token</button><div class="hh-token-hint">Token is single-use. Get it from admin via WhatsApp or Telegram.</div></div>
 
     <div class="hh-link-row">
       <a href="/forgot-password" class="hh-link">Forgot password?</a>
@@ -150,7 +156,7 @@
     </div>
 
     <!-- Banner Promosi (Gambar) -->
-    <a href="https://wa.me/60172131814?text=Hi%20HairiHosting,%20saya%20nak%20claim%20promo!" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:20px;border-radius:12px;overflow:hidden;border:1px solid #2a2c37">
+    <a href="https://wa.me/60172131814?text=Hi%20HairiHosting,%20saya%20nak%20claim%20promo!" target="_blank" rel="noopener noreferrer" class="hh-promo">
       <img src="banner.png" alt="HairiHosting Promotion" width="2048" height="768" loading="lazy" style="width:100%;height:auto;display:block">
     </a>
 
@@ -251,10 +257,8 @@ form.addEventListener('submit', async (e) => {
   var tF = document.getElementById("tokenForm");
   if (tE && tT) {
     function setTab(isEmail){
-      tE.style.background = isEmail ? "#fff" : "transparent";
-      tE.style.color = isEmail ? "#000" : "#9194a1";
-      tT.style.background = isEmail ? "transparent" : "#fff";
-      tT.style.color = isEmail ? "#9194a1" : "#000";
+      tE.classList.toggle("active", isEmail);
+      tT.classList.toggle("active", !isEmail);
       if (lF) lF.style.display = isEmail ? "" : "none";
       if (tF) tF.style.display = isEmail ? "none" : "";
     }

@@ -21,7 +21,8 @@
 <meta name="twitter:title" content="CLI Documentation — HairiHosting hh-cli-deploy">
 <meta name="twitter:description" content="Install the HairiHosting CLI, log in, deploy static HTML sites to your subdomain, and manage deployments from the terminal.">
 <meta name="twitter:image" content="https://hairiamri.buzz/banner.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#fbf9f6">
+<link rel="stylesheet" href="/assets/hh-theme.css">
 <style>
 :root{
   --bg:#ffffff;
@@ -126,6 +127,54 @@ td code{font-size:12.5px}
   .top-brand{font-size:14px}
 }
 </style>
+<style id="cream-indigo-theme">
+/* Cream + indigo theme (matches /dashboard/) */
+:root{
+  --bg:#fbf9f6;--bg-alt:#f6f1e8;--border:#000;--border-muted:#ebe4d8;
+  --text:#000;--text-muted:#5b5b5b;--text-subtle:#8a8a8a;
+  --accent:#234386;--accent-hover:#1b3570;--code-bg:#fff;--code-text:#234386;
+  --sans:'Inter',system-ui,sans-serif;
+}
+.top{background:rgba(251,249,246,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #000}
+.top-brand{font-family:var(--t-display);font-size:22px;font-weight:400;letter-spacing:.05em;color:var(--t-indigo);text-transform:uppercase}
+.top-sep{color:var(--t-orange)}
+.top-title{font-family:var(--t-script);font-size:22px;color:var(--t-indigo)}
+.top-link{font-family:var(--t-label);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-indigo);border-radius:32px}
+.top-link:hover{background:#fff;color:var(--t-indigo)}
+.sidebar{border-right:1px solid #000;background:var(--t-paper)}
+.sb-group-title{font-family:var(--t-label);font-size:10.5px;font-weight:500;letter-spacing:.27em;color:var(--t-indigo);opacity:.55}
+.sb-link{font-family:var(--t-label);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--t-indigo);border-radius:32px;padding:8px 14px}
+.sb-link:hover{background:#fff;color:var(--t-indigo)}
+.sb-link.active{background:var(--t-indigo);color:#fff;font-weight:500}
+.main{position:relative}
+.main h1{font-family:var(--t-display);font-weight:400;font-size:58px;line-height:.95;letter-spacing:.031em;text-transform:uppercase;color:var(--t-indigo);position:relative;display:inline-block}
+.main h1::before{content:'';position:absolute;left:-30px;top:-22px;width:160px;height:130px;background:var(--t-blob) no-repeat center/contain;opacity:.6;z-index:-1;transform:rotate(-6deg)}
+.main .lead{font-family:var(--t-script);font-size:26px;line-height:1.2;color:var(--t-indigo);padding-bottom:22px;background:var(--t-wave) repeat-x left bottom/120px 12px}
+.main h2{font-family:var(--t-display);font-weight:400;font-size:34px;letter-spacing:.04em;text-transform:uppercase;color:var(--t-indigo);border-bottom:1px solid #000}
+.main h3{font-family:var(--t-label);font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--t-indigo)}
+.main li::marker{color:var(--t-orange)}
+code{background:#fff;color:var(--t-indigo);border:1px solid var(--t-line)}
+pre{background:#fff;border:1px solid var(--t-line);border-radius:8px}
+pre code{border:0}
+.cb{background:#fff;border:none;border-radius:8px;box-shadow:var(--t-shadow)}
+.cb-head{background:var(--t-indigo);border-bottom:0}
+.cb-title{color:#fff;opacity:.85}
+.cb-copy{color:#fff;font-family:var(--t-label);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+.cb-copy:hover{background:rgba(255,255,255,.15);color:#fff}
+.cb pre{background:#fff;box-shadow:none}
+.callout{border-left:4px solid var(--t-indigo);background:#fff;border-radius:8px;box-shadow:var(--t-shadow)}
+.callout.warn{border-color:var(--t-orange);background:#fff8ef}
+.callout.tip{border-color:var(--t-honey);background:#fffbea}
+.callout strong{color:var(--t-indigo)}
+table{background:#fff;border-radius:8px;overflow:hidden;box-shadow:var(--t-shadow)}
+th{background:var(--t-paper);font-family:var(--t-label);font-weight:500;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--t-indigo);border-color:var(--t-line)}
+td{border-color:var(--t-line)}
+.badge{font-family:var(--t-label);letter-spacing:.12em;border-radius:16px}
+.badge-green{background:var(--t-sage);color:#173d22}
+.badge-blue{background:rgba(106,168,220,.25);color:var(--t-indigo)}
+.step-num{background:var(--t-indigo);font-family:var(--t-display);font-size:17px;font-weight:400;padding-top:2px}
+@media(max-width:900px){.main h1{font-size:42px}.top-title{display:none}}
+</style>
 
 <script type="application/ld+json">
 {
@@ -162,7 +211,7 @@ td code{font-size:12.5px}
 }
 </script>
 </head>
-<body>
+<body class="t-deco">
 
 <header class="top">
   <img class="top-logo" src="/assets/logoUtama/logoUtama.png" alt="HairiHosting">

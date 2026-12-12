@@ -94,8 +94,49 @@ textarea::placeholder{color:var(--ash)}
   .input-area{padding:10px 12px 16px}
 }
 </style>
+<link rel="stylesheet" href="/assets/hh-theme.css">
+<style id="cream-indigo-theme">
+/* Cream + indigo theme (matches /dashboard/) */
+:root{--bg:#fbf9f6;--card:#fff;--panel:#fff;--border:#000;--border2:#d9cfbf;--text:#000;--fog:#5b5b5b;--ash:#8a8a8a;--copper:#234386;--white:#234386;--bone:#000;--serif:'Bebas Neue',Impact,sans-serif}
+.header{background:rgba(251,249,246,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #000}
+.header .logo{filter:none}
+.header .sep{background:#000}
+.header .title{font-family:var(--t-display);font-size:22px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:var(--t-indigo)}
+.header .status{color:var(--t-green)}
+.header .status .dot{background:var(--t-sage)}
+.header .back{border:1px solid #000;color:var(--t-indigo);font-family:var(--t-label);letter-spacing:.14em;text-transform:uppercase;border-radius:32px}
+.header .back:hover{background:#fff;border-color:#000;color:var(--t-indigo)}
+.lang-screen{isolation:isolate}
+.lang-screen::before{display:none}
+.lang-avatar{position:relative;overflow:visible;border:2px solid #fff;box-shadow:var(--t-shadow)}
+.lang-avatar img{border-radius:50%}
+.lang-avatar::before{content:'';position:absolute;inset:-26px;background:var(--t-blob) no-repeat center/contain;z-index:-1;opacity:.9}
+.lang-avatar .fallback{font-size:40px;color:var(--t-indigo)}
+.lang-card h1{font-family:var(--t-display);font-size:58px;letter-spacing:.04em;text-transform:uppercase;color:var(--t-indigo);line-height:.95}
+.lang-card p{font-family:var(--t-script);font-size:23px;color:var(--t-indigo);line-height:1.25}
+.lang-btn{background:#fff;border:none;border-radius:8px;box-shadow:var(--t-shadow)}
+.lang-btn:hover{background:#fff;box-shadow:var(--t-shadow-lg);border-color:transparent}
+.lang-name{font-family:var(--t-label);font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--t-indigo)}
+.lang-btn:hover .lang-arrow{color:var(--t-orange)}
+.bubble-row.other .bubble{background:#fff;border:none;box-shadow:var(--t-shadow);color:#000}
+.bubble-row.me .bubble{background:var(--t-indigo);color:#fff;box-shadow:none}
+.bubble-row .avatar{border:1px solid var(--t-line2);background:#fff}
+.bubble-row .avatar .fallback{color:var(--t-indigo)}
+.typing{background:#fff;border:none;box-shadow:var(--t-shadow)}
+.typing span{background:var(--t-indigo)}
+.suggestion{background:#fff;border:1px solid var(--t-orange);color:var(--t-orange);font-family:var(--t-label);letter-spacing:.06em}
+.suggestion:hover{background:rgba(237,115,40,.07);border-color:var(--t-orange);color:var(--t-orange)}
+.input-area{background:rgba(251,249,246,.95);border-top:1px solid #000}
+.input-box{background:#fff;border:1px solid #000;border-radius:24px}
+.input-box:focus-within{border-color:var(--t-indigo);box-shadow:0 0 0 3px rgba(35,67,134,.12)}
+textarea{color:#000}
+textarea::placeholder{color:#9a9a9a}
+.send-btn{background:var(--t-indigo)}
+.send-btn svg{stroke:#fff!important}
+.info-bar{color:var(--t-subtle)}
+</style>
 </head>
-<body>
+<body class="t-deco">
 
 <div class="header">
   <img src="/assets/logoUtama/logoUtama.png" alt="HairiHosting" class="logo">
