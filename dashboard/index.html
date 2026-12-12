@@ -195,6 +195,7 @@ body.chat-fullscreen .content{padding:0 !important;max-width:none !important}
     <header class="topbar">
       <button class="tb-menu" id="tbMenu"><svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <div class="tb-tag">build something lovely today</div><div class="tb-spacer"></div>
+      <a id="adminQuickLink" class="tb-admin" href="/admin-hh/" hidden>Admin Panel</a>
       <button class="tb-btn" id="tbBell" title="Notifications" style="position:relative"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="tbBellBadge" style="display:none;position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;background:#cc9166;color:#000;font-size:9px;font-weight:700;border-radius:999px;line-height:16px;text-align:center;box-sizing:border-box">0</span></button>
       <button class="tb-user" id="tbUser"></button>
     </header>
@@ -315,7 +316,7 @@ var App={
       {id:'docs',label:'CLI Docs',icon:'code',external:true}
     ]}
   ],
-  async checkAuth(){try{var r=await fetch('/api/auth/session');var d=await r.json();if(!d.ok||!d.authenticated){window.location.href='/';return null}this.user=d.user;return d.user}catch(e){window.location.href='/';return null}},
+  async checkAuth(){try{var r=await fetch('/api/auth/session');var d=await r.json();if(!d.ok||!d.authenticated){window.location.href='/';return null}this.user=d.user;if(d.user&&(d.user.role==='admin'||d.user.role==='superadmin')){var aq=document.getElementById('adminQuickLink');if(aq)aq.hidden=false}return d.user}catch(e){window.location.href='/';return null}},
   renderSidebar(){var self=this;var nav=document.getElementById('sbNav');var cur=window.location.hash.replace('#/','')||'home';
     if(!this._sbBound){this._sbBound=true;if(localStorage.getItem('sb_rail')==='1')document.body.classList.add('sb-rail');
       document.getElementById('sbCollapse').addEventListener('click',function(){var on=document.body.classList.toggle('sb-rail');localStorage.setItem('sb_rail',on?'1':'0')});
@@ -438,35 +439,14 @@ window.copyText=copyText;
 <script src="/dashboard/activity.js?v=20261212"></script>
 <script src="/dashboard/settings.js?v=20261212"></script>
 <script src="/dashboard/usage.js?v=20261212"></script>
-<script src="/dashboard/support.js?v=20261212"></script>
+<script src="/dashboard/support.js?v=20261213"></script>
 <script src="/dashboard/modal.js?v=20261212"></script>
 <script src="/dashboard/domains.js?v=20261212"></script>
 <script src="/dashboard/prompts.js?v=20261213"></script>
 <script src="/dashboard/ai-helper.js?v=20261213c"></script>
-<script src="/dashboard/student-block.js"></script>
-
-<!-- Admin Quick Link (fixed, top-right) -->
-<a id="adminQuickLink" href="/admin-hh/" style="display:none;position:fixed;top:16px;right:72px;z-index:9998;background:rgba(204,145,102,0.95);color:#08080a;text-decoration:none;padding:8px 14px;border-radius:9999px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.02em;box-shadow:0 4px 12px rgba(0,0,0,0.3)">Admin Panel</a>
-
-<script>
-(function(){
-  fetch('/api/auth/session', { credentials: 'include' })
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      console.log('Session API:', d);
-      if (d && d.ok && d.authenticated && d.user && d.user.role === 'admin') {
-        var btn = document.getElementById('adminQuickLink');
-        if (btn) btn.style.display = 'block';
-        console.log('Admin button SHOWN');
-      } else {
-        console.log('Not admin. Role:', d && d.user && d.user.role);
-      }
-    })
-    .catch(function(e){ console.error('Session fetch error:', e); });
-})();
+<script src="/dashboard/student-block.js?v=20261213"></script>
 
 
-</script>
 
 <style id="cream-indigo-theme">
 /* ============================================================
@@ -614,7 +594,7 @@ body::after{left:236px;bottom:24px;width:150px;height:220px;transform:rotate(12d
 .toast.error{border-left-color:#b42318!important}
 .spinner{border-color:rgba(35,67,134,.18)!important;border-top-color:var(--indigo)!important}
 .btn-primary .spinner{border-color:rgba(255,255,255,.3)!important;border-top-color:#fff!important}
-#adminQuickLink{background:var(--indigo)!important;color:#fff!important;font-family:var(--label)!important;text-transform:uppercase;letter-spacing:.14em!important;font-weight:500!important;box-shadow:none!important}
+#adminQuickLink{display:inline-flex;align-items:center;height:36px;padding:0 16px;margin-right:10px;border-radius:99px;text-decoration:none;font-size:12px;background:var(--indigo);color:#fff;font-family:var(--label);text-transform:uppercase;letter-spacing:.14em;font-weight:500;white-space:nowrap}#adminQuickLink[hidden]{display:none}@media(max-width:480px){#adminQuickLink{height:32px;padding:0 11px;font-size:10.5px;letter-spacing:.08em;margin-right:6px}}
 
 /* ---- Remap hard-coded inline colours from the old dark theme ---- */
 [style*="color:white"]{color:var(--indigo)!important}

@@ -51,18 +51,24 @@
       '</div>';
     }).join('');
 
+    var student = typeof App.isStudent === 'function' && App.isStudent();
+    var chatHref = student ? '#/ai-helper' : '/dashboard/cs.html';
+    var chatTarget = student ? '' : ' target="_blank"';
+    var chatTitle = student ? 'Chat with AI Helper' : 'Live Chat with AI';
+    var chatDesc = student ? 'Ask Kodi, R4335, Reza or Seri about code, deploy and design.' : 'Ask anything about HairiHosting — get instant answers.';
+
     c.innerHTML =
       '<div class="page-head"><div class="eyebrow">Account</div><h1 class="page-title">Support</h1><p class="page-sub">Get in touch with us</p></div>' +
       '<div style="max-width:720px;display:flex;flex-direction:column;gap:24px">' +
-        '<a href="/dashboard/cs.html" target="_blank" style="display:block;text-decoration:none;margin-bottom:20px">' +
+        '<a href="' + chatHref + '"' + chatTarget + ' style="display:block;text-decoration:none;margin-bottom:20px">' +
             '<div class="card" style="padding:22px 24px;background:linear-gradient(135deg,rgba(204,145,102,.12) 0%,var(--card) 100%);border-color:rgba(204,145,102,.35);cursor:pointer;transition:all .2s">' +
               '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">' +
                 '<div style="width:48px;height:48px;border-radius:50%;background:var(--copper);display:flex;align-items:center;justify-content:center;flex-shrink:0">' +
                   '<img src="/assets/cs/cs.png" alt="Lana" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%">' +
                 '</div>' +
                 '<div style="flex:1;min-width:180px">' +
-                  '<div style="font-family:var(--serif);font-size:19px;color:var(--white);margin-bottom:4px">Live Chat with AI</div>' +
-                  '<div style="font-size:13px;color:var(--fog);line-height:1.5">Ask anything about HairiHosting — get instant answers.</div>' +
+                  '<div style="font-family:var(--serif);font-size:19px;color:var(--white);margin-bottom:4px">' + chatTitle + '</div>' +
+                  '<div style="font-size:13px;color:var(--fog);line-height:1.5">' + chatDesc + '</div>' +
                 '</div>' +
                 '<div style="font-size:13.5px;color:var(--copper);font-weight:600;white-space:nowrap">Start Chat →</div>' +
               '</div>' +

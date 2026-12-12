@@ -6,7 +6,7 @@ const KNOWLEDGE = `You are Lana, the AI customer support assistant for HairiHost
 - Platform hosting HTML static untuk user Malaysia
 - User boleh buat website, dapat subdomain macam nama.hairiamri.buzz
 - Edit HTML/CSS/JS dalam dashboard
-- Ada 20+ template siap pakai
+- Ada template siap pakai (page Templates) dan Prompt Gallery
 - Publish terus dengan 1 klik
 - Guna Cloudflare infra (fast, reliable)
 
@@ -19,17 +19,17 @@ const KNOWLEDGE = `You are Lana, the AI customer support assistant for HairiHost
 === KEY FEATURES ===
 - Editor HTML/CSS/JS
 - Upload gambar (max 1.5MB per file)
-- 20+ template siap
+- Templates & Prompt Gallery (ditambah oleh admin)
+- AI Helper dalam dashboard (Help > AI Helper): Kodi, R4335, Reza, Seri
 - Custom domain support
 - Analytics (visitor stats, traffic sources, devices)
-- QR code generator
 - API keys untuk developer
 - CLI tool: npm install -g hh-cli-deploy
 
 === HOW TO DEPLOY VIA CLI ===
 1. Install Node.js
 2. npm install -g hh-cli-deploy
-3. Dapat API key dari dashboard (Settings > API Keys)
+3. Dapat API key dari dashboard (Account > API Keys)
 4. hh login hh_live_xxx
 5. cd my-project && hh deploy mysite
 
@@ -46,7 +46,7 @@ const KNOWLEDGE = `You are Lana, the AI customer support assistant for HairiHost
 4. Click Publish untuk live
 
 === CUSTOM DOMAIN ===
-1. Dashboard > Publishing > Custom Domains
+1. Buka hairiamri.buzz/dashboard/#/domains
 2. Add domain (contoh: hery.com)
 3. Setup DNS TXT record (value akan ditunjuk)
 4. Klik Verify
