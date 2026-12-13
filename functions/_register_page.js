@@ -19,7 +19,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 .logo{display:block;width:auto;height:40px;margin:0 auto 22px}
 .eyebrow{text-align:center;margin-bottom:10px}
 h1{text-align:center;font-size:44px;margin-bottom:6px}
-.sub{text-align:center;font-size:23px;margin-bottom:24px}
+.sub{text-align:center;font-size:23px;line-height:1.2;margin-bottom:24px;text-wrap:balance}
 .field{margin-bottom:14px}
 .btn{width:100%;margin-top:8px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
@@ -32,7 +32,7 @@ h1{text-align:center;font-size:44px;margin-bottom:6px}
 .pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-family:var(--t-label);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--t-indigo);cursor:pointer;padding:6px}
 .ts{margin:4px 0 12px;display:flex;justify-content:center;min-height:65px}
 .code{font-family:var(--t-mono);font-size:30px;letter-spacing:.5em;text-align:center;padding-left:.5em}
-.sent-to{text-align:center;font-size:14px;color:var(--t-muted);margin-bottom:18px;line-height:1.5}
+.sent-to{text-wrap:balance;text-align:center;font-size:14px;color:var(--t-muted);margin-bottom:18px;line-height:1.5}
 .sent-to b{color:var(--t-indigo);word-break:break-all}
 .row-links{display:flex;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
 .linkbtn{background:none;border:none;font-family:var(--t-label);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--t-indigo);cursor:pointer;padding:4px 0}
@@ -58,7 +58,7 @@ h1{text-align:center;font-size:44px;margin-bottom:6px}
   <div class="step show" id="step1">
     <div class="eyebrow t-eyebrow">New Account</div>
     <h1 class="t-title">Create Account</h1>
-    <p class="sub t-script">We'll email you a code to confirm it's you.</p>
+    <p class="sub t-script">Join us and start building something lovely.</p>
     <form id="f1" novalidate>
       <div class="field">
         <label class="label t-label" for="name">Full Name</label>
