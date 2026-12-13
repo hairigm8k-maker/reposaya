@@ -304,3 +304,21 @@ export function customEmail(subject, contentHtml) {
     footerNote: 'This email was sent by the HairiHosting team.'
   });
 }
+
+// Sign-up email verification code (hidden register page).
+export function verificationCodeEmail(name, code, expiresMinutes) {
+  var digits = String(code).split('').map(function (d) {
+    return '<td style="padding:0 4px"><div style="width:42px;height:54px;line-height:54px;text-align:center;background:' + C.paper + ';border:1px solid ' + C.ink + ';border-radius:8px;font-family:' + F.mono + ';font-size:26px;font-weight:600;color:' + C.indigo + '">' + esc(d) + '</div></td>';
+  }).join('');
+  return layout({
+    preheader: 'Your HairiHosting verification code is ' + code,
+    eyebrow: 'Verify Email',
+    title: 'Your verification code',
+    script: 'Almost there, ' + esc(name) + '.',
+    footerNote: 'If you did not try to create a HairiHosting account, you can safely ignore this email.',
+    body:
+      p('Enter this code on the sign-up page to confirm your email address:') +
+      '<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="margin:4px 0 22px"><tr>' + digits + '</tr></table>' +
+      note('', 'This code expires in ' + esc(expiresMinutes) + ' minutes. Never share it with anyone &mdash; HairiHosting staff will never ask for it.')
+  });
+}

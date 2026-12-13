@@ -849,8 +849,8 @@
       return '<div class="card" style="max-width:660px"><div class="card-body"><form data-form="settings" novalidate>' +
         '<div class="setting-row"><div><label for="sMaint" style="margin:0">Maintenance Mode</label><div class="help-block" style="margin:0">Block new signups + show maintenance banner</div></div>' +
           '<select class="input" id="sMaint">' + onOffOptions(s.maintenance_mode, 'off') + '</select></div>' +
-        '<div class="setting-row"><div><label for="sSignup" style="margin:0">Signups Enabled</label><div class="help-block" style="margin:0">Allow new user registration</div></div>' +
-          '<select class="input" id="sSignup">' + onOffOptions(s.signup_enabled, 'on') + '</select></div>' +
+        '<div class="setting-row"><div><label for="sSignup" style="margin:0">Signups Enabled</label><div class="help-block" style="margin:0">ON: hidden sign-up page <a href="/h/h/register" target="_blank" rel="noopener">/h/h/register</a> is live (email + verification code). OFF: that page returns 404.</div></div>' +
+          '<select class="input" id="sSignup">' + onOffOptions(s.signup_enabled, 'off') + '</select></div>' +
         '<div class="setting-row"><div><label for="sMaxSites" style="margin:0">Max Sites per User</label></div>' +
           '<input class="input" id="sMaxSites" type="number" min="0" value="' + esc(s.max_sites_per_user) + '"></div>' +
         '<div class="form-group"><label for="sAnnounce">Announcement Banner</label>' +

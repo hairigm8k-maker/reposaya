@@ -3,7 +3,7 @@ import { json } from '../../_utils.js';
 
 const DEFAULTS = {
   maintenance_mode: 'off',
-  signup_enabled: 'on',
+  signup_enabled: 'off', // hidden /h/h/register page is off until an admin turns it on
   announcement: '',
   max_sites_per_user: '20'
 };
