@@ -127,7 +127,7 @@ html{scroll-behavior:smooth}
 
   <div class="video" id="video">
     <video controls preload="metadata" playsinline>
-      <source src="/tutorials/media/tutor.mp4?v=3" type="video/mp4">
+      <source src="/tutorials/media/tutor.mp4?v=4" type="video/mp4" onerror="document.getElementById('video').classList.add('missing')">
       Your browser does not support HTML5 video.
     </video>
     <div class="video-missing"><b>Video coming soon</b><span>Follow the written steps below in the meantime.</span></div>
@@ -306,16 +306,13 @@ Give me ONLY the complete index.html code in one code block.</pre></div>
   }
   // Show a friendly placeholder if the video file is not uploaded yet
   var box = document.getElementById('video');
-  var src = box.querySelector('source');
   var vid = box.querySelector('video');
-  function missing(){ box.classList.add('missing'); }
-  src.addEventListener('error', missing);
-  vid.addEventListener('error', missing);
-  // The error can fire before this script runs, so also check the element's state.
-  function check(){ if (vid.networkState === 3 /* NETWORK_NO_SOURCE */) missing(); }
-  check();
-  window.addEventListener('load', check);
-  setTimeout(check, 2500);
+  // The placeholder is shown only by the <source onerror> attribute (set at parse time, so it
+  // never misses the event). If the video loads after all, make sure the placeholder is hidden.
+  function ok(){ box.classList.remove('missing'); }
+  vid.addEventListener('loadedmetadata', ok);
+  vid.addEventListener('canplay', ok);
+  if (vid.readyState >= 1) ok();
 })();
 </script>
 <script src="/assets/hh-common.js?v=20261213"></script>
