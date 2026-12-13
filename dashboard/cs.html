@@ -158,21 +158,13 @@ textarea::placeholder{color:#9a9a9a}
       <img src="/assets/cs/cs.png" alt="Lana" onerror="this.style.display='none';this.parentNode.innerHTML='<span class=&quot;fallback&quot;>L</span>'">
     </div>
     <h1>Lana</h1>
-    <p>AI-powered customer support. Choose your preferred language to start.</p>
+    <p>AI-powered customer support. Tap below to start chatting.</p>
     <div class="lang-btns">
       <button class="lang-btn" data-lang="en">
         <span class="lang-flag">🇬🇧</span>
         <div class="lang-info">
-          <div class="lang-name">English</div>
-          <div class="lang-sub">Chat in English</div>
-        </div>
-        <svg class="lang-arrow" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
-      <button class="lang-btn" data-lang="ms">
-        <span class="lang-flag">🇲🇾</span>
-        <div class="lang-info">
-          <div class="lang-name">Bahasa Melayu</div>
-          <div class="lang-sub">Sembang dalam Bahasa Melayu</div>
+          <div class="lang-name">Start Chat</div>
+          <div class="lang-sub">Lana replies in English</div>
         </div>
         <svg class="lang-arrow" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
@@ -210,14 +202,6 @@ textarea::placeholder{color:#9a9a9a}
       suggestions: ['How do I deploy with CLI?', 'What is the pricing?', 'How to setup custom domain?'],
       errorPrefix: 'Sorry, something went wrong: '
     },
-    ms: {
-      greeting1: 'Hai! 👋 Saya Lana, AI customer support anda.',
-      greeting2: 'Boleh saya tolong? Tanya pasal deploy, harga, custom domain, atau CLI.',
-      placeholder: 'Taip soalan tentang HairiHosting...',
-      infoBar: '',
-      suggestions: ['Macam mana nak deploy CLI?', 'Berapa harga plan?', 'Macam mana setup custom domain?'],
-      errorPrefix: 'Maaf, ada error: '
-    }
   };
 
   var messagesEl = document.getElementById('messages');
@@ -311,7 +295,7 @@ textarea::placeholder{color:#9a9a9a}
   }
 
   document.querySelectorAll('.lang-btn').forEach(function(btn){
-    btn.onclick = function(){ startChat(btn.dataset.lang); };
+    btn.onclick = function(){ startChat('en'); };
   });
 
   inputEl.addEventListener('input', function(){

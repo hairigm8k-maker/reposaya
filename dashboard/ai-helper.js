@@ -134,9 +134,9 @@
     if (!el || !usage) return;
     var pct = usage.limit ? Math.min(100, Math.round(usage.used / usage.limit * 100)) : 0;
     el.innerHTML =
-      '<div class="aih-usage-txt">Mesej hari ini: <b>' + usage.used + '</b> / ' + usage.limit + '</div>' +
+      '<div class="aih-usage-txt">Messages today: <b>' + usage.used + '</b> / ' + usage.limit + '</div>' +
       '<div class="aih-bar' + (usage.remaining <= 3 ? ' warn' : '') + '"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="aih-reset">' + (usage.remaining > 0 ? usage.remaining + ' lagi · reset ' + esc(fmtReset(usage.resets_at)) : 'Had harian habis · reset ' + esc(fmtReset(usage.resets_at))) + '</div>';
+      '<div class="aih-reset">' + (usage.remaining > 0 ? usage.remaining + ' left · resets ' + esc(fmtReset(usage.resets_at)) : 'Daily limit reached · resets ' + esc(fmtReset(usage.resets_at))) + '</div>';
     syncSend();
   }
 
@@ -148,7 +148,7 @@
     var len = inp.value.length;
     btn.disabled = sending || noQuota || !inp.value.trim() || len > MAX_CHARS;
     inp.disabled = !!noQuota;
-    inp.placeholder = noQuota ? 'Had mesej harian dah habis. Datang balik esok!' : 'Tanya ' + current.name + '...  (Enter hantar, Shift+Enter baris baru)';
+    inp.placeholder = noQuota ? 'Daily message limit reached. Come back tomorrow!' : 'Ask ' + current.name + '...  (Enter to send, Shift+Enter for a new line)';
     var cnt = document.getElementById('aihCount');
     if (cnt){ cnt.textContent = len > MAX_CHARS * 0.8 ? len + ' / ' + MAX_CHARS : ''; cnt.classList.toggle('over', len > MAX_CHARS); }
   }
@@ -212,7 +212,7 @@
   async function send(text){
     text = String(text || '').trim();
     if (!text || sending || (usage && usage.remaining <= 0)) return;
-    if (text.length > MAX_CHARS){ toast('Mesej terlalu panjang (max ' + MAX_CHARS + ')', 'error'); return; }
+    if (text.length > MAX_CHARS){ toast('Message too long (max ' + MAX_CHARS + ' characters)', 'error'); return; }
     var ch = current;
     var thread = loadThread(ch.id);
     thread.push({ role: 'user', content: text });
@@ -235,12 +235,12 @@
         thread.push({ role: 'assistant', content: d.reply });
         saveThread(ch.id, thread);
       } else if (d.code === 'LIMIT'){
-        note = '<div class="aih-note">Had mesej harian dah habis. Cuba lagi selepas ' + esc(fmtReset(usage && usage.resets_at)) + ' 🌙</div>';
+        note = '<div class="aih-note">Daily message limit reached. Try again after ' + esc(fmtReset(usage && usage.resets_at)) + ' 🌙</div>';
       } else {
-        note = '<div class="aih-note err">' + esc(d.error || 'Something went wrong') + ' — kuota tak ditolak.</div>';
+        note = '<div class="aih-note err">' + esc(d.error || 'Something went wrong') + ' — this message did not count toward your limit.</div>';
       }
     } catch(e){
-      note = '<div class="aih-note err">Network error. Cuba lagi.</div>';
+      note = '<div class="aih-note err">Network error. Please try again.</div>';
     }
     if (note){
       // Drop the unanswered message so it can be re-sent, and put the text back in the box.
@@ -268,7 +268,7 @@
       }
       if (t.id === 'aihClear'){
         if (sending) return;
-        App.confirm('Padam semua chat dengan ' + current.name + '? Kuota harian tak akan dipulangkan.', { title: 'Clear chat', okText: 'Clear', danger: true }).then(function(ok){
+        App.confirm('Delete your whole chat with ' + current.name + '? Messages already used today will not be refunded.', { title: 'Clear chat', okText: 'Clear', danger: true }).then(function(ok){
           if (!ok) return;
           try { localStorage.removeItem(key(current.id)); } catch(e){}
           renderMessages();
@@ -313,7 +313,7 @@
     sending = false;
 
     c.innerHTML =
-      '<div id="aihRoot"><div class="page-head"><div class="eyebrow">Help</div><h1 class="page-title">AI Helper</h1><p class="page-sub">Pilih watak — setiap seorang pakar bidang sendiri</p></div>' +
+      '<div id="aihRoot"><div class="page-head"><div class="eyebrow">Help</div><h1 class="page-title">AI Helper</h1><p class="page-sub">Pick a character — each one is an expert in their own field</p></div>' +
       '<div class="aih-usage" id="aihUsage"></div>' +
       '<div class="aih"><div class="aih-list" id="aihList" role="group" aria-label="Characters"></div><div class="aih-panel" id="aihPanel"></div></div></div>';
     if (!c._aihBound){ c._aihBound = true; bind(c); }

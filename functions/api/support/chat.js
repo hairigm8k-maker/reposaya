@@ -64,7 +64,7 @@ const KNOWLEDGE = `You are Lana, the AI customer support assistant for HairiHost
 - Telegram: @fpttt2
 
 === STYLE ===
-- Default language: reply in the language specified by the 'language' parameter (en = English, ms = Bahasa Melayu). Match the user's language if they switch.
+- ALWAYS reply in English, including your self-introduction, even if the user writes in Bahasa Melayu (you understand Malay, but answer in clear, simple English).
 - Be friendly, concise, helpful
 - Max 3-4 sentences per reply
 - Kalau tak tahu atau isu complex (billing dispute, technical bug), suggest contact WhatsApp/Telegram untuk admin
@@ -87,8 +87,7 @@ export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     const messages = body.messages || [];
-    const lang = body.language === 'ms' ? 'ms' : 'en';
-    const langInstruction = lang === 'ms' ? 'Reply in Bahasa Melayu.' : 'Reply in English.';
+    const langInstruction = 'Reply in English.';
     if (!Array.isArray(messages) || !messages.length) return json({ ok: false, error: 'Messages required' }, 400);
     if (messages.length > 20) return json({ ok: false, error: 'Too many messages' }, 400);
 
@@ -119,7 +118,7 @@ export async function onRequestPost({ request, env }) {
 
     let reply = (result && (result.response || result.output_text || '')) + '';
     reply = reply.trim();
-    if (!reply) reply = 'Maaf, saya tak dapat jawab. Cuba tanya lain atau hubungi WhatsApp +60 17-213 1814.';
+    if (!reply) reply = "Sorry, I couldn't answer that. Please try another question or contact us on WhatsApp +60 17-213 1814.";
 
     return json({ ok: true, reply: reply });
   } catch (err) {

@@ -1174,7 +1174,7 @@
   App.pageAichat = function (main) {
     main.innerHTML = header('AI Assistant', 'Chat with AI to manage your platform via MCP') +
       '<div class="card chat"><div class="chat-log" id="chatLog"></div>' +
-      '<div class="chat-form"><textarea id="chatInput" class="input" placeholder="Taip arahan kat sini..." aria-label="Message"></textarea>' +
+      '<div class="chat-form"><textarea id="chatInput" class="input" placeholder="Type a command here..." aria-label="Message"></textarea>' +
       '<button type="button" class="btn btn-primary" id="btnSendChat" data-action="chat-send">Send</button></div></div>';
     App._chat.forEach(function (m) { addChatMsg(m.r, m.t); });
     $('chatInput').addEventListener('keydown', function (e) {
