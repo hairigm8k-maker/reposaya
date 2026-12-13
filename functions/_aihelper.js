@@ -26,7 +26,7 @@ const RULES = `=== RULES ===
 
 // Avatar images live in /assets/ai-helper/<id>.png. /assets is cached for a year,
 // so bump AVATAR_VERSION after replacing an image.
-export const AVATAR_VERSION = '1';
+export const AVATAR_VERSION = '2';
 
 export const CHARACTERS = [
   {
