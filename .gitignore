@@ -7,10 +7,10 @@
 node_modules/
 .wrangler/
 
-# Jangan commit folder backup
+
 reposaya/
 sdcard/
 
-# System
+
 .DS_Store
 *.log
