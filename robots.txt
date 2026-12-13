@@ -15,6 +15,7 @@ Disallow: /cli/
 # Internal / non-public content
 Disallow: /_archive
 Disallow: /templates
+Disallow: /h/
 
 # Cloudflare internal endpoints
 Disallow: /cdn-cgi/

@@ -254,6 +254,7 @@ var ICONS={
 
 /* Sidebar icons (line art) */
 var NAV_ICONS={
+  play:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
   bot:'<rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1"/><circle cx="9.3" cy="13.3" r="1.1"/><circle cx="14.7" cy="13.3" r="1.1"/><path d="M2.5 12.5v2.5M21.5 12.5v2.5"/>',
   home:'<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/>',
   activity:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
@@ -313,6 +314,7 @@ var App={
     {title:'Help',items:[
       {id:'ai-helper',label:'AI Helper',icon:'bot'},
       {id:'support',label:'Support',icon:'help'},
+      {id:'tutorials',label:'Tutorials',icon:'play',external:true},
       {id:'docs',label:'CLI Docs',icon:'code',external:true}
     ]}
   ],
@@ -335,7 +337,7 @@ var App={
       '<button type="button" class="nb-iconbtn danger" onclick="App.sbLogout()" title="Log Out" aria-label="Log out">'+svg('logout','')+'</button>'},
   async sbLogout(){if(await App.confirm('Log out of your account?',{title:'Log Out',okText:'Log Out',danger:true})){fetch('/api/auth/logout',{method:'POST'}).finally(function(){window.location.href='/'})}},
   toggleGroup(key,el){if(document.body.classList.contains('sb-rail')&&window.innerWidth>1024)return;var sec=document.querySelector('.nb-sec[data-group="'+key+'"]');if(!sec)return;var isCol=sec.classList.toggle('collapsed');localStorage.setItem('sb_'+key,isCol?'1':'0')},
-  go(id){if(id==='docs'){window.open('/cli-docs/','_blank');return}window.location.hash='#/'+id},
+  go(id){if(id==='docs'){window.open('/cli-docs/','_blank');return}if(id==='tutorials'){window.open('/tutorials/','_blank');return}window.location.hash='#/'+id},
   logout(){if(confirm('Log out of your account?')){fetch('/api/auth/logout',{method:'POST'}).finally(function(){window.location.href='/'})}},
   async route(){var id=window.location.hash.replace('#/','')||'home';this.renderSidebar();this.closeSidebar();await this.load(id)},
   async load(id){var c=document.getElementById('content');c.innerHTML='<div class="loading-wrap"><div class="spinner"></div></div>';try{

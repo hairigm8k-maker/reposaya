@@ -87,6 +87,9 @@
 /robots.txt
   Cache-Control: public, max-age=3600
 
+/tutorials/media/*
+  Cache-Control: public, max-age=86400
+
 /*.css
   Cache-Control: public, max-age=604800
 
