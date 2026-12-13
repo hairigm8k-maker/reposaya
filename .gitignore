@@ -15,4 +15,5 @@ sdcard/
 .DS_Store
 *.log
 
-
+# Tutorial videos over 25 MiB break Cloudflare Pages deploys; compress before adding
+tutorials/media/tutor.mp4
