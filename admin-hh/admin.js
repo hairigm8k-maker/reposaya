@@ -504,6 +504,7 @@
             '<td class="vmid"><span class="badge badge-' + (active ? 'active' : 'suspended') + '">' + esc(u.status) + '</span></td>' +
             '<td class="vmid">' + esc(u.site_count || 0) + '</td>' +
             '<td class="text-right nowrap vmid actions">' +
+              (active ? btn('login-as', 'Login as', 'btn-primary', { id: u.id, email: u.email }) : '') +
               btn('extend-user', 'Extend', '', { id: u.id, name: u.name || u.email }) +
               btn('change-plan', 'Plan', '', { id: u.id, plan: u.plan || 'pro', name: u.name || u.email }) +
               btn('toggle-user', active ? 'Suspend' : 'Activate', '', { id: u.id, status: u.status, email: u.email }) +
@@ -633,6 +634,16 @@
     } catch (e) { toast('Gagal: ' + e.message, 'error'); }
   };
 
+  App.loginAs = async function (id, email) {
+    if (!confirm('Log in as ' + email + '?\n\nYou will see their dashboard exactly as they do, for up to 2 hours. ' +
+      'Password, API keys, sessions and account deletion are locked. Use "Return to admin" on their dashboard to come back.')) return;
+    try {
+      var d = must(await api('/api/admin/impersonate', { method: 'POST', body: { user_id: parseInt(id, 10) } }));
+      window.location.href = d.redirect || '/dashboard/';
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  App.actions['login-as'] = function (d) { App.loginAs(d.id, d.email); };
   App.actions['new-user'] = function () { App.showNewUserModal(); };
   App.actions['extend-user'] = function (d) { App.extendUser(d.id, d.name); };
   App.actions['change-plan'] = function (d) { App.changePlan(d.id, d.plan, d.name); };
