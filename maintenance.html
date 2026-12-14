@@ -21,6 +21,8 @@ h1{margin-bottom:10px}
 .lead{margin-bottom:14px}
 p.note{font-size:14.5px;color:var(--t-muted);line-height:1.65}
 .actions{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.staff{display:inline-block;margin-top:26px;font-size:12.5px;color:var(--t-muted);text-decoration:none;opacity:.75}
+.staff:hover{opacity:1;text-decoration:underline}
 </style>
 </head>
 <body class="t-deco">
@@ -32,11 +34,12 @@ p.note{font-size:14.5px;color:var(--t-muted);line-height:1.65}
   <div class="t-eyebrow" style="margin-bottom:10px">Maintenance</div>
   <h1 class="t-title">We'll be back soon</h1>
   <p class="t-script lead">Tuning things up behind the scenes</p>
-  <p class="note">HairiHosting is currently undergoing scheduled maintenance. We apologize for any inconvenience. Please check back in a few minutes.</p>
+  <p class="note" id="mNote">HairiHosting is currently undergoing scheduled maintenance. We apologize for any inconvenience. Please check back in a few minutes.</p>
   <div class="actions">
     <a class="t-btn" href="/">Try again</a>
     <a class="t-btn t-btn-outline" href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Contact support</a>
   </div>
+  <a class="staff" href="/?staff=1">Staff sign in</a>
 </div>
 </body>
 </html>

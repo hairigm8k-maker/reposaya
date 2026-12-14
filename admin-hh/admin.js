@@ -846,9 +846,22 @@
     main.innerHTML = header('Settings', 'Global configuration for HairiHosting') + '<div id="setBody"></div>';
     return fill('setBody', function () { return api('/api/admin/settings'); }, function (d) {
       var s = d.settings || {};
+      var mMain = s.maintenance_mode === 'on', mSites = s.maintenance_sites === 'on';
+      var live = [];
+      if (mMain) live.push('the main website');
+      if (mSites) live.push('all published sites');
       return '<div class="card" style="max-width:660px"><div class="card-body"><form data-form="settings" novalidate>' +
-        '<div class="setting-row"><div><label for="sMaint" style="margin:0">Maintenance Mode</label><div class="help-block" style="margin:0">Block new signups + show maintenance banner</div></div>' +
+        '<h3 style="margin:0 0 6px;font-size:16px">Maintenance</h3>' +
+        (live.length
+          ? '<div class="alert alert-error" style="margin:0 0 15px"><strong>Maintenance is ON</strong> for ' + live.join(' and ') + '. Visitors see the maintenance page.</div>'
+          : '<div class="help-block" style="margin:0 0 15px">Everything is live. Turn a switch ON to show visitors a maintenance page (HTTP 503).</div>') +
+        '<div class="setting-row"><div><label for="sMaint" style="margin:0">Main Website</label><div class="help-block" style="margin:0">Homepage, user dashboard, sign-up and every user API (CLI deploys included). Admins still get in: sign in at <a href="/?staff=1" target="_blank" rel="noopener">/?staff=1</a>.</div></div>' +
           '<select class="input" id="sMaint">' + onOffOptions(s.maintenance_mode, 'off') + '</select></div>' +
+        '<div class="setting-row"><div><label for="sMaintSites" style="margin:0">Published Sites</label><div class="help-block" style="margin:0">Every user site on a subdomain or custom domain shows a maintenance page. Served by the sitehost-router worker.</div></div>' +
+          '<select class="input" id="sMaintSites">' + onOffOptions(s.maintenance_sites, 'off') + '</select></div>' +
+        '<div class="form-group" style="padding-bottom:15px;margin-bottom:22px;border-bottom:1px solid #eee"><label for="sMaintMsg">Maintenance Message <span class="small" style="font-weight:400">(optional, plain text, max 300)</span></label>' +
+          '<textarea class="input" id="sMaintMsg" maxlength="300" placeholder="e.g. Upgrading our servers. Back by 3:00 AM (MYT)." style="min-height:70px">' + esc(s.maintenance_message || '') + '</textarea></div>' +
+        '<h3 style="margin:0 0 12px;font-size:16px">General</h3>' +
         '<div class="setting-row"><div><label for="sSignup" style="margin:0">Signups Enabled</label><div class="help-block" style="margin:0">ON: hidden sign-up page <a href="/h/h/register" target="_blank" rel="noopener">/h/h/register</a> is live (email + verification code). OFF: that page returns 404.</div></div>' +
           '<select class="input" id="sSignup">' + onOffOptions(s.signup_enabled, 'off') + '</select></div>' +
         '<div class="setting-row"><div><label for="sMaxSites" style="margin:0">Max Sites per User</label></div>' +
@@ -865,6 +878,8 @@
     if (isNaN(maxSites) || maxSites < 0) { toast('Max sites must be a number (0 or more)', 'error'); return; }
     var payload = {
       maintenance_mode: $('sMaint').value,
+      maintenance_sites: $('sMaintSites').value,
+      maintenance_message: $('sMaintMsg').value,
       signup_enabled: $('sSignup').value,
       max_sites_per_user: String(maxSites),
       announcement: $('sAnnounce').value
@@ -874,6 +889,7 @@
     try {
       must(await api('/api/admin/settings', { method: 'PATCH', body: payload }));
       toast('Settings saved', 'success');
+      App.pageSettings($('main'));
     } catch (e) { toast(e.message, 'error'); }
     if ($('sSave')) { $('sSave').disabled = false; $('sSave').textContent = 'Save Settings'; }
   };
