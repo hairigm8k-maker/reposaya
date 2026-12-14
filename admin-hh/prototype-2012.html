@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin Prototype (2012) - HairiHosting</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<!--
+  PROTOTYPE ONLY. Static HTML + fake data. No API calls, no database.
+  Everything resets on reload. Style: 2012 skeuomorphism (iOS 6 / OS X Lion era):
+  linen sidebar, stitched leather header, glossy toolbar, grouped tables.
+-->
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:14px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#333;background:#c5ccd4;-webkit-font-smoothing:antialiased}
+a{color:#2a5db0;text-decoration:none;cursor:pointer}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+
+/* ---------- textures (pure CSS, no images) ---------- */
+.linen{background-color:#2f3238;background-image:
+  repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.015) 0 2px,transparent 2px 5px)}
+.pinstripe{background-color:#c5ccd4;background-image:repeating-linear-gradient(90deg,#c5ccd4 0 5px,#cbd2d8 5px 7px)}
+
+/* ---------- app shell ---------- */
+.app{display:flex;height:100vh}
+.side{width:250px;flex:none;display:flex;flex-direction:column;color:#c9cdd3;box-shadow:inset -8px 0 12px -6px rgba(0,0,0,.6);overflow-y:auto}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+
+/* stitched leather header in the sidebar */
+.leather{position:relative;padding:18px 18px 20px;background:#6b4a2f;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.5px),linear-gradient(to bottom,#7d573a,#5a3d26);background-size:4px 4px,100% 100%;border-bottom:1px solid #2a1b10;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 6px rgba(0,0,0,.5)}
+.leather:after{content:'';position:absolute;left:6px;right:6px;bottom:6px;top:6px;border:2px dashed rgba(255,233,200,.35);border-radius:6px;pointer-events:none}
+.leather .logo{display:flex;align-items:center;gap:12px}
+.app-icon{width:46px;height:46px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;font:bold 22px/1 Georgia,serif;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.5);background:linear-gradient(to bottom,#7fb2f0,#2f6fd0 50%,#1f5bbd 51%,#2a6ad0);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 4px rgba(0,0,0,.6);position:relative;overflow:hidden}
+.app-icon:before{content:'';position:absolute;left:-10%;right:-10%;top:-60%;height:100%;border-radius:50%;background:linear-gradient(to bottom,rgba(255,255,255,.55),rgba(255,255,255,.08))}
+.leather h1{margin:0;font:bold 19px/1.2 Georgia,"Times New Roman",serif;color:#fbe9d0;text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+.leather small{display:block;font:italic 12px Georgia,serif;color:#d9b994;text-shadow:0 -1px 0 rgba(0,0,0,.5)}
+
+.side-search{padding:12px 14px 6px}
+.side-search input{width:100%;height:28px;padding:0 12px 0 28px;border:1px solid #16181c;border-radius:14px;color:#333;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='none' stroke='%23888' stroke-width='1.8'/%3E%3Cpath d='M10 10l4 4' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 9px center/13px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.1);outline:0}
+.side-h{margin:16px 0 4px;padding:0 18px;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;color:#80868f;text-shadow:0 1px 0 rgba(0,0,0,.8)}
+.side ul{list-style:none;margin:0;padding:0}
+.side li a{display:flex;align-items:center;gap:10px;padding:7px 18px;color:#d4d8dd;text-shadow:0 1px 0 rgba(0,0,0,.9);font-weight:bold;font-size:13px}
+.side li a:hover{background:rgba(255,255,255,.05)}
+.side li.active a{color:#fff;background:linear-gradient(to bottom,#5d6a7c,#3e4857);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.04)}
+.side .ico{width:22px;height:22px;flex:none;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 2px rgba(0,0,0,.6)}
+.i-blue{background:linear-gradient(to bottom,#6aa7ee,#2866c8)}
+.i-green{background:linear-gradient(to bottom,#7ed36b,#3a9a2c)}
+.i-orange{background:linear-gradient(to bottom,#fdb35a,#e07a0e)}
+.i-red{background:linear-gradient(to bottom,#f07a72,#c3302a)}
+.i-gray{background:linear-gradient(to bottom,#a8b0ba,#6a737e)}
+.i-purple{background:linear-gradient(to bottom,#b08ee6,#6b3fbf)}
+.side .count{margin-left:auto;min-width:22px;padding:0 7px;border-radius:10px;font-size:11px;line-height:18px;text-align:center;color:#fff;background:linear-gradient(to bottom,#8b939e,#5d6570);box-shadow:inset 0 1px 2px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.08)}
+.side li.active .count{background:linear-gradient(to bottom,#e9534b,#b52a23)}
+.side-foot{margin-top:auto;padding:14px 18px;font-size:11px;color:#6b7179;text-shadow:0 1px 0 rgba(0,0,0,.9)}
+.side-foot a{color:#9aa4b1}
+
+/* glossy iOS 6 toolbar */
+.toolbar{height:50px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:linear-gradient(to bottom,#b0bccd,#8a9cb5 50%,#7e91ac 51%,#6d83a2);border-bottom:1px solid #2d3642;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.3);position:relative;z-index:2}
+.toolbar h2{position:absolute;left:0;right:0;text-align:center;margin:0;font-size:19px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.45);pointer-events:none}
+.toolbar .right{margin-left:auto;display:flex;gap:8px;position:relative}
+.tbtn{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:5px;font-size:12px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.45);border:1px solid #384656;background:linear-gradient(to bottom,#8ea3be,#5c7497 50%,#4f6a8f 51%,#5a7499);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 0 rgba(255,255,255,.25);cursor:pointer;position:relative}
+.tbtn:active{background:linear-gradient(to bottom,#4c6385,#5a7398);box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+.tbtn.blue{border-color:#1d3f74;background:linear-gradient(to bottom,#7aa8f0,#3a74d8 50%,#2c64c9 51%,#3a74d8)}
+.tbtn.menu{display:none}
+
+.content{flex:1;overflow-y:auto;padding:22px 26px 40px}
+.wrap{max-width:860px;margin:0 auto}
+
+/* ---------- grouped tables (iOS Settings) ---------- */
+.group-h{margin:22px 10px 7px;font-size:15px;font-weight:bold;color:#4c566c;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.group-h:first-child{margin-top:0}
+.group-f{margin:7px 10px 0;font-size:13px;color:#4c566c;text-shadow:0 1px 0 rgba(255,255,255,.8);text-align:center}
+.group{background:#fff;border:1px solid #a9abae;border-radius:9px;box-shadow:0 1px 0 rgba(255,255,255,.75);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 14px;border-top:1px solid #e0e0e0;background:linear-gradient(to bottom,#fff,#f9f9f9)}
+.row:first-child{border-top:0}
+.row .lbl{font-weight:bold;color:#000}
+.row .sub{font-size:12px;color:#7a7a7a}
+.row .val{margin-left:auto;color:#385487;text-align:right}
+.row.link{cursor:pointer}
+.row.link:after{content:'';width:8px;height:8px;margin-left:6px;border-right:3px solid #8f8f8f;border-top:3px solid #8f8f8f;transform:rotate(45deg);flex:none}
+.row.link:active{background:linear-gradient(to bottom,#058cf5,#015fe6);color:#fff}
+.row.link:active .lbl,.row.link:active .sub,.row.link:active .val{color:#fff}
+.avatar{width:34px;height:34px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 2px rgba(0,0,0,.35)}
+.grow{flex:1;min-width:0}
+.grow .lbl,.grow .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* stat "widgets" like the iOS weather / stocks era */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{position:relative;padding:14px 16px;border-radius:12px;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.4);border:1px solid rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 5px rgba(0,0,0,.3);overflow:hidden}
+.stat:before{content:'';position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(to bottom,rgba(255,255,255,.28),rgba(255,255,255,.05))}
+.stat .n{position:relative;font:bold 34px/1.1 "Helvetica Neue",Helvetica,sans-serif;letter-spacing:-1px}
+.stat .t{position:relative;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;opacity:.9}
+.stat .d{position:relative;font-size:12px;opacity:.95}
+.s-blue{background:linear-gradient(to bottom,#4f8fe6,#1d4f9e)}
+.s-green{background:linear-gradient(to bottom,#69c25a,#2c7a20)}
+.s-orange{background:linear-gradient(to bottom,#f8a54a,#c0600a)}
+.s-slate{background:linear-gradient(to bottom,#6f7b8b,#343c47)}
+
+/* notepad (yellow legal pad, the Notes app) */
+.notepad{position:relative;padding:0 18px 14px 52px;border-radius:4px;background:#fdf6b2;background-image:linear-gradient(to right,transparent 40px,#e8a9a0 40px,#e8a9a0 41px,transparent 41px,transparent 43px,#e8a9a0 43px,#e8a9a0 44px,transparent 44px),repeating-linear-gradient(to bottom,transparent 0 27px,#a8c8e0 27px 28px);box-shadow:0 2px 6px rgba(0,0,0,.35);font:16px/28px "Marker Felt","Comic Sans MS","Chalkboard SE",cursive;color:#3b3121}
+.notepad:before{content:'';display:block;height:30px;margin:0 -18px 0 -52px;border-radius:4px 4px 0 0;background:linear-gradient(to bottom,#7d2f28,#5a1f19);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 2px rgba(0,0,0,.3)}
+.notepad p{margin:0}
+.notepad .when{float:right;font-size:13px;color:#8a7a52}
+
+/* bar chart on a "glass" panel */
+.glass{padding:16px 18px 30px;border-radius:12px;background:linear-gradient(to bottom,#3d4654,#1d222a);border:1px solid #0d1014;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 6px rgba(0,0,0,.4);color:#dfe5ee}
+.glass h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#9fb0c6;text-shadow:0 -1px 0 #000}
+.bars{display:flex;align-items:flex-end;gap:10px;height:130px;border-bottom:1px solid rgba(255,255,255,.15)}
+.bars div{flex:1;position:relative;border-radius:4px 4px 0 0;background:linear-gradient(to right,#3f8ae6,#7fb6ff 45%,#2f6fd0);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 8px rgba(80,150,255,.35)}
+.bars span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:11px;color:#8090a5}
+.bars b{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:#cfe2ff}
+
+.two{display:grid;grid-template-columns:3fr 2fr;gap:18px;margin-top:18px}
+
+/* iOS 6 on/off switch */
+.sw{position:relative;width:79px;height:27px;flex:none;margin-left:auto;cursor:pointer}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw .tr{position:absolute;inset:0;border-radius:14px;overflow:hidden;border:1px solid #a1a1a1;background:linear-gradient(to bottom,#e8e8e8,#fdfdfd);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+.sw .tr:before{content:'OFF';position:absolute;right:12px;top:4px;font-size:13px;font-weight:bold;color:#7f7f7f}
+.sw .tr:after{content:'ON';position:absolute;left:14px;top:4px;font-size:13px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.35);opacity:0}
+.sw input:checked+.tr{border-color:#3c6fbd;background:linear-gradient(to bottom,#2d6cd6,#6fa9f6)}
+.sw.orange input:checked+.tr{border-color:#c2650c;background:linear-gradient(to bottom,#e9791a,#fdb150)}
+.sw input:checked+.tr:before{opacity:0}
+.sw input:checked+.tr:after{opacity:1}
+.sw .kn{position:absolute;top:-1px;left:-1px;width:29px;height:29px;border-radius:50%;border:1px solid #929292;background:linear-gradient(to bottom,#cdcdcd,#fbfbfb);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:left .18s}
+.sw input:checked~.kn{left:51px}
+.sw input:focus-visible~.kn{box-shadow:0 0 0 3px rgba(60,130,240,.5)}
+
+.field{margin-left:auto;width:55%;border:0;outline:0;text-align:right;color:#385487;background:transparent}
+textarea.field{width:100%;text-align:left;resize:vertical;min-height:54px;color:#333}
+
+/* segmented control */
+.seg{display:inline-flex;border:1px solid #4e5f7a;border-radius:6px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.6)}
+.seg button{padding:6px 14px;border:0;border-left:1px solid #4e5f7a;font-size:12px;font-weight:bold;color:#4e5f7a;text-shadow:0 1px 0 #fff;background:linear-gradient(to bottom,#fdfdfd,#d9dde4);cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button.on{color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.35);background:linear-gradient(to bottom,#4b7bc6,#2a5aab);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+
+/* small glossy pill buttons in rows */
+.pill{padding:4px 10px;border-radius:5px;font-size:12px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.35);border:1px solid rgba(0,0,0,.35);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.pill.red{background:linear-gradient(to bottom,#ee6b63,#c22f28 50%,#b5261f 51%,#c73a33)}
+.pill.green{background:linear-gradient(to bottom,#7bd46d,#3d9a30 50%,#348b28 51%,#41a234)}
+.pill.gray{background:linear-gradient(to bottom,#a8b1bd,#6e7887 50%,#626c7b 51%,#6f7a89)}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.3);vertical-align:1px}
+.tag.free{background:#8e98a6}.tag.pro{background:#2f6fd0}.tag.student{background:#e07a0e}
+.tag.live{background:#3a9a2c}.tag.draft{background:#8e98a6}.tag.suspended{background:#c3302a}
+
+/* iOS 6 alert view */
+.backdrop{position:fixed;inset:0;z-index:50;background:radial-gradient(rgba(0,0,0,.25),rgba(0,0,0,.65));display:flex;align-items:center;justify-content:center;padding:20px}
+.alertview{width:300px;max-width:100%;padding:16px 14px 14px;border-radius:12px;text-align:center;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6);border:2px solid #e4e8f0;background:linear-gradient(to bottom,rgba(60,80,130,.96),rgba(25,40,90,.96));box-shadow:0 4px 18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.4);position:relative;overflow:hidden}
+.alertview:before{content:'';position:absolute;left:-30%;right:-30%;top:-170px;height:220px;border-radius:50%;background:linear-gradient(to bottom,rgba(255,255,255,.35),rgba(255,255,255,.08))}
+.alertview h3{position:relative;margin:0 0 6px;font-size:17px}
+.alertview p{position:relative;margin:0 0 12px;font-size:14px}
+.alertview input{position:relative;width:100%;height:30px;margin:0 0 8px;padding:0 8px;border:1px solid #111;border-radius:4px;box-shadow:inset 0 1px 3px rgba(0,0,0,.4);outline:0;text-shadow:none}
+.alertview select{position:relative;width:100%;height:30px;margin:0 0 12px;text-shadow:none}
+.av-btns{position:relative;display:flex;gap:8px}
+.av-btns button{flex:1;height:38px;border-radius:6px;border:1px solid #0e1a3a;font-weight:bold;font-size:15px;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.6);cursor:pointer;background:linear-gradient(to bottom,rgba(255,255,255,.35),rgba(255,255,255,.1) 50%,rgba(255,255,255,.02) 51%,rgba(255,255,255,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.av-btns button.primary{background:linear-gradient(to bottom,rgba(255,255,255,.5),rgba(255,255,255,.2) 50%,rgba(255,255,255,.12) 51%,rgba(255,255,255,.25))}
+.av-btns button.danger{background:linear-gradient(to bottom,#ef6e66,#c22f28 50%,#b3241d 51%,#c63a33)}
+
+/* HUD toast (black rounded square) */
+.hud{position:fixed;left:50%;top:50%;z-index:60;width:150px;margin:-75px 0 0 -75px;padding:20px 12px;border-radius:14px;text-align:center;color:#fff;font-weight:bold;font-size:14px;text-shadow:0 -1px 0 #000;background:rgba(0,0,0,.78);box-shadow:0 2px 10px rgba(0,0,0,.4);transition:opacity .3s}
+.hud .ok{font-size:40px;line-height:44px}
+
+/* ribbon */
+.ribbon{position:fixed;bottom:20px;right:-42px;z-index:40;width:170px;padding:5px 0;font-size:11px;font-weight:bold;text-align:center;letter-spacing:1px;text-transform:uppercase;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.4);background:linear-gradient(to bottom,#ef6e66,#b5261f);box-shadow:0 1px 4px rgba(0,0,0,.5);transform:rotate(-45deg)}
+
+.empty{padding:22px;text-align:center;color:#8a8a8a}
+
+@media (max-width:900px){.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media (max-width:720px){
+  .side{position:fixed;top:0;bottom:0;left:0;z-index:30;transform:translateX(-100%);transition:transform .25s;box-shadow:6px 0 18px rgba(0,0,0,.6)}
+  body.nav-open .side{transform:none}
+  .tbtn.menu{display:inline-flex}
+  .toolbar h2{font-size:17px}
+  .content{padding:16px 12px 40px}
+  .field{width:50%}
+  .ribbon{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side linen" id="side">
+    <div class="leather">
+      <div class="logo"><div class="app-icon">H</div><div><h1>HairiHosting</h1><small>Admin Console</small></div></div>
+    </div>
+    <div class="side-search"><input type="search" id="q" placeholder="Search users" aria-label="Search users"></div>
+    <div class="side-h">Library</div>
+    <ul>
+      <li data-p="dashboard"><a data-go="dashboard"><span class="ico i-blue">&#9632;</span>Dashboard</a></li>
+      <li data-p="users"><a data-go="users"><span class="ico i-green">&#9787;</span>Users<span class="count" id="cUsers">0</span></a></li>
+      <li data-p="sites"><a data-go="sites"><span class="ico i-orange">&#9729;</span>Sites<span class="count" id="cSites">0</span></a></li>
+      <li data-p="tokens"><a data-go="tokens"><span class="ico i-purple">&#9733;</span>Login Tokens</a></li>
+    </ul>
+    <div class="side-h">System</div>
+    <ul>
+      <li data-p="settings"><a data-go="settings"><span class="ico i-gray">&#9881;</span>Settings</a></li>
+      <li data-p="notes"><a data-go="notes"><span class="ico i-red">&#9998;</span>Audit Notes</a></li>
+    </ul>
+    <div class="side-foot">Prototype &middot; fake data only<br><a href="/admin-hh/">&larr; Back to real panel</a></div>
+  </aside>
+
+  <div class="main pinstripe">
+    <div class="toolbar">
+      <button class="tbtn menu" type="button" data-menu aria-label="Menu">&#9776;</button>
+      <h2 id="title">Dashboard</h2>
+      <div class="right" id="tbRight"></div>
+    </div>
+    <div class="content" id="content"><div class="wrap" id="main"></div></div>
+  </div>
+</div>
+<div class="ribbon">Prototype</div>
+<div id="layer"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- fake data (no API, no database) ---------------- */
+  var COLORS = ['#2f6fd0', '#3a9a2c', '#e07a0e', '#6b3fbf', '#c3302a', '#0f8a8a'];
+  var NAMES = ['Aiman Hakim','Nur Aisyah','Daniel Lee','Siti Mariam','Haziq Rahman','Priya Nair','Farah Izzati','Kevin Tan','Amirul Asyraf','Lim Mei Ling'];
+  var PLANS = ['free','pro','student','free','pro','free','student','free','pro','free'];
+  var S = {
+    users: NAMES.map(function (n, i) {
+      return { id: i + 1, name: n, email: n.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', plan: PLANS[i], status: (i === 4 || i === 8) ? 'suspended' : 'active' };
+    }),
+    sites: ['portfolio','kedai-kek','cikgu-math','band-kami','resepi-mak','photo-diary','tuition-ali'].map(function (s, i) {
+      return { id: i + 1, sub: s, owner: NAMES[i], status: i === 3 ? 'draft' : 'live', views: (i + 2) * 517 % 4000 + 120 };
+    }),
+    tokens: [
+      { code: 'HH-7F3K-29QD', label: 'Kelas 5 Bestari', used: 12, max: 30 },
+      { code: 'HH-A1PZ-8MW2', label: 'Workshop KL', used: 30, max: 30 },
+      { code: 'HH-QX4N-5TRB', label: 'Trial', used: 1, max: 5 }
+    ],
+    notes: [
+      ['2 min ago', 'Maintenance switched off'],
+      ['1 hour ago', 'Suspended haziq.rahman@example.com'],
+      ['3 hours ago', 'Made token HH-QX4N-5TRB'],
+      ['Yesterday', 'resepi-mak went live'],
+      ['21 Dec 2012', 'World did not end. Kept hosting.']
+    ],
+    set: { maint: false, sites: false, signup: true, msg: '', max: 20 },
+    filter: 'all',
+    page: 'dashboard'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function initials(n) { return n.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2); }
+  function note(text) { S.notes.unshift(['Just now', text]); }
+
+  function hud(text) {
+    var d = document.createElement('div');
+    d.className = 'hud';
+    d.innerHTML = '<div class="ok">&#10003;</div>' + esc(text);
+    document.body.appendChild(d);
+    setTimeout(function () { d.style.opacity = '0'; }, 1100);
+    setTimeout(function () { d.remove(); }, 1500);
+  }
+
+  function alertView(title, body, buttons) {
+    $('layer').innerHTML = '<div class="backdrop"><div class="alertview" role="alertdialog" aria-modal="true"><h3>' + esc(title) + '</h3>' + body +
+      '<div class="av-btns">' + buttons.map(function (b, i) { return '<button type="button" data-av="' + i + '" class="' + (b.cls || '') + '">' + esc(b.text) + '</button>'; }).join('') + '</div></div></div>';
+    var btns = $('layer').querySelectorAll('[data-av]');
+    for (var i = 0; i < btns.length; i++) (function (b) {
+      btns[i].onclick = function () { if (!b.fn || b.fn() !== false) $('layer').innerHTML = ''; };
+    })(buttons[i]);
+    var f = $('layer').querySelector('input');
+    if (f) f.focus();
+  }
+
+  /* ---------------- pages ---------------- */
+  var P = {
+    dashboard: {
+      title: 'Dashboard',
+      right: '<button class="tbtn blue" type="button" data-adduser>+ Add User</button>',
+      html: function () {
+        var act = S.users.filter(function (u) { return u.status === 'active'; }).length;
+        var live = S.sites.filter(function (s) { return s.status === 'live'; }).length;
+        var v = [38, 55, 47, 70, 62, 84, 96], d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        return (S.set.maint || S.set.sites ? '<div class="group" style="margin-bottom:16px"><div class="row"><span class="ico avatar" style="background:#c3302a">!</span><div class="grow"><div class="lbl">Maintenance is ON</div><div class="sub">' +
+            (S.set.maint ? 'Main website' : '') + (S.set.maint && S.set.sites ? ' + ' : '') + (S.set.sites ? 'published sites' : '') + ' (pretend)</div></div><button class="pill gray" data-go="settings">Change</button></div></div>' : '') +
+          '<div class="stats">' +
+            '<div class="stat s-blue"><div class="t">Users</div><div class="n">' + S.users.length + '</div><div class="d">' + act + ' active</div></div>' +
+            '<div class="stat s-green"><div class="t">Sites</div><div class="n">' + S.sites.length + '</div><div class="d">' + live + ' live</div></div>' +
+            '<div class="stat s-orange"><div class="t">Visitors</div><div class="n">14.3k</div><div class="d">&#9650; 12% this week</div></div>' +
+            '<div class="stat s-slate"><div class="t">Tokens</div><div class="n">' + S.tokens.length + '</div><div class="d">class codes</div></div>' +
+          '</div>' +
+          '<div class="two">' +
+            '<div class="glass"><h3>Visitors this week</h3><div class="bars">' +
+              v.map(function (x, i) { return '<div style="height:' + x + '%"><b>' + x * 20 + '</b><span>' + d[i] + '</span></div>'; }).join('') +
+            '</div></div>' +
+            '<div class="notepad">' + S.notes.slice(0, 4).map(function (n) { return '<p><span class="when">' + esc(n[0]) + '</span>' + esc(n[1]) + '</p>'; }).join('') + '</div>' +
+          '</div>' +
+          '<div class="group-h">Newest users</div><div class="group">' + S.users.slice(0, 3).map(userRow).join('') + '</div>' +
+          '<div class="group-f"><a data-go="users">See all ' + S.users.length + ' users</a></div>';
+      }
+    },
+
+    users: {
+      title: 'Users',
+      right: '<button class="tbtn blue" type="button" data-adduser>+ Add</button>',
+      html: function () {
+        var q = ($('q').value || '').toLowerCase();
+        var list = S.users.filter(function (u) {
+          return (S.filter === 'all' || u.status === S.filter) && (!q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0);
+        });
+        function b(k, t) { return '<button type="button" data-filter="' + k + '"' + (S.filter === k ? ' class="on"' : '') + '>' + t + '</button>'; }
+        return '<div style="text-align:center;margin-bottom:14px"><div class="seg">' + b('all', 'All') + b('active', 'Active') + b('suspended', 'Suspended') + '</div></div>' +
+          (q ? '<div class="group-f" style="margin:0 0 10px">Results for &ldquo;' + esc(q) + '&rdquo; &middot; <a data-clearq>Clear</a></div>' : '') +
+          '<div class="group">' + (list.length ? list.map(function (u) { return userRow(u, true); }).join('') : '<div class="empty">No users found</div>') + '</div>' +
+          '<div class="group-f">' + list.length + ' of ' + S.users.length + ' users</div>';
+      }
+    },
+
+    sites: {
+      title: 'Sites',
+      right: '',
+      html: function () {
+        return '<div class="group-h">Published on *.hairiamri.buzz</div><div class="group">' +
+          S.sites.map(function (s, i) {
+            return '<div class="row"><div class="avatar" style="background:' + COLORS[i % COLORS.length] + '">' + esc(s.sub[0].toUpperCase()) + '</div>' +
+              '<div class="grow"><div class="lbl">' + esc(s.sub) + '.hairiamri.buzz</div><div class="sub">' + esc(s.owner) + ' &middot; ' + s.views.toLocaleString() + ' views</div></div>' +
+              '<span class="tag ' + s.status + '">' + s.status + '</span>' +
+              '<button class="pill ' + (s.status === 'live' ? 'gray' : 'green') + '" data-site="' + s.id + '">' + (s.status === 'live' ? 'Unpublish' : 'Publish') + '</button></div>';
+          }).join('') + '</div>';
+      }
+    },
+
+    tokens: {
+      title: 'Login Tokens',
+      right: '<button class="tbtn blue" type="button" data-newtoken>Generate</button>',
+      html: function () {
+        return '<div class="group-h">Class tokens</div><div class="group">' +
+          S.tokens.map(function (t) {
+            var pct = Math.min(100, Math.round(t.used / t.max * 100));
+            var col = pct >= 100 ? '#c3302a' : pct > 60 ? '#e07a0e' : '#3a9a2c';
+            return '<div class="row"><div class="grow"><div class="lbl" style="font-family:Menlo,Monaco,monospace">' + esc(t.code) + '</div><div class="sub">' + esc(t.label) + '</div>' +
+              '<div style="height:9px;margin-top:6px;border-radius:5px;background:linear-gradient(to bottom,#d5d8dc,#eef0f2);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);overflow:hidden"><div style="height:100%;width:' + Math.max(pct, 4) + '%;border-radius:5px;background:' + col + ';background-image:linear-gradient(to bottom,rgba(255,255,255,.45),rgba(255,255,255,0))"></div></div></div>' +
+              '<span class="val">' + t.used + ' / ' + t.max + '</span></div>';
+          }).join('') + '</div><div class="group-f">Tokens in this prototype are random strings. They do nothing.</div>';
+      }
+    },
+
+    notes: {
+      title: 'Audit Notes',
+      right: '',
+      html: function () {
+        return '<div class="notepad" style="max-width:620px;margin:0 auto">' + S.notes.map(function (n) { return '<p><span class="when">' + esc(n[0]) + '</span>' + esc(n[1]) + '</p>'; }).join('') + '</div>';
+      }
+    },
+
+    settings: {
+      title: 'Settings',
+      right: '<button class="tbtn blue" type="button" data-save>Done</button>',
+      html: function () {
+        var s = S.set;
+        function sw(id, on, cls) { return '<label class="sw' + (cls ? ' ' + cls : '') + '"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span class="tr"></span><span class="kn"></span></label>'; }
+        return '<div class="group-h">Maintenance</div><div class="group">' +
+            '<div class="row"><div class="grow"><div class="lbl">Main Website</div><div class="sub">Homepage, dashboard, user APIs</div></div>' + sw('sMaint', s.maint, 'orange') + '</div>' +
+            '<div class="row"><div class="grow"><div class="lbl">Published Sites</div><div class="sub">Every *.hairiamri.buzz site</div></div>' + sw('sSites', s.sites, 'orange') + '</div>' +
+            '<div class="row" style="display:block"><div class="lbl" style="margin-bottom:4px">Message</div><textarea class="field" id="sMsg" maxlength="300" placeholder="Back by 3:00 AM (MYT)">' + esc(s.msg) + '</textarea></div>' +
+          '</div><div class="group-f">Admins can still sign in while maintenance is on.</div>' +
+          '<div class="group-h">General</div><div class="group">' +
+            '<div class="row"><div class="lbl">Sign-ups</div>' + sw('sSignup', s.signup) + '</div>' +
+            '<div class="row"><div class="lbl">Max sites per user</div><input class="field" id="sMax" type="number" min="0" value="' + s.max + '"></div>' +
+            '<div class="row link" data-go="notes"><div class="lbl">Audit Notes</div><span class="val">' + S.notes.length + '</span></div>' +
+          '</div><div class="group-f">HairiHosting Admin &middot; Prototype 1.0 (2012)</div>';
+      }
+    }
+  };
+
+  function userRow(u, actions) {
+    var c = COLORS[u.id % COLORS.length];
+    return '<div class="row"><div class="avatar" style="background:' + c + '">' + esc(initials(u.name)) + '</div>' +
+      '<div class="grow"><div class="lbl">' + esc(u.name) + ' <span class="tag ' + u.plan + '">' + u.plan + '</span></div><div class="sub">' + esc(u.email) + '</div></div>' +
+      (actions
+        ? (u.status === 'active'
+            ? '<button class="pill gray" data-suspend="' + u.id + '">Suspend</button>'
+            : '<span class="tag suspended">suspended</span><button class="pill green" data-activate="' + u.id + '">Activate</button>') +
+          '<button class="pill red" data-del="' + u.id + '">Delete</button>'
+        : '<span class="val">' + (u.status === 'active' ? 'Active' : 'Suspended') + '</span>') +
+      '</div>';
+  }
+
+  /* ---------------- router ---------------- */
+  function render() {
+    var p = P[S.page];
+    $('title').textContent = p.title;
+    $('tbRight').innerHTML = p.right;
+    $('main').innerHTML = p.html();
+    var lis = document.querySelectorAll('.side li[data-p]');
+    for (var i = 0; i < lis.length; i++) lis[i].classList.toggle('active', lis[i].getAttribute('data-p') === S.page);
+    $('cUsers').textContent = S.users.length;
+    $('cSites').textContent = S.sites.length;
+  }
+  function go(p) {
+    if (!P[p]) p = 'dashboard';
+    S.page = p;
+    if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
+    document.body.classList.remove('nav-open');
+    render();
+    $('content').scrollTop = 0;
+  }
+  function user(id) { return S.users.filter(function (u) { return u.id === +id; })[0]; }
+
+  /* ---------------- events ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go],[data-menu],[data-filter],[data-clearq],[data-suspend],[data-activate],[data-del],[data-site],[data-newtoken],[data-adduser],[data-save]');
+    if (!t) return;
+    var d = t.dataset;
+    if (d.go) { go(d.go); return; }
+    if ('menu' in d) { document.body.classList.toggle('nav-open'); return; }
+    if (d.filter) { S.filter = d.filter; render(); return; }
+    if ('clearq' in d) { $('q').value = ''; render(); return; }
+    if (d.suspend) { var u1 = user(d.suspend); u1.status = 'suspended'; note('Suspended ' + u1.email); hud('Suspended'); render(); return; }
+    if (d.activate) { var u2 = user(d.activate); u2.status = 'active'; note('Activated ' + u2.email); hud('Activated'); render(); return; }
+    if (d.del) {
+      var u3 = user(d.del);
+      alertView('Delete User?', '<p>&ldquo;' + esc(u3.name) + '&rdquo; will be removed from this prototype.</p>', [
+        { text: 'Cancel' },
+        { text: 'Delete', cls: 'danger', fn: function () { S.users = S.users.filter(function (x) { return x !== u3; }); note('Deleted ' + u3.email); hud('Deleted'); render(); } }
+      ]);
+      return;
+    }
+    if (d.site) {
+      var s = S.sites.filter(function (x) { return x.id === +d.site; })[0];
+      s.status = s.status === 'live' ? 'draft' : 'live';
+      note(s.sub + ' is now ' + s.status); hud(s.status === 'live' ? 'Published' : 'Unpublished'); render(); return;
+    }
+    if ('newtoken' in d) {
+      var r = function () { return Math.random().toString(36).slice(2, 6).toUpperCase(); };
+      var code = 'HH-' + r() + '-' + r();
+      S.tokens.unshift({ code: code, label: 'New token', used: 0, max: 30 });
+      note('Made token ' + code); hud('Generated'); render(); return;
+    }
+    if ('adduser' in d) {
+      alertView('New User', '<p>Enter a name and email.</p><input id="nName" placeholder="Name"><input id="nEmail" type="email" placeholder="Email">' +
+        '<select id="nPlan"><option>free</option><option>pro</option><option>student</option></select>', [
+        { text: 'Cancel' },
+        { text: 'Add', cls: 'primary', fn: function () {
+          var n = $('nName').value.trim(), m = $('nEmail').value.trim();
+          if (!n || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $('nEmail').style.borderColor = '#ff6b6b'; return false; }
+          S.users.unshift({ id: Date.now() % 100000, name: n, email: m, plan: $('nPlan').value, status: 'active' });
+          note('Added ' + m); hud('Added'); go('users');
+        } }
+      ]);
+      return;
+    }
+    if ('save' in d) {
+      var st = S.set;
+      st.maint = $('sMaint').checked; st.sites = $('sSites').checked; st.signup = $('sSignup').checked;
+      st.msg = $('sMsg').value.trim(); st.max = Math.max(0, parseInt($('sMax').value, 10) || 0);
+      note('Settings saved (maintenance ' + (st.maint ? 'ON' : 'off') + ')');
+      hud('Saved');
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('layer').innerHTML = ''; });
+  $('q').addEventListener('input', function () { if (S.page !== 'users') S.page = 'users'; render(); });
+  window.addEventListener('hashchange', function () { go(location.hash.slice(1)); });
+
+  go(location.hash.slice(1) || 'dashboard');
+})();
+</script>
+</body>
+</html>
