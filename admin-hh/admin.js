@@ -300,7 +300,7 @@
         }
         this.user = d.user;
         $('navUser').textContent = d.user.name || d.user.email || 'Admin';
-        $('navCollapse').hidden = false;
+        $('sidebar').hidden = false;
         $('navToggle').hidden = false;
         this.go(hashPage());
       } catch (e) {
@@ -319,6 +319,10 @@
         var dd = links[j].closest('.dropdown');
         if (dd) dd.classList.add('active');
       }
+      var link = document.querySelector('.nav a[data-page="' + id + '"]');
+      var cp = $('crumbPage'), cg = $('crumbGroup');
+      if (cp) cp.textContent = link ? link.textContent.trim() : '';
+      if (cg) { var grp = link && link.closest('[data-group]'); cg.textContent = grp ? grp.getAttribute('data-group') : ''; }
     },
 
     go: function (id) {
@@ -327,7 +331,7 @@
       this.page = id;
       this.highlight(id);
       closeDropdowns();
-      var nc = $('navCollapse');
+      var nc = $('sidebar');
       if (nc) nc.classList.remove('in');
       if (location.hash !== '#' + id) location.hash = '#' + id;
       return this.render(id);
@@ -404,7 +408,7 @@
     closeDropdowns();
     if (!was) li.classList.add('open');
   };
-  App.actions['toggle-nav'] = function () { $('navCollapse').classList.toggle('in'); };
+  App.actions['toggle-nav'] = function () { $('sidebar').classList.toggle('in'); };
   App.actions['logout'] = function () {
     if (!confirm('Log out?')) return;
     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
