@@ -43,7 +43,6 @@
   }
 
   .code{
-    position:relative;isolation:isolate;
     font-family:var(--t-display);
     font-size:clamp(100px, 22vw, 250px);
     line-height:.82;
@@ -53,10 +52,6 @@
     filter:drop-shadow(0 10px 22px rgba(35,67,134,.18));
     animation:bob 7s ease-in-out infinite;
     margin-bottom:clamp(8px,1.6vw,20px);
-  }
-  .code::before{
-    content:'';position:absolute;left:-14%;top:-18%;width:62%;height:78%;
-    background:var(--t-blob) no-repeat center/contain;opacity:.8;z-index:-1;transform:rotate(-8deg)
   }
   @keyframes bob{
     0%,100%{transform:translateY(0) rotate(-.4deg)}
