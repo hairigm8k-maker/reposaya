@@ -1,9 +1,11 @@
+import { sessionKey } from './_utils.js';
+
 // ============================================
 // "LOGIN AS USER" (admin impersonation)
 // ============================================
 // An admin gets a short-lived session for a normal user. The admin's own
-// session token is kept server-side in this table (never sent to the
-// browser again) so "Return to admin" can restore it.
+// session is remembered here by its key (a hash, never the raw token), so
+// "Return to admin" can check it is still valid and sign the admin back in.
 
 export const IMPERSONATION_TTL_S = 2 * 60 * 60; // 2 hours
 
@@ -24,14 +26,17 @@ export async function ensureImpersonationTable(env) {
   ).run();
 }
 
-// Returns { admin_id, admin_name, user_id } when this session token is an impersonation.
+// Returns { token, admin_id, admin_token, user_id, admin_name } when this raw
+// cookie token is an impersonation. token / admin_token hold session keys
+// (rows from before hashed sessions may still hold raw tokens).
 export async function getImpersonation(env, token) {
   if (!token) return null;
   try {
+    const key = await sessionKey(token);
     return await env.DB.prepare(
-      'SELECT i.admin_id, i.admin_token, i.user_id, u.name AS admin_name, u.email AS admin_email ' +
-      'FROM impersonations i LEFT JOIN users u ON u.id = i.admin_id WHERE i.token = ?'
-    ).bind(token).first();
+      'SELECT i.token, i.admin_id, i.admin_token, i.user_id, u.name AS admin_name, u.email AS admin_email ' +
+      'FROM impersonations i LEFT JOIN users u ON u.id = i.admin_id WHERE i.token IN (?, ?)'
+    ).bind(key, token).first();
   } catch (e) {
     return null; // table not created yet
   }

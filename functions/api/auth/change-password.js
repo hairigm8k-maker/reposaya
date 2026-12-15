@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(newHash, session.userId).run();
 
     // Logout all other devices
-    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').bind(session.userId, token).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').bind(session.userId, session.key).run();
 
     return json({ ok: true });
   } catch (err) {

@@ -4,6 +4,7 @@
 import { getMaintenanceState, isOpenPath, maintenanceJson, maintenanceResponse } from './_maintenance.js';
 import { authenticate, getCookie, json } from './_utils.js';
 import { getImpersonation, BLOCKED_WHILE_IMPERSONATING } from './_impersonate.js';
+import { isPlanGatedRequest, getUserPlanState } from './_plan.js';
 
 export async function onRequest(context) {
   const { request, env, next } = context;
@@ -14,6 +15,22 @@ export async function onRequest(context) {
     if (imp) {
       return json({ ok: false, code: 'IMPERSONATING', error: 'Not allowed while an admin is logged in as this user.' }, 403);
     }
+  }
+
+  // expired plan past its grace period: no creating, editing or publishing
+  if (isPlanGatedRequest(request.method, url.pathname)) {
+    try {
+      const s = await authenticate(request, env);
+      if (s && s.role === 'user' && !(await getImpersonation(env, getCookie(request, 'hh_session')))) {
+        const plan = await getUserPlanState(env, s.userId);
+        if (plan.locked) {
+          return json({
+            ok: false, code: 'PLAN_EXPIRED', plan: plan,
+            error: 'Your plan expired on ' + plan.expires_at.slice(0, 10) + '. Renew it to create, edit or publish sites.'
+          }, 402);
+        }
+      }
+    } catch (e) {}
   }
 
   let state;

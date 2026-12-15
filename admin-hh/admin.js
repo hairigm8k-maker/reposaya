@@ -879,6 +879,8 @@
         '<h3 style="margin:0 0 12px;font-size:16px">General</h3>' +
         '<div class="setting-row"><div><label for="sSignup" style="margin:0">Signups Enabled</label><div class="help-block" style="margin:0">ON: hidden sign-up page <a href="/h/h/register" target="_blank" rel="noopener">/h/h/register</a> is live (email + verification code). OFF: that page returns 404.</div></div>' +
           '<select class="input" id="sSignup">' + onOffOptions(s.signup_enabled, 'off') + '</select></div>' +
+        '<div class="setting-row"><div><label for="sGrace" style="margin:0">Expired Plan Grace (days)</label><div class="help-block" style="margin:0">After a paid or student plan expires, it keeps working this many days. Then the user cannot create, edit or publish, and their live sites show a &ldquo;paused&rdquo; page. Nothing is deleted; Extend unlocks at once. 0 = lock immediately.</div></div>' +
+          '<input class="input" id="sGrace" type="number" min="0" max="365" value="' + esc(s.expiry_grace_days == null ? '7' : s.expiry_grace_days) + '"></div>' +
         '<div class="setting-row"><div><label for="sMaxSites" style="margin:0">Max Sites per User</label></div>' +
           '<input class="input" id="sMaxSites" type="number" min="0" value="' + esc(s.max_sites_per_user) + '"></div>' +
         '<div class="form-group"><label for="sAnnounce">Announcement Banner</label>' +
@@ -891,12 +893,15 @@
   App.forms['settings'] = async function () {
     var maxSites = parseInt($('sMaxSites').value, 10);
     if (isNaN(maxSites) || maxSites < 0) { toast('Max sites must be a number (0 or more)', 'error'); return; }
+    var grace = parseInt($('sGrace').value, 10);
+    if (isNaN(grace) || grace < 0 || grace > 365) { toast('Grace period must be 0 to 365 days', 'error'); return; }
     var payload = {
       maintenance_mode: $('sMaint').value,
       maintenance_sites: $('sMaintSites').value,
       maintenance_message: $('sMaintMsg').value,
       signup_enabled: $('sSignup').value,
       max_sites_per_user: String(maxSites),
+      expiry_grace_days: String(grace),
       announcement: $('sAnnounce').value
     };
     var b = $('sSave');

@@ -1,5 +1,6 @@
 import { getCookie, verifySession, json } from '../../_utils.js';
 import { getImpersonation } from '../../_impersonate.js';
+import { planState, getGraceDays } from '../../_plan.js';
 
 export async function onRequestGet({ request, env }) {
   const token = getCookie(request, 'hh_session');
@@ -20,7 +21,8 @@ export async function onRequestGet({ request, env }) {
         status: user.status, username: user.username, avatar_url: user.avatar_url,
         bio: user.bio, website: user.website, plan: user.plan, plan_expires_at: user.plan_expires_at, created_at: user.created_at
       },
-      impersonating: imp ? { admin_name: imp.admin_name || imp.admin_email || 'Admin' } : null
+      impersonating: imp ? { admin_name: imp.admin_name || imp.admin_email || 'Admin' } : null,
+      plan_state: planState(user, await getGraceDays(env))
     });
   } catch (err) {
     return json({ ok: false, error: err.message }, 500);

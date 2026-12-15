@@ -21,40 +21,72 @@ export function generateToken(len) {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Session tokens: the browser keeps the random token, the database keeps only
+// a hash of it ("h1_" + SHA-256). A leaked sessions table can't be replayed.
+// Rows written before this change hold the raw token; verifySession upgrades
+// them on their next use, so nobody gets logged out.
+export async function sessionKey(token) {
+  const data = new TextEncoder().encode('hh-session:' + token);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return 'h1_' + Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function createSession(env, userId, meta) {
   const token = generateToken(32);
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const key = await sessionKey(token);
+  const ttlMs = (meta && meta.ttlSeconds ? meta.ttlSeconds : 7 * 24 * 60 * 60) * 1000;
+  const expiresAt = new Date(Date.now() + ttlMs).toISOString();
   const ua = (meta && meta.userAgent) ? String(meta.userAgent).slice(0, 500) : null;
   const ip = (meta && meta.ip) ? String(meta.ip).slice(0, 60) : null;
   await env.DB.prepare(
     'INSERT INTO sessions (token, user_id, expires_at, user_agent, ip, last_active) VALUES (?, ?, ?, ?, ?, datetime(\'now\'))'
-  ).bind(token, userId, expiresAt, ua, ip).run();
-  return { token, expiresAt };
+  ).bind(key, userId, expiresAt, ua, ip).run();
+  return { token, key, expiresAt };
+}
+
+const SESSION_SELECT = 'SELECT s.token, s.user_id, s.expires_at, s.user_agent, s.ip, u.email, u.name, u.role, u.status FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > datetime(\'now\')';
+
+// Looks a session up by its stored key (no legacy fallback, no side effects
+// beyond last_active). Used when the server holds a key, not a raw token.
+export async function verifySessionKey(env, key) {
+  if (!key) return null;
+  const row = await env.DB.prepare(SESSION_SELECT).bind(key).first();
+  if (!row || row.status !== 'active') return null;
+  return { userId: row.user_id, email: row.email, name: row.name, role: row.role, key: key, userAgent: row.user_agent, ip: row.ip };
 }
 
 export async function verifySession(env, token) {
-  if (!token) return null;
-  const row = await env.DB.prepare(
-    'SELECT s.token, s.user_id, s.expires_at, s.user_agent, s.ip, u.email, u.name, u.role, u.status FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > datetime(\'now\')'
-  ).bind(token).first();
+  if (!token || token.indexOf('h1_') === 0) return null; // a stored key is never a valid cookie
+  const key = await sessionKey(token);
+  let row = await env.DB.prepare(SESSION_SELECT).bind(key).first();
+  if (!row) {
+    // legacy row with the raw token: move it to the hashed key
+    row = await env.DB.prepare(SESSION_SELECT).bind(token).first();
+    if (row) {
+      try { await env.DB.prepare('UPDATE sessions SET token = ? WHERE token = ?').bind(key, token).run(); } catch (e) {}
+    }
+  }
   if (!row || row.status !== 'active') return null;
   try {
-    await env.DB.prepare('UPDATE sessions SET last_active = datetime(\'now\') WHERE token = ?').bind(token).run();
+    await env.DB.prepare('UPDATE sessions SET last_active = datetime(\'now\') WHERE token = ?').bind(key).run();
   } catch (e) {}
   return {
     userId: row.user_id,
     email: row.email,
     name: row.name,
     role: row.role,
-    token: row.token,
+    token: token,   // raw cookie value (never store it)
+    key: key,       // what the sessions table holds
     userAgent: row.user_agent,
     ip: row.ip
   };
 }
 
+// Deletes the session behind a raw cookie token (either storage format).
 export async function deleteSession(env, token) {
   if (!token) return;
-  await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+  const key = await sessionKey(token);
+  await env.DB.prepare('DELETE FROM sessions WHERE token IN (?, ?)').bind(key, token).run();
 }
 
 export function getCookie(request, name) {

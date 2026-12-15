@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
       'SELECT s.token, s.user_id, s.user_agent, s.ip, s.created_at, s.last_active, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.role = \'admin\' OR u.role = \'superadmin\' ORDER BY s.last_active DESC'
     ).all();
     const sessions = (results || []).map(function(s){
-      return { token_prefix: s.token.slice(0, 8), user_id: s.user_id, email: s.email, name: s.name, user_agent: s.user_agent || '', ip: s.ip || '', created_at: s.created_at, last_active: s.last_active };
+      return { token_prefix: s.token.slice(0, 12), user_id: s.user_id, email: s.email, name: s.name, user_agent: s.user_agent || '', ip: s.ip || '', created_at: s.created_at, last_active: s.last_active };
     });
     return json({ ok: true, sessions: sessions });
   } catch (err) { return json({ ok: false, error: err.message }, 500); }

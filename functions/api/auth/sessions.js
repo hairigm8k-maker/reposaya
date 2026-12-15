@@ -1,4 +1,4 @@
-import { getCookie, verifySession, deleteSession, json } from '../../_utils.js';
+import { getCookie, verifySession, json } from '../../_utils.js';
 
 function detectDevice(ua) {
   if (!ua) return 'Unknown';
@@ -41,8 +41,8 @@ export async function onRequestGet({ request, env }) {
 
     const sessions = (results || []).map(function(s) {
       return {
-        token_prefix: s.token.slice(0, 8) + '...',
-        is_current: s.token === token,
+        token_prefix: s.token.slice(0, 12) + '...',
+        is_current: s.token === session.key,
         device: detectDevice(s.user_agent),
         browser: detectBrowser(s.user_agent),
         os: detectOS(s.user_agent),
@@ -69,16 +69,16 @@ export async function onRequestDelete({ request, env }) {
 
   try {
     if (all === '1') {
-      await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').bind(session.userId, token).run();
+      await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').bind(session.userId, session.key).run();
       return json({ ok: true });
     }
 
     if (prefix) {
       const row = await env.DB.prepare(
         'SELECT token FROM sessions WHERE user_id = ? AND token LIKE ? AND token != ?'
-      ).bind(session.userId, prefix + '%', token).first();
+      ).bind(session.userId, prefix + '%', session.key).first();
       if (!row) return json({ ok: false, error: 'Session not found' }, 404);
-      await deleteSession(env, row.token);
+      await env.DB.prepare('DELETE FROM sessions WHERE token = ? AND user_id = ?').bind(row.token, session.userId).run();
       return json({ ok: true });
     }
 

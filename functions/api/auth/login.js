@@ -32,6 +32,39 @@ async function logAttempt(env, userId, email, status, reason, request) {
   } catch (e) {}
 }
 
+// Brute-force guard, counted from login_logs (no extra table):
+//   5 wrong passwords for one email in 15 min (counted after its last good login)
+//  20 failed attempts from one IP in 15 min
+const LOCK_MINUTES = 15;
+const MAX_FAILS_PER_EMAIL = 5;
+const MAX_FAILS_PER_IP = 20;
+const COUNTED = "('user_not_found','wrong_password')";
+let indexReady = false;
+
+async function tooManyAttempts(env, email, ip) {
+  try {
+    if (!indexReady) {
+      await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_login_logs_email ON login_logs(email, created_at)').run();
+      await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_login_logs_ip ON login_logs(ip, created_at)').run();
+      indexReady = true;
+    }
+    const since = "datetime('now', '-" + LOCK_MINUTES + " minutes')";
+    const byEmail = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM login_logs WHERE email = ? AND status = \'failed\' AND reason IN ' + COUNTED +
+      ' AND created_at > ' + since +
+      ' AND id > COALESCE((SELECT MAX(id) FROM login_logs WHERE email = ? AND status = \'success\'), 0)'
+    ).bind(email, email).first();
+    if (byEmail && byEmail.n >= MAX_FAILS_PER_EMAIL) return true;
+    if (ip) {
+      const byIp = await env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM login_logs WHERE ip = ? AND status = \'failed\' AND reason IN ' + COUNTED + ' AND created_at > ' + since
+      ).bind(ip).first();
+      if (byIp && byIp.n >= MAX_FAILS_PER_IP) return true;
+    }
+  } catch (e) {}
+  return false; // never lock people out because of a DB hiccup
+}
+
 export async function onRequestPost({ request, env, waitUntil }) {
   try {
     const body = await request.json();
@@ -49,8 +82,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
       return json({ ok: false, error: 'Email and password required' }, 400);
     }
 
+    const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '';
+    if (await tooManyAttempts(env, email, clientIp)) {
+      await logAttempt(env, null, email, 'failed', 'rate_limited', request);
+      return json({ ok: false, code: 'RATE_LIMITED', error: 'Too many failed attempts. Please wait ' + LOCK_MINUTES + ' minutes and try again.', retry_after: LOCK_MINUTES * 60 }, 429, { 'Retry-After': String(LOCK_MINUTES * 60) });
+    }
+
     const user = await env.DB.prepare(
-      'SELECT id, email, password_hash, name, role, status, deactivated_at FROM users WHERE email = ?'
+      'SELECT id, email, password_hash, name, role, status, deactivated_at, settings FROM users WHERE email = ?'
     ).bind(email).first();
 
     if (!user) {
@@ -104,6 +143,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       redirect: '/dashboard/'
     }, 200, { 'Set-Cookie': buildCookie('hh_session', session.token) });
   } catch (error) {
-    return json({ ok: false, error: error.message }, 500);
+    console.error('login failed', error);
+    return json({ ok: false, error: 'Something went wrong. Please try again.' }, 500);
   }
 }
