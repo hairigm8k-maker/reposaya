@@ -1,83 +1,593 @@
 <!DOCTYPE html>
 <html lang="ms">
 <head>
-<meta charset="UTF-8"><script src="/assets/hh-preloader.js"></script>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>404 - Page Not Found | HairiHosting</title>
-<meta name="description" content="The page you are looking for could not be found on HairiHosting.">
+<title>404 — Halaman Tidak Dijumpai | HairiHosting</title>
+<meta name="description" content="Halaman yang anda cari tidak dijumpai di HairiHosting.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta name="theme-color" content="#fbf9f6">
 <link rel="stylesheet" href="/assets/hh-theme.css">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;display:flex;flex-direction:column}
-header{padding:24px 7%;border-bottom:1px solid #000}
-header img{height:34px;width:auto;display:block}
-main{flex:1;max-width:1120px;width:86%;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:48px;padding:64px 0}
-.content{flex:1;position:relative}
-.code{font-family:var(--t-display);font-size:clamp(120px,16vw,200px);line-height:.82;color:var(--t-indigo);letter-spacing:.02em;margin-bottom:18px;position:relative;display:inline-block}
-.code::before{content:'';position:absolute;left:-30px;top:-20px;width:180px;height:150px;background:var(--t-blob) no-repeat center/contain;z-index:-1;opacity:.75;transform:rotate(-8deg)}
-h1{margin-bottom:12px;font-size:48px}
-.desc{font-size:16px;line-height:1.75;color:#1a1a1a;max-width:520px;margin:14px 0 30px}
-.actions{display:flex;gap:12px;flex-wrap:wrap}
-.art{flex:1;display:flex;justify-content:center;align-items:center;position:relative;min-height:320px}
-.art::before{content:'';position:absolute;width:300px;height:280px;background:var(--t-blob-sage) no-repeat center/contain;opacity:.85}
-.art .sheet{position:relative;width:170px;height:220px;background:#fff;border-radius:8px;box-shadow:var(--t-shadow-lg);transform:rotate(-7deg)}
-.art .sheet::before{content:'';position:absolute;right:0;top:0;border-top:38px solid var(--t-paper);border-left:38px solid var(--t-line2);border-top-right-radius:8px}
-.art .face{position:absolute;top:96px;left:42px;width:86px;height:56px}
-.art .eye{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--t-indigo);top:0}
-.art .eye:first-child{left:6px}.art .eye:nth-child(2){right:6px}
-.art .mouth{position:absolute;width:42px;height:20px;border-top:3px solid var(--t-indigo);border-radius:50%;top:30px;left:22px}
-.art .lines{position:absolute;left:28px;right:28px;top:40px;height:2px;background:var(--t-line);box-shadow:0 12px 0 var(--t-line),0 24px 0 var(--t-line)}
-footer{width:86%;margin:0 auto;border-top:1px solid #000;padding:24px 0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--t-muted)}
-footer nav{display:flex;gap:20px;flex-wrap:wrap}
-footer a{font-family:var(--t-label);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-indigo);text-decoration:none}
-footer a:hover{color:var(--t-orange)}
-@media(max-width:750px){
-  main{flex-direction:column;align-items:flex-start;width:88%;padding:44px 0;gap:30px}
-  h1{font-size:38px}
-  .art{width:100%;min-height:260px;transform:scale(.85)}
-  footer{width:88%;flex-direction:column}
-}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{
+    height:100%;
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:none;
+  }
+  html{
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 8%, rgba(255,196,0,.18) 0%, rgba(255,196,0,0) 60%),
+      radial-gradient(ellipse 130% 85% at 50% -15%, #fffdf8 0%, #fbf9f6 45%, #f3ede2 100%);
+  }
+  body{
+    font-family:var(--t-sans);
+    color:var(--t-indigo);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* Water canvas: transparent where there is no water */
+  #water{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
+
+  .logo{position:fixed;top:22px;left:7%;z-index:3}
+  .logo img{height:32px;width:auto;display:block}
+
+  .wrap{
+    position:fixed;inset:0;z-index:2;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px 24px 14vh;
+    pointer-events:none;user-select:none;
+  }
+
+  .code{
+    position:relative;isolation:isolate;
+    font-family:var(--t-display);
+    font-size:clamp(100px, 22vw, 250px);
+    line-height:.82;
+    letter-spacing:.02em;
+    background:linear-gradient(180deg,#3a5cb0 0%,#234386 55%,#16213f 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 10px 22px rgba(35,67,134,.18));
+    animation:bob 7s ease-in-out infinite;
+    margin-bottom:clamp(8px,1.6vw,20px);
+  }
+  .code::before{
+    content:'';position:absolute;left:-14%;top:-18%;width:62%;height:78%;
+    background:var(--t-blob) no-repeat center/contain;opacity:.8;z-index:-1;transform:rotate(-8deg)
+  }
+  @keyframes bob{
+    0%,100%{transform:translateY(0) rotate(-.4deg)}
+    50%{transform:translateY(-12px) rotate(.4deg)}
+  }
+
+  .card{
+    pointer-events:auto;
+    display:flex;flex-direction:column;align-items:center;
+    padding:24px 30px 26px;border-radius:24px;
+    background:rgba(251,249,246,.86);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 18px 50px -18px rgba(22,33,63,.45);
+    max-width:min(480px,100%);
+  }
+  .msg{
+    font-family:var(--t-label);
+    font-size:clamp(13px,2.1vw,18px);
+    font-weight:500;letter-spacing:.27em;text-transform:uppercase;
+    color:var(--t-indigo);margin-bottom:8px;
+  }
+  .script{font-family:var(--t-script);font-size:clamp(22px,3vw,30px);color:var(--t-orange);margin-bottom:10px;line-height:1.1}
+  .sub{
+    font-size:clamp(14px,1.55vw,16px);line-height:1.65;color:#3d4559;
+    max-width:40ch;margin-bottom:22px;
+  }
+  .btn{pointer-events:auto}
+  .btn:active{transform:translateY(0) scale(.985)}
+
+  .hint{
+    position:fixed;left:0;right:0;bottom:14px;z-index:3;
+    text-align:center;font-family:var(--t-label);font-size:11px;
+    letter-spacing:.22em;text-transform:uppercase;
+    color:rgba(255,255,255,.75);
+    pointer-events:none;user-select:none;
+  }
+  @media (prefers-reduced-motion:reduce){.code{animation:none}}
 </style>
 </head>
-<body class="t-deco">
+<body>
+<canvas id="water" aria-hidden="true"></canvas>
 
-<header>
-  <a href="/"><img src="/assets/logoUtama/logoUtama.png" alt="HairiHosting"></a>
-</header>
+<a class="logo" href="/" aria-label="HairiHosting"><img src="/assets/logoUtama/logoUtama.png" alt="HairiHosting"></a>
 
-<main>
-  <section class="content">
-    <div class="code">404</div>
-    <h1 class="t-title">Halaman Tidak Dijumpai</h1>
-    <p class="t-script">Alamak, tersesat pula…</p>
-    <p class="desc">Maaf, halaman yang anda cari tidak tersedia. Mungkin pautan telah berubah atau alamat URL yang dimasukkan tidak betul.</p>
-    <div class="actions">
-      <a href="/" class="t-btn">← Kembali ke Halaman Utama</a>
-      <a href="/dashboard/#/support" class="t-btn t-btn-outline">Hubungi Sokongan →</a>
-    </div>
-  </section>
-
-  <div class="art" aria-hidden="true">
-    <div class="sheet">
-      <div class="lines"></div>
-      <div class="face"><span class="eye"></span><span class="eye"></span><span class="mouth"></span></div>
-    </div>
+<main class="wrap">
+  <div class="code" aria-hidden="true">404</div>
+  <div class="card">
+    <h1 class="msg">Halaman Tidak Dijumpai</h1>
+    <p class="script">Alamak, tersesat pula&hellip;</p>
+    <p class="sub">Maaf, halaman yang anda cari tidak di jumpai</p>
+    <a class="t-btn btn" href="/">&larr; Kembali ke Laman Utama</a>
   </div>
 </main>
 
-<footer>
-  <div>© <span id="year"></span> HairiHosting. Semua Hak Cipta Terpelihara.</div>
-  <nav>
-    <a href="/">Utama</a>
-    <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Sokongan</a>
-    <a href="/privacy">Polisi Privasi</a>
-    <a href="/terma">Terma</a>
-  </nav>
-</footer>
+<div class="hint" aria-hidden="true"></div>
 
-<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script>
+(function () {
+  'use strict';
+
+  var TAU = Math.PI * 2;
+
+  var canvas = document.getElementById('water');
+  var ctx = canvas.getContext('2d');
+  var buf = document.createElement('canvas');           // particles: white dots on black
+  var bctx = buf.getContext('2d');
+  var mask = document.createElement('canvas');          // blurred + thresholded, then coloured with alpha
+  var mctx = mask.getContext('2d', { willReadFrequently: true });
+  var supportsFilter = typeof mctx.filter === 'string';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------------
+     SIMULATION CONSTANTS  (all lengths in units of h = smoothing radius)
+  ------------------------------------------------------------------ */
+  var SPACING   = 0.50;
+  var G_STEP    = 0.0105;
+  var K         = 0.100;
+  var K_NEAR    = 0.250;
+  var ITER      = 2;
+  var VISC      = 0.14;
+  var MAX_DISP  = 0.30;
+  var MAX_SPEED = 1.20;
+
+  /* Water colours (theme): honey-yellow surface foam into HairiHosting indigo */
+  var WATER_STOPS = [
+    [0.00, [125, 155, 224]],
+    [0.25, [ 58,  92, 176]],
+    [0.60, [ 35,  67, 134]],
+    [1.00, [ 22,  33,  63]]
+  ];
+  var WATER_TOP = 0.30;   // gradient starts at 30% of the screen height
+  var FOAM = [255, 196, 0]; // honey-yellow line along the surface
+  var FOAM_ROWS = 2;        // in half-size pixels
+  var WATER_ALPHA = 0.94;
+
+  var VW = 0, VH = 0;
+  var hpx = 26;
+  var simW = 0, simH = 0;
+  var N = 0;
+
+  var x, y, ppx, ppy, vx, vy;
+  var dens, ndens, press, npress;
+  var cellOf, order, starts, cursor, counts;
+  var cols = 1, rows = 1, cellCount = 1;
+
+  var restDensity = 2.6;
+  var rowColor = null;     // per mask row: r,g,b
+  var foam = null;         // per mask column: rows of foam left to paint
+
+  var pointerX = 0, pointerY = 0, pointerActive = false, pointerDown = false;
+
+  function computeRestDensity() {
+    var d = 1, R = Math.ceil(1 / SPACING) + 1;
+    for (var j = -R; j <= R; j++) {
+      for (var i = -R; i <= R; i++) {
+        if (i === 0 && j === 0) continue;
+        var xx = i * SPACING + ((j & 1) ? SPACING * 0.5 : 0);
+        var yy = j * SPACING * 0.8660254037844386;
+        var r = Math.sqrt(xx * xx + yy * yy);
+        if (r < 1) { var q = 1 - r; d += q * q; }
+      }
+    }
+    return d;
+  }
+
+  function colorAt(t) {
+    if (t <= 0) return WATER_STOPS[0][1];
+    for (var i = 1; i < WATER_STOPS.length; i++) {
+      var a = WATER_STOPS[i - 1], b = WATER_STOPS[i];
+      if (t <= b[0]) {
+        var k = (t - a[0]) / (b[0] - a[0]);
+        return [a[1][0] + (b[1][0] - a[1][0]) * k, a[1][1] + (b[1][1] - a[1][1]) * k, a[1][2] + (b[1][2] - a[1][2]) * k];
+      }
+    }
+    return WATER_STOPS[WATER_STOPS.length - 1][1];
+  }
+
+  function setup() {
+    VW = Math.max(1, window.innerWidth);
+    VH = Math.max(1, window.innerHeight);
+
+    canvas.width = VW;
+    canvas.height = VH;
+    canvas.style.width = VW + 'px';
+    canvas.style.height = VH + 'px';
+
+    buf.width  = Math.max(1, Math.round(VW * 0.5));
+    buf.height = Math.max(1, Math.round(VH * 0.5));
+    mask.width = buf.width;
+    mask.height = buf.height;
+
+    var poolFrac = 0.45;
+    var poolArea = VW * VH * poolFrac;
+    var isSmall  = Math.min(VW, VH) < 640;
+    var Ntarget  = isSmall ? 900 : 2100;
+
+    hpx = Math.sqrt(poolArea / (Ntarget * 0.2165));
+    hpx = Math.max(10, Math.min(hpx, 90));
+
+    simW = VW / hpx;
+    simH = VH / hpx;
+
+    restDensity = computeRestDensity();
+
+    var sp = hpx * SPACING;
+    var rowH = sp * 0.8660254037844386;
+    var startY = VH * (1 - poolFrac);
+    var lx = [], ly = [];
+
+    for (var row = 0; row < 4000; row++) {
+      var yy = VH - 2 - row * rowH;
+      if (yy < startY) break;
+      var off = (row & 1) ? sp * 0.5 : 0;
+      for (var c = 0; c < 4000; c++) {
+        var xx = 2 + c * sp + off;
+        if (xx > VW - 2) break;
+        lx.push(xx / hpx);
+        ly.push(yy / hpx);
+      }
+    }
+
+    N = lx.length;
+    if (N < 10) return;
+
+    x     = new Float32Array(N);
+    y     = new Float32Array(N);
+    ppx   = new Float32Array(N);
+    ppy   = new Float32Array(N);
+    vx    = new Float32Array(N);
+    vy    = new Float32Array(N);
+    dens  = new Float32Array(N);
+    ndens = new Float32Array(N);
+    press = new Float32Array(N);
+    npress= new Float32Array(N);
+    cellOf= new Int32Array(N);
+    order = new Int32Array(N);
+
+    for (var i = 0; i < N; i++) {
+      x[i] = lx[i];  y[i] = ly[i];
+      ppx[i] = lx[i]; ppy[i] = ly[i];
+    }
+
+    cols = Math.ceil(simW) + 2;
+    rows = Math.ceil(simH) + 2;
+    cellCount = cols * rows;
+
+    starts = new Int32Array(cellCount + 1);
+    cursor = new Int32Array(cellCount + 1);
+    counts = new Int32Array(cellCount + 1);
+
+    // colour for every mask row (vertical gradient)
+    foam = new Uint8Array(mask.width);
+    rowColor = new Uint8ClampedArray(mask.height * 3);
+    for (var r2 = 0; r2 < mask.height; r2++) {
+      var sy = (r2 + 0.5) / mask.height;                // 0..1 of the screen
+      var t = (sy - WATER_TOP) / (1 - WATER_TOP);
+      var col = colorAt(t);
+      rowColor[r2 * 3] = col[0]; rowColor[r2 * 3 + 1] = col[1]; rowColor[r2 * 3 + 2] = col[2];
+    }
+  }
+
+  function buildGrid() {
+    var i, c;
+    counts.fill(0);
+    for (i = 0; i < N; i++) {
+      var cx = x[i] | 0;
+      var cy = y[i] | 0;
+      if (cx < 0) cx = 0; else if (cx >= cols) cx = cols - 1;
+      if (cy < 0) cy = 0; else if (cy >= rows) cy = rows - 1;
+      c = cx + cy * cols;
+      cellOf[i] = c;
+      counts[c]++;
+    }
+    var s = 0;
+    for (c = 0; c < cellCount; c++) { starts[c] = s; s += counts[c]; }
+    starts[cellCount] = s;
+    cursor.set(starts);
+    for (i = 0; i < N; i++) order[cursor[cellOf[i]]++] = i;
+  }
+
+  function computeDensity() {
+    var i, j, k, ox, oy, cc, s0, e0;
+    for (i = 0; i < N; i++) {
+      var xi = x[i], yi = y[i];
+      var d = 1, nd = 1;
+      var ci = cellOf[i];
+      var cx = ci % cols, cy = (ci / cols) | 0;
+      for (oy = -1; oy <= 1; oy++) {
+        var ry = cy + oy; if (ry < 0 || ry >= rows) continue;
+        for (ox = -1; ox <= 1; ox++) {
+          var rx = cx + ox; if (rx < 0 || rx >= cols) continue;
+          cc = rx + ry * cols;
+          s0 = starts[cc]; e0 = starts[cc + 1];
+          for (k = s0; k < e0; k++) {
+            j = order[k];
+            if (j === i) continue;
+            var dx = x[j] - xi, dy = y[j] - yi;
+            var r2 = dx * dx + dy * dy;
+            if (r2 < 1 && r2 > 1e-12) {
+              var r = Math.sqrt(r2);
+              var q = 1 - r;
+              var q2 = q * q;
+              d  += q2;
+              nd += q2 * q;
+            }
+          }
+        }
+      }
+      dens[i]  = d;
+      ndens[i] = nd;
+      press[i] = K * (d - restDensity);
+      npress[i]= K_NEAR * nd;
+    }
+  }
+
+  function relax() {
+    var i, j, k, ox, oy, cc, s0, e0;
+    for (i = 0; i < N; i++) {
+      var xi = x[i], yi = y[i];
+      var pi = press[i], npi = npress[i];
+      var ci = cellOf[i];
+      var cx = ci % cols, cy = (ci / cols) | 0;
+      for (oy = -1; oy <= 1; oy++) {
+        var ry = cy + oy; if (ry < 0 || ry >= rows) continue;
+        for (ox = -1; ox <= 1; ox++) {
+          var rx = cx + ox; if (rx < 0 || rx >= cols) continue;
+          cc = rx + ry * cols;
+          s0 = starts[cc]; e0 = starts[cc + 1];
+          for (k = s0; k < e0; k++) {
+            j = order[k];
+            if (j === i) continue;
+            var dx = x[j] - xi, dy = y[j] - yi;
+            var r2 = dx * dx + dy * dy;
+            if (r2 >= 1 || r2 < 1e-12) continue;
+            var r = Math.sqrt(r2);
+            var q = 1 - r;
+            var D = pi * q + npi * q * q;
+            if (D > MAX_DISP) D = MAX_DISP;
+            else if (D < -MAX_DISP) D = -MAX_DISP;
+            var inv = D * 0.5 / r;
+            var hx = dx * inv, hy = dy * inv;
+            x[j] += hx; y[j] += hy;
+            x[i] -= hx; y[i] -= hy;
+          }
+        }
+      }
+    }
+  }
+
+  function step() {
+    var i, j, k, ox, oy, cc, s0, e0;
+
+    for (i = 0; i < N; i++) vy[i] += G_STEP;
+
+    buildGrid();
+
+    for (i = 0; i < N; i++) {
+      var xi = x[i], yi = y[i];
+      var vxi = vx[i], vyi = vy[i];
+      var ci = cellOf[i];
+      var cx = ci % cols, cy = (ci / cols) | 0;
+      for (oy = -1; oy <= 1; oy++) {
+        var ry = cy + oy; if (ry < 0 || ry >= rows) continue;
+        for (ox = -1; ox <= 1; ox++) {
+          var rx = cx + ox; if (rx < 0 || rx >= cols) continue;
+          cc = rx + ry * cols;
+          s0 = starts[cc]; e0 = starts[cc + 1];
+          for (k = s0; k < e0; k++) {
+            j = order[k];
+            if (j <= i) continue;
+            var dx = x[j] - xi, dy = y[j] - yi;
+            var r2 = dx * dx + dy * dy;
+            if (r2 >= 1 || r2 < 1e-12) continue;
+            var r = Math.sqrt(r2);
+            var q = 1 - r;
+            var nx = dx / r, ny = dy / r;
+            var u = (vxi - vx[j]) * nx + (vyi - vy[j]) * ny;
+            if (u > 0) {
+              var I = q * VISC * u * 0.5;
+              vx[i] -= I * nx; vy[i] -= I * ny;
+              vx[j] += I * nx; vy[j] += I * ny;
+            }
+          }
+        }
+      }
+    }
+
+    if (pointerActive) {
+      var mx = pointerX / hpx, my = pointerY / hpx;
+      var R = 2.2, R2 = R * R;
+      var strength = pointerDown ? 3.4 : 1.15;
+      for (i = 0; i < N; i++) {
+        var dxp = x[i] - mx, dyp = y[i] - my;
+        var d2 = dxp * dxp + dyp * dyp;
+        if (d2 < R2 && d2 > 1e-6) {
+          var dd = Math.sqrt(d2);
+          var f = 1 - dd / R;
+          var s = f * f * strength;
+          vx[i] += (dxp / dd) * s;
+          vy[i] += (dyp / dd) * s;
+        }
+      }
+    }
+
+    for (i = 0; i < N; i++) {
+      ppx[i] = x[i];
+      ppy[i] = y[i];
+      x[i] += vx[i];
+      y[i] += vy[i];
+    }
+
+    buildGrid();
+    for (var it = 0; it < ITER; it++) {
+      computeDensity();
+      relax();
+    }
+
+    var m = 0.02, maxS2 = MAX_SPEED * MAX_SPEED;
+    for (i = 0; i < N; i++) {
+      var nvx = x[i] - ppx[i];
+      var nvy = y[i] - ppy[i];
+      if (x[i] < m)            { x[i] = m;            if (nvx < 0) nvx *= -0.35; }
+      else if (x[i] > simW - m){ x[i] = simW - m;     if (nvx > 0) nvx *= -0.35; }
+      if (y[i] > simH - m)     { y[i] = simH - m;     if (nvy > 0) nvy *= -0.35; }
+      else if (y[i] < m)       { y[i] = m;            if (nvy < 0) nvy *= -0.35; }
+      var sp2 = nvx * nvx + nvy * nvy;
+      if (sp2 > maxS2) {
+        var sc = MAX_SPEED / Math.sqrt(sp2);
+        nvx *= sc; nvy *= sc;
+      }
+      if (!isFinite(nvx) || !isFinite(nvy)) {
+        nvx = 0; nvy = 0;
+        x[i] = simW * 0.5; y[i] = simH * 0.5;
+        ppx[i] = x[i]; ppy[i] = y[i];
+      }
+      vx[i] = nvx;
+      vy[i] = nvy;
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     RENDER — metaballs (blur + contrast) at half size, then the
+     brightness becomes alpha and each row gets its water colour, so the
+     water sits on the cream page with no black background.
+  ------------------------------------------------------------------ */
+  function render() {
+    if (!N) return;
+    var bw = buf.width, bh = buf.height;
+
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.fillStyle = '#000';
+    bctx.fillRect(0, 0, bw, bh);
+
+    var kx = bw / simW;
+    var ky = bh / simH;
+    var R  = (supportsFilter ? 0.44 : 0.62) * kx;
+
+    bctx.fillStyle = '#fff';
+    bctx.beginPath();
+    for (var i = 0; i < N; i++) {
+      var bx = x[i] * kx;
+      var by = y[i] * ky;
+      if (bx < -R || bx > bw + R || by < -R || by > bh + R) continue;
+      bctx.moveTo(bx + R, by);
+      bctx.arc(bx, by, R, 0, TAU);
+    }
+    bctx.fill();
+
+    mctx.clearRect(0, 0, bw, bh);
+    if (supportsFilter) mctx.filter = 'blur(' + (hpx * 0.16).toFixed(2) + 'px) contrast(12)';
+    mctx.drawImage(buf, 0, 0);
+    if (supportsFilter) mctx.filter = 'none';
+
+    var img = mctx.getImageData(0, 0, bw, bh);
+    var d = img.data;
+    var p = 0, wasWater;
+    foam.fill(0);
+    var above = new Uint8Array(bw); // was the pixel above water?
+    for (var yy = 0; yy < bh; yy++) {
+      var cr = rowColor[yy * 3], cg = rowColor[yy * 3 + 1], cb = rowColor[yy * 3 + 2];
+      for (var xx = 0; xx < bw; xx++, p += 4) {
+        var a = d[p];
+        var isWater = a > 127;
+        if (isWater && !above[xx]) foam[xx] = FOAM_ROWS;   // just entered water from air: surface
+        above[xx] = isWater ? 1 : 0;
+        if (isWater && foam[xx] > 0) {
+          d[p] = FOAM[0]; d[p + 1] = FOAM[1]; d[p + 2] = FOAM[2];
+          foam[xx]--;
+        } else {
+          d[p] = cr; d[p + 1] = cg; d[p + 2] = cb;
+        }
+        d[p + 3] = a * WATER_ALPHA;
+      }
+    }
+    mctx.putImageData(img, 0, 0);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, VW, VH);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(mask, 0, 0, VW, VH);
+  }
+
+  var lastT = 0, acc = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!lastT) lastT = t;
+    var dt = t - lastT;
+    lastT = t;
+    if (dt > 120) dt = 120;
+    acc += dt;
+    if (acc > 100) acc = 100;
+    var steps = 0;
+    while (acc >= 16.6667 && steps < 3) {
+      step();
+      acc -= 16.6667;
+      steps++;
+    }
+    render();
+  }
+
+  function splash(cx, cy, power) {
+    if (!N) return;
+    var mx = cx / hpx, my = cy / hpx;
+    var R = 3.0, R2 = R * R;
+    for (var i = 0; i < N; i++) {
+      var dx = x[i] - mx, dy = y[i] - my;
+      var d2 = dx * dx + dy * dy;
+      if (d2 < R2 && d2 > 1e-6) {
+        var d = Math.sqrt(d2);
+        var f = 1 - d / R;
+        var s = f * f * 11 * power;
+        vx[i] += (dx / d) * s;
+        vy[i] += (dy / d) * s;
+      }
+    }
+  }
+
+  window.addEventListener('pointermove', function (e) {
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    pointerActive = true;
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', function (e) {
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    pointerActive = true;
+    pointerDown = true;
+    splash(e.clientX, e.clientY, 1.0);
+  }, { passive: true });
+
+  window.addEventListener('pointerup', function () { pointerDown = false; }, { passive: true });
+  window.addEventListener('pointercancel', function () { pointerDown = false; }, { passive: true });
+  window.addEventListener('blur', function () { pointerDown = false; pointerActive = false; });
+
+  var resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { setup(); if (reduceMotion) render(); }, 180);
+  });
+
+  setup();
+  if (reduceMotion) {
+    // still water for people who asked for less motion
+    for (var s = 0; s < 120; s++) step();
+    render();
+  } else {
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
 </body>
 </html>
