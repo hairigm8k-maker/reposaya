@@ -14,6 +14,64 @@ export async function verifyPassword(password, hash) {
   return computed === hash;
 }
 
+// ============================================
+// USER PASSWORDS (PBKDF2-SHA256, salted)
+// ============================================
+// Stored as "pbkdf2$<iterations>$<salt b64>$<hash b64>". Old accounts still
+// hold an unsalted SHA-256 hex string; login upgrades them on success.
+// hashPassword() above stays plain SHA-256 on purpose: tokens, secret keys
+// and API keys are looked up by that hash, so it must be deterministic.
+// Cloudflare Workers allow at most 100k PBKDF2 iterations; lower it with the
+// PBKDF2_ITERATIONS env var if logins ever hit the CPU limit.
+export const PBKDF2_MAX = 100000;
+
+export function pbkdf2Iterations(env) {
+  const n = parseInt(env && env.PBKDF2_ITERATIONS, 10);
+  if (!isNaN(n) && n >= 10000 && n <= PBKDF2_MAX) return n;
+  return PBKDF2_MAX;
+}
+
+function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+function fromB64(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+
+async function pbkdf2(password, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: iterations }, key, 256);
+  return new Uint8Array(bits);
+}
+
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+
+export async function hashUserPassword(password, env) {
+  const iterations = pbkdf2Iterations(env);
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const hash = await pbkdf2(String(password), salt, iterations);
+  return 'pbkdf2$' + iterations + '$' + toB64(salt) + '$' + toB64(hash);
+}
+
+// -> { ok, upgrade }  upgrade = true when the stored hash should be redone
+export async function verifyUserPassword(password, stored, env) {
+  stored = String(stored || '');
+  if (stored.indexOf('pbkdf2$') === 0) {
+    const parts = stored.split('$');
+    const iterations = parseInt(parts[1], 10);
+    if (parts.length !== 4 || !iterations || iterations > PBKDF2_MAX) return { ok: false, upgrade: false };
+    const got = await pbkdf2(String(password), fromB64(parts[2]), iterations);
+    const ok = sameBytes(got, fromB64(parts[3]));
+    return { ok: ok, upgrade: ok && iterations !== pbkdf2Iterations(env) };
+  }
+  // legacy unsalted SHA-256 hex
+  const legacy = new TextEncoder().encode(await hashPassword(String(password)));
+  const ok = sameBytes(legacy, new TextEncoder().encode(stored));
+  return { ok: ok, upgrade: ok };
+}
+
 export function generateToken(len) {
   len = len || 32;
   const bytes = new Uint8Array(len);

@@ -881,10 +881,10 @@
           '<select class="input" id="sSignup">' + onOffOptions(s.signup_enabled, 'off') + '</select></div>' +
         '<div class="setting-row"><div><label for="sGrace" style="margin:0">Expired Plan Grace (days)</label><div class="help-block" style="margin:0">After a paid or student plan expires, it keeps working this many days. Then the user cannot create, edit or publish, and their live sites show a &ldquo;paused&rdquo; page. Nothing is deleted; Extend unlocks at once. 0 = lock immediately.</div></div>' +
           '<input class="input" id="sGrace" type="number" min="0" max="365" value="' + esc(s.expiry_grace_days == null ? '7' : s.expiry_grace_days) + '"></div>' +
-        '<div class="setting-row"><div><label for="sMaxSites" style="margin:0">Max Sites per User</label></div>' +
+        '<div class="setting-row"><div><label for="sMaxSites" style="margin:0">Max Sites per User</label><div class="help-block" style="margin:0">New sites are refused once a user has this many. Admins are not limited. 0 = no limit.</div></div>' +
           '<input class="input" id="sMaxSites" type="number" min="0" value="' + esc(s.max_sites_per_user) + '"></div>' +
         '<div class="form-group"><label for="sAnnounce">Announcement Banner</label>' +
-          '<textarea class="input" id="sAnnounce" placeholder="HTML allowed. Kosongkan untuk tutup." style="min-height:100px">' + esc(s.announcement || '') + '</textarea></div>' +
+          '<textarea class="input" id="sAnnounce" placeholder="Shown at the top of every user\'s dashboard. Allowed: &lt;b&gt; &lt;i&gt; &lt;u&gt; &lt;a href&gt; &lt;br&gt;. Leave empty to hide." style="min-height:100px">' + esc(s.announcement || '') + '</textarea></div>' +
         '<button type="submit" class="btn btn-primary" id="sSave">Save Settings</button>' +
       '</form></div></div>';
     });

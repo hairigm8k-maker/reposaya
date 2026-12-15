@@ -1,4 +1,5 @@
-import { sessionKey } from './_utils.js';
+import { sessionKey, verifySession, verifySessionKey, createSession, deleteSession, clearCookie, buildCookie, json } from './_utils.js';
+import { logAdmin } from './_admin.js';
 
 // ============================================
 // "LOGIN AS USER" (admin impersonation)
@@ -44,4 +45,35 @@ export async function getImpersonation(env, token) {
 
 export function sessionCookie(token, maxAge) {
   return 'hh_session=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAge;
+}
+
+// Ends a "login as user" session and signs the admin back in.
+// Used by "Return to admin" and by a normal Log out while impersonating.
+export async function endImpersonation(env, request, token, imp) {
+  try {
+    await deleteSession(env, token);
+    await env.DB.prepare('DELETE FROM impersonations WHERE token = ?').bind(imp.token).run();
+  } catch (e) {}
+
+  const legacy = imp.admin_token && imp.admin_token.indexOf('h1_') !== 0;
+  const admin = legacy ? await verifySession(env, imp.admin_token) : await verifySessionKey(env, imp.admin_token);
+  if (!admin || (admin.role !== 'admin' && admin.role !== 'superadmin')) {
+    // admin session expired or was revoked meanwhile: just sign out
+    return json({ ok: true, redirect: '/' }, 200, { 'Set-Cookie': clearCookie('hh_session') });
+  }
+
+  let cookieToken;
+  if (legacy) {
+    cookieToken = imp.admin_token; // row from before hashed sessions
+  } else {
+    // only the key was kept, so swap the old admin session for a fresh one
+    const fresh = await createSession(env, admin.userId, {
+      userAgent: request.headers.get('User-Agent') || admin.userAgent || '',
+      ip: request.headers.get('CF-Connecting-IP') || admin.ip || null
+    });
+    try { await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(imp.admin_token).run(); } catch (e) {}
+    cookieToken = fresh.token;
+  }
+  await logAdmin(env, admin.userId, 'user.impersonate_end', 'user', imp.user_id, null, request);
+  return json({ ok: true, redirect: '/admin-hh/' }, 200, { 'Set-Cookie': buildCookie('hh_session', cookieToken) });
 }

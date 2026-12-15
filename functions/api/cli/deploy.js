@@ -1,4 +1,5 @@
 import { authenticate, isStudentUser, studentBlocked, json } from '../../_utils.js';
+import { siteLimitResponse } from '../../_limits.js';
 
 const RESERVED = ['www','api','admin','dashboard','login','signup','app','mail','support','help','blog','cdn','assets','admin-hh','cli','static','main'];
 
@@ -61,6 +62,8 @@ export async function onRequestPost({ request, env }) {
         }
       }
     } else {
+      const limited = await siteLimitResponse(env, session);
+      if (limited) return limited;
       const result = await env.DB.prepare(
         'INSERT INTO sites (user_id, name, subdomain, html, css, js, status) VALUES (?, ?, ?, ?, ?, ?, \'draft\')'
       ).bind(session.userId, siteName, subdomain, html, css, js).run();

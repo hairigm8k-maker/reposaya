@@ -1,5 +1,5 @@
 import { requireAdmin, logAdmin } from '../../_admin.js';
-import { hashPassword, generateToken, json } from '../../_utils.js';
+import { hashUserPassword, generateToken, json } from '../../_utils.js';
 import { sendEmail, welcomeEmail, receiptEmail } from '../../_emails.js';
 
 const PLAN_DURATIONS = {
@@ -56,7 +56,7 @@ export async function onRequestPost({ request, env }) {
     const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
     if (existing) return json({ ok: false, error: 'Email already exists' }, 400);
     const tempPassword = generateToken(8);
-    const hash = await hashPassword(tempPassword);
+    const hash = await hashUserPassword(tempPassword, env);
     const months = PLAN_DURATIONS[plan] || 5;
     const expiresAt = new Date(Date.now() + months * 30 * 86400000).toISOString();
     const result = await env.DB.prepare(
@@ -79,7 +79,6 @@ export async function onRequestPost({ request, env }) {
     } catch (e) { 
       console.error('Failed to send emails:', e); 
     }
-    try { await sendEmail(env, email, 'Selamat Datang ke HairiHosting 🎉', welcomeEmail(name, email, tempPassword, plan)); } catch (e) { console.error('Welcome email failed:', e); }
     return json({ ok: true, user: { id: newId, email: email, name: name, plan: plan, plan_expires_at: expiresAt, temp_password: tempPassword } });
   } catch (err) { return json({ ok: false, error: err.message }, 500); }
 }

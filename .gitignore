@@ -17,3 +17,7 @@ sdcard/
 
 # Tutorial videos over 25 MiB break Cloudflare Pages deploys; compress before adding
 tutorials/media/tutor.mp4
+
+# database exports (user data) must never be committed
+*.sql
+HairiHosting-backups/

@@ -1,4 +1,4 @@
-import { hashPassword, generateToken, createSession, buildCookie, json, verifyTurnstile } from '../_utils.js';
+import { hashPassword, hashUserPassword, generateToken, createSession, buildCookie, json, verifyTurnstile } from '../_utils.js';
 
 async function logAttempt(env, userId, email, status, reason, request) {
   try {
@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
     // Auto-create user
     const email = username + '@student.hairiamri.buzz';
     const tempPassword = generateToken(12);
-    const passwordHash = await hashPassword(tempPassword);
+    const passwordHash = await hashUserPassword(tempPassword, env);
     const planDays = cls.plan_days || 90;
     const expiresPlan = new Date(Date.now() + planDays * 86400000).toISOString();
 

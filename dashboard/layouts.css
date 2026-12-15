@@ -27,7 +27,7 @@ body:not(.hh-layout-overview)::after{opacity:0!important;transition:opacity .3s}
 /* --------------------------------------------------------------------------
    OVERVIEW: bento dashboard
    -------------------------------------------------------------------------- */
-.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(138px,auto);gap:18px}
+.bento{display:grid;grid-auto-flow:row dense;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(138px,auto);gap:18px}
 .bt{position:relative;overflow:hidden;isolation:isolate;border-radius:20px;padding:22px 24px;background:#fff;box-shadow:var(--shadow-xl)}
 .bt h3{margin:0 0 6px;font:500 11px/1 var(--label);letter-spacing:.22em;text-transform:uppercase;color:#000;opacity:.6}
 .bt-hero{grid-column:span 2;grid-row:span 2;background:var(--indigo);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:30px}
@@ -209,3 +209,48 @@ body:not(.hh-layout-overview)::after{opacity:0!important;transition:opacity .3s}
 .empty-state>div[style*="font-family"]{color:var(--indigo)!important;font-family:var(--display)!important;letter-spacing:.04em;text-transform:uppercase}
 
 @media (prefers-reduced-motion:reduce){.site-tile,.bt-quick a{transition:none}}
+
+/* --------------------------------------------------------------------------
+   Getting started checklist (Home bento)
+   -------------------------------------------------------------------------- */
+.bt-check{grid-column:span 2;background:#fff;border:2px solid rgba(35,67,134,.12)}
+.bento.has-check .bt-quick{grid-column:1/-1}
+.bento.has-check .bt-quick ul{grid-template-columns:repeat(4,1fr)}
+.gs-head{display:flex;align-items:center;gap:10px}
+.gs-head h3{margin:0}
+.gs-n{margin-left:auto;font:400 20px var(--display);letter-spacing:.06em;color:var(--indigo)}
+.gs-hide{border:0;background:none;font:700 18px/1 system-ui;color:var(--fog);cursor:pointer;padding:0 2px}
+.gs-bar{height:8px;margin:12px 0 10px;border-radius:99px;background:#eef1fa;overflow:hidden}
+.gs-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#234386,#3a5cb0);transition:width .4s}
+.gs-done{margin:0 0 6px;font:22px var(--script);color:#2e7d4f}
+.gs-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.gs-list li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;font-size:13.5px;color:#16213f}
+.gs-list li.ok{color:var(--fog)}
+.gs-list li.ok .gs-t{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
+.gs-dot{width:24px;height:24px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 12px var(--label);background:#eef1fa;color:var(--indigo)}
+.gs-list li.ok .gs-dot{background:#2e7d4f;color:#fff}
+.gs-t{flex:1;min-width:0}
+.gs-go{flex:none;height:30px;padding:0 14px;border:0;border-radius:99px;background:var(--indigo);color:#fff;font:500 11.5px var(--label);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.gs-go[disabled]{opacity:.4;cursor:not-allowed}
+@media(max-width:1100px){.bento.has-check .bt-quick ul{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.bt-check{grid-column:1/-1}.bento.has-check .bt-quick ul{grid-template-columns:1fr}}
+
+/* --------------------------------------------------------------------------
+   Announcement banner (above every page)
+   -------------------------------------------------------------------------- */
+.hh-ann{display:flex;align-items:flex-start;gap:12px;margin:18px 32px 0;padding:12px 14px 12px 16px;border-radius:16px;background:#fff6d9;border:1px solid rgba(237,115,40,.35);color:#16213f;font-size:14px;line-height:1.55;box-shadow:var(--shadow-xl)}
+.hh-ann-ic{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ed7328;color:#fff}
+.hh-ann-ic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hh-ann-txt{flex:1;min-width:0;padding-top:4px;word-wrap:break-word}
+.hh-ann-txt a{color:var(--indigo);font-weight:600;text-decoration:underline}
+.hh-ann-txt p{margin:0}
+.hh-ann-x{flex:none;border:0;background:none;font:700 20px/1 system-ui;color:#7a5a2a;cursor:pointer;padding:4px 6px}
+@media(max-width:640px){.hh-ann{margin:14px 20px 0}}
+
+/* --------------------------------------------------------------------------
+   Settings > Appearance > Reduce animations
+   -------------------------------------------------------------------------- */
+html.hh-reduce-motion *,html.hh-reduce-motion *::before,html.hh-reduce-motion *::after{
+  animation-duration:.001ms!important;animation-iteration-count:1!important;
+  transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important
+}

@@ -144,6 +144,7 @@
       var el = document.getElementById('statSites'); if (el) el.textContent = sites.length;
       var live = sites.filter(function (s) { return s.status === 'live'; }).length;
       var lv = document.getElementById('btLive'); if (lv) lv.textContent = live + ' live · ' + (sites.length - live) + ' draft';
+      loadChecklist(sites);
       var box = document.getElementById('btLatest');
       if (box) {
         if (!sites.length) {
@@ -487,7 +488,127 @@
   HOOKS.traffic = chartFirst;
   HOOKS.devices = chartFirst;
 
+  /* ------------------------------------------------------------------
+     Announcement banner (Admin > Settings > Announcement Banner)
+     ------------------------------------------------------------------ */
+  var ALLOWED = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, BR: 1, A: 1, SPAN: 1, SMALL: 1, P: 1 };
+  function cleanHtml(html) {
+    var doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+    var root = doc.body.firstChild;
+    (function walk(node) {
+      var kids = [].slice.call(node.childNodes);
+      kids.forEach(function (k) {
+        if (k.nodeType === 3) return;
+        if (k.nodeType === 1 && /^(SCRIPT|STYLE|IFRAME|OBJECT|NOSCRIPT|TEMPLATE)$/.test(k.tagName)) { node.removeChild(k); return; }
+        if (k.nodeType !== 1 || !ALLOWED[k.tagName]) {
+          node.replaceChild(doc.createTextNode(k.textContent || ''), k);
+          return;
+        }
+        var href = k.tagName === 'A' ? (k.getAttribute('href') || '') : '';
+        while (k.attributes.length) k.removeAttribute(k.attributes[0].name);
+        if (k.tagName === 'A') {
+          if (/^(https?:|mailto:|\/|#)/i.test(href.trim())) {
+            k.setAttribute('href', href.trim());
+            if (/^https?:/i.test(href.trim())) { k.setAttribute('target', '_blank'); k.setAttribute('rel', 'noopener noreferrer'); }
+          }
+        }
+        walk(k);
+      });
+    })(root);
+    return root.innerHTML;
+  }
+
+  async function loadAnnouncement() {
+    try {
+      var r = await fetch('/api/announcement', { credentials: 'same-origin' });
+      var d = await r.json();
+      var a = d && d.announcement;
+      if (!a || !a.html || store('hh_ann_closed') === a.id) return;
+      var bar = document.createElement('div');
+      bar.id = 'hhAnnounce';
+      bar.className = 'hh-ann';
+      bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span class="hh-ann-ic" aria-hidden="true">' + svg('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>') + '</span>' +
+        '<div class="hh-ann-txt">' + cleanHtml(a.html) + '</div>' +
+        '<button type="button" class="hh-ann-x" aria-label="Dismiss announcement">&times;</button>';
+      bar.querySelector('.hh-ann-x').onclick = function () { store('hh_ann_closed', a.id); bar.remove(); };
+      content.parentNode.insertBefore(bar, content);
+    } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------------
+     Settings > Appearance > Reduce animations
+     ------------------------------------------------------------------ */
+  function applyReduceMotion(on) { document.documentElement.classList.toggle('hh-reduce-motion', !!on); }
+  async function loadAppearance() {
+    try {
+      var r = await fetch('/api/auth/settings', { credentials: 'same-origin' });
+      var d = await r.json();
+      applyReduceMotion(d && d.ok && d.settings && d.settings.appearance && d.settings.appearance.reduceAnimations);
+    } catch (e) {}
+  }
+  // settings.js calls App.applyZoomLock after a successful save: pick up the new value there too
+  var origZoom = App.applyZoomLock;
+  App.applyZoomLock = function (on) {
+    var cb = document.getElementById('setReduceAnim');
+    if (cb) applyReduceMotion(cb.checked);
+    return origZoom ? origZoom.apply(this, arguments) : undefined;
+  };
+
+  /* ------------------------------------------------------------------
+     Getting started checklist (inside the Home bento)
+     ------------------------------------------------------------------ */
+  async function loadChecklist(sites) {
+    var uid = (App.user && App.user.id) || 'me';
+    if (store('hh_gs_hidden_' + uid) === '1') return;
+    var live = sites.filter(function (s) { return s.status === 'live'; });
+    var hasImage = false;
+    try {
+      var r = await fetch('/api/usage', { credentials: 'same-origin' });
+      var u = await r.json();
+      hasImage = !!(u && u.ok && u.files_bytes > 0);
+    } catch (e) {}
+    var shared = store('hh_gs_shared_' + uid) === '1';
+    var steps = [
+      [sites.length > 0, 'Create your first site', 'sites-new'],
+      [live.length > 0, 'Publish it so it goes live', sites.length ? 'editor/' + Number(sites[0].id) : 'sites-new'],
+      [hasImage, 'Upload an image', 'assets'],
+      [shared, 'Share your link', null]
+    ];
+    var done = steps.filter(function (s) { return s[0]; }).length;
+    var bento = content.querySelector('.bento');
+    if (!bento || bento.querySelector('.bt-check')) return;
+    var tile = document.createElement('section');
+    tile.className = 'bt bt-check';
+    tile.setAttribute('aria-label', 'Getting started');
+    var liveUrl = live.length ? 'https://' + live[0].subdomain + '.hairiamri.buzz' : '';
+    tile.innerHTML = '<div class="gs-head"><h3>Getting started</h3><span class="gs-n">' + done + ' / ' + steps.length + '</span>' +
+      '<button type="button" class="gs-hide" aria-label="Hide checklist" title="Hide">&times;</button></div>' +
+      '<div class="gs-bar"><i style="width:' + (done / steps.length * 100) + '%"></i></div>' +
+      (done === steps.length ? '<p class="gs-done">All done &mdash; nice work!</p>' : '') +
+      '<ol class="gs-list">' + steps.map(function (s, i) {
+        var act = s[0] ? '' : (s[2]
+          ? '<button type="button" class="gs-go" data-go="' + esc(s[2]) + '">Go</button>'
+          : '<button type="button" class="gs-go" data-share' + (liveUrl ? '' : ' disabled title="Publish a site first"') + '>Copy link</button>');
+        return '<li class="' + (s[0] ? 'ok' : '') + '"><span class="gs-dot" aria-hidden="true">' + (s[0] ? '&#10003;' : i + 1) + '</span><span class="gs-t">' + esc(s[1]) + '</span>' + act + '</li>';
+      }).join('') + '</ol>';
+    tile.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-go]');
+      if (g) { App.go(g.getAttribute('data-go')); return; }
+      if (e.target.closest('[data-share]') && liveUrl) {
+        var ok = function () { store('hh_gs_shared_' + uid, '1'); if (window.toast) toast('Link copied: ' + liveUrl, 'success'); tile.remove(); bento.classList.remove('has-check'); loadChecklist(sites); };
+        if (navigator.clipboard) navigator.clipboard.writeText(liveUrl).then(ok, ok); else ok();
+        return;
+      }
+      if (e.target.closest('.gs-hide')) { store('hh_gs_hidden_' + uid, '1'); tile.remove(); bento.classList.remove('has-check'); }
+    });
+    var anchor = bento.querySelector('.bt-quick');
+    bento.insertBefore(tile, anchor);
+    bento.classList.add('has-check');
+  }
+
   // App.init runs on DOMContentLoaded (after this file), so the first route
   // already goes through the wrapper above; just tag the layout early.
   setLayout(window.location.hash.replace('#/', '') || 'home');
+  document.addEventListener('DOMContentLoaded', function () { loadAnnouncement(); loadAppearance(); });
 })();

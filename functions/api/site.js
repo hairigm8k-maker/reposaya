@@ -1,4 +1,5 @@
 import { authenticate, json } from '../_utils.js';
+import { siteLimitResponse } from '../_limits.js';
 
 export async function onRequestGet({ request, env }) {
   const session = await authenticate(request, env);
@@ -28,6 +29,8 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   const session = await authenticate(request, env);
   if (!session) return json({ ok: false, error: 'Unauthorized' }, 401);
+  const limited = await siteLimitResponse(env, session);
+  if (limited) return limited;
 
   try {
     const body = await request.json();

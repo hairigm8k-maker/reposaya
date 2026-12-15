@@ -1,4 +1,4 @@
-import { verifyPassword, createSession, buildCookie, json, verifyTurnstile } from '../../_utils.js';
+import { verifyUserPassword, hashUserPassword, createSession, buildCookie, json, verifyTurnstile } from '../../_utils.js';
 import { sendEmail, loginAlertEmail } from '../../_emails.js';
 
 
@@ -105,7 +105,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
       return json({ ok: false, error: 'Account inactive' }, 403);
     }
 
-    const valid = await verifyPassword(password, user.password_hash);
+    const check = await verifyUserPassword(password, user.password_hash, env);
+    const valid = check.ok;
     if (!valid) {
       await logAttempt(env, user.id, email, 'failed', 'wrong_password', request);
       return json({ ok: false, error: 'Email or password wrong' }, 401);
@@ -114,6 +115,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const ua = request.headers.get('User-Agent') || '';
     const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '';
     const session = await createSession(env, user.id, { userAgent: ua, ip: ip });
+
+    // move old SHA-256 hashes to PBKDF2 in the background (never blocks the login)
+    if (check.upgrade) {
+      const upgrade = hashUserPassword(password, env)
+        .then(function (h) { return env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(h, user.id).run(); })
+        .catch(function (e) { console.error('password upgrade failed', e); });
+      if (waitUntil) waitUntil(upgrade); else await upgrade;
+    }
 
     await logAttempt(env, user.id, email, 'success', null, request);
 

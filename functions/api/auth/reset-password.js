@@ -1,4 +1,4 @@
-import { hashPassword, json } from '../../_utils.js';
+import { hashUserPassword, json } from '../../_utils.js';
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
     if (reset.used) return json({ ok: false, error: 'This reset link has already been used' }, 400);
     if (new Date(reset.expires_at).getTime() < Date.now()) return json({ ok: false, error: 'Reset link has expired. Request a new one.' }, 400);
 
-    const newHash = await hashPassword(password);
+    const newHash = await hashUserPassword(password, env);
 
     await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(newHash, reset.user_id).run();
     await env.DB.prepare('UPDATE password_resets SET used = 1 WHERE token = ?').bind(token).run();

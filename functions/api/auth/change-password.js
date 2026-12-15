@@ -1,4 +1,4 @@
-import { getCookie, verifySession, verifyPassword, hashPassword, json } from '../../_utils.js';
+import { getCookie, verifySession, verifyUserPassword, hashUserPassword, json } from '../../_utils.js';
 
 export async function onRequestPost({ request, env }) {
   const token = getCookie(request, 'hh_session');
@@ -20,10 +20,10 @@ export async function onRequestPost({ request, env }) {
     const user = await env.DB.prepare('SELECT password_hash FROM users WHERE id = ?').bind(session.userId).first();
     if (!user) return json({ ok: false, error: 'User not found' }, 404);
 
-    const valid = await verifyPassword(current, user.password_hash);
+    const valid = (await verifyUserPassword(current, user.password_hash, env)).ok;
     if (!valid) return json({ ok: false, error: 'Current password is wrong' }, 401);
 
-    const newHash = await hashPassword(next);
+    const newHash = await hashUserPassword(next, env);
     await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = datetime(\'now\') WHERE id = ?').bind(newHash, session.userId).run();
 
     // Logout all other devices

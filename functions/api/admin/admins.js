@@ -1,5 +1,5 @@
 import { requireAdmin, logAdmin } from '../../_admin.js';
-import { hashPassword, generateToken, json } from '../../_utils.js';
+import { hashUserPassword, generateToken, json } from '../../_utils.js';
 
 export async function onRequestGet({ request, env }) {
   const guard = await requireAdmin(request, env);
@@ -28,7 +28,7 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: true, promoted: true, user_id: existing.id });
     }
     const tempPassword = generateToken(8);
-    const hash = await hashPassword(tempPassword);
+    const hash = await hashUserPassword(tempPassword, env);
     const result = await env.DB.prepare(
       'INSERT INTO users (email, name, password_hash, role, status) VALUES (?, ?, ?, \'admin\', \'active\')'
     ).bind(email, name, hash).run();

@@ -1,5 +1,5 @@
 import { requireAdmin, logAdmin } from '../../_admin.js';
-import { hashPassword, generateToken, json } from '../../_utils.js';
+import { hashUserPassword, generateToken, json } from '../../_utils.js';
 
 export async function onRequestPost({ request, env }) {
   const guard = await requireAdmin(request, env);
@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env }) {
 
     // 1. Generate new password
     const newPassword = generateToken(8);
-    const hash = await hashPassword(newPassword);
+    const hash = await hashUserPassword(newPassword, env);
 
     // 2. Update DB (reset password & potentially clear device_id if you have that column)
     // Assuming you just need to update password and clear sessions

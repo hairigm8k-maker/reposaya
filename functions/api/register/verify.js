@@ -1,4 +1,4 @@
-import { hashPassword, createSession, buildCookie, json } from '../../_utils.js';
+import { hashUserPassword, createSession, buildCookie, json } from '../../_utils.js';
 import { MAX_ATTEMPTS, EMAIL_RE, isSignupEnabled, ensureSignupTables, normEmail, cleanName, codeHash, clientIp } from '../../_signup.js';
 
 async function logAttempt(env, userId, email, status, reason, request) {
@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env }) {
   try {
     const res = await env.DB.prepare(
       "INSERT INTO users (email, name, password_hash, role, status, plan, settings) VALUES (?, ?, ?, 'user', 'active', 'free', ?)"
-    ).bind(email, name, await hashPassword(password), JSON.stringify({ appearance: { reduceAnimations: false, lockZoom: false } })).run();
+    ).bind(email, name, await hashUserPassword(password, env), JSON.stringify({ appearance: { reduceAnimations: false, lockZoom: false } })).run();
     newId = res.meta ? res.meta.last_row_id : null;
   } catch (e) {
     return json({ ok: false, error: 'Could not create the account. Please try again.' }, 500);
