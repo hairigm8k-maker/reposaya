@@ -145,7 +145,7 @@ function layout(o) {
         (o.footerNote ? p(o.footerNote, { size: 11, color: '#9a958c', mb: 8 }) : '') +
         '<p style="margin:0;font-family:' + F.body + ';font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:' + C.indigo + '">' +
           '<a href="' + SITE + '/dashboard/" style="color:' + C.indigo + ';text-decoration:none">Dashboard</a> &nbsp;&middot;&nbsp; ' +
-          '<a href="' + SITE + '/terma" style="color:' + C.indigo + ';text-decoration:none">Terma</a> &nbsp;&middot;&nbsp; ' +
+          '<a href="' + SITE + '/terma" style="color:' + C.indigo + ';text-decoration:none">Terms</a> &nbsp;&middot;&nbsp; ' +
           '<a href="' + SITE + '/privacy" style="color:' + C.indigo + ';text-decoration:none">Privacy</a>' +
         '</p>' +
       '</td></tr>' +

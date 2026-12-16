@@ -42,11 +42,11 @@ function updateBalances() {
     if (currentBet > 0) {
       spinBtn.classList.remove('disabled');
       spinBtn.classList.add('ready-to-spin');
-      spinTxt.innerText = `PUSING (TARUHAN: ${formatRM(currentBet)})`;
+      spinTxt.innerText = `SPIN (BET: ${formatRM(currentBet)})`;
     } else {
       spinBtn.classList.add('disabled');
       spinBtn.classList.remove('ready-to-spin');
-      spinTxt.innerText = 'PASANG TARUHAN DAHULU';
+      spinTxt.innerText = 'PLACE A BET FIRST';
     }
   }
 }
@@ -517,7 +517,7 @@ function buildChipDeck() {
       token.classList.add('selected');
       wager = val;
       const disp = document.getElementById('activeWagerDisplay');
-      if (disp) disp.innerHTML = `Cip Aktif: <strong>${formatRM(wager)}</strong>`;
+      if (disp) disp.innerHTML = `Active Chip: <strong>${formatRM(wager)}</strong>`;
     };
     mount.append(token);
   });
@@ -535,12 +535,12 @@ function toggleBetMode() {
     betMode = 'remove';
     btn.className = 'btn-mode-toggle mode-remove';
     btn.querySelector('.mode-icon').innerText = '➖';
-    lbl.innerText = 'Mod: Batal';
+    lbl.innerText = 'Mode: Remove';
   } else {
     betMode = 'add';
     btn.className = 'btn-mode-toggle mode-add';
     btn.querySelector('.mode-icon').innerText = '➕';
-    lbl.innerText = 'Mod: Pasang';
+    lbl.innerText = 'Mode: Place';
   }
 }
 
@@ -792,11 +792,11 @@ function triggerSpin() {
 
   if (spinBtn) {
     spinBtn.className = 'master-spin-btn spinning-state';
-    spinTxt.innerText = 'RODA 3D SEDANG BERPUSING...';
+    spinTxt.innerText = 'THE 3D WHEEL IS SPINNING...';
   }
   if (statusBadge) {
     statusBadge.className = 'status-badge spinning';
-    statusBadge.innerText = 'Roda 3D Berpusing 🎰';
+    statusBadge.innerText = '3D Wheel Spinning 🎰';
   }
 
   // European roulette 0 through 36
@@ -832,7 +832,7 @@ function triggerSpin() {
 
     if (statusBadge) {
       statusBadge.className = 'status-badge waiting';
-      statusBadge.innerText = `Bola di Bakul [${winningSpin}]`;
+      statusBadge.innerText = `Ball landed on [${winningSpin}]`;
     }
 
     if (bankValue <= 0) {
@@ -859,20 +859,20 @@ function showRoundResult(winNum, winVal, betTotal) {
   const popup = document.getElementById('roundResultOverlay');
   if (!popup) return;
 
-  const colorName = (winNum === 0) ? 'HIJAU' : (numRed.includes(winNum) ? 'MERAH' : 'HITAM');
+  const colorName = (winNum === 0) ? 'GREEN' : (numRed.includes(winNum) ? 'RED' : 'BLACK');
   const colorBg = (winNum === 0) ? '#16a34a' : (numRed.includes(winNum) ? '#dc2626' : '#27272a');
 
   if (winVal > 0) {
     popup.innerHTML = `
-      <div class="popup-title" style="color: #4ade80;">🎉 TAHNIAH, ANDA MENANG!</div>
-      <div class="popup-num-badge" style="background: ${colorBg};">Nombor ${winNum} (${colorName})</div>
-      <div class="popup-payout">Untung: <strong>+${formatRM(winVal)}</strong> | Pulangan: <strong>${formatRM(winVal + betTotal)}</strong></div>
+      <div class="popup-title" style="color: #4ade80;">🎉 CONGRATULATIONS, YOU WIN!</div>
+      <div class="popup-num-badge" style="background: ${colorBg};">Number ${winNum} (${colorName})</div>
+      <div class="popup-payout">Profit: <strong>+${formatRM(winVal)}</strong> | Payout: <strong>${formatRM(winVal + betTotal)}</strong></div>
     `;
   } else {
     popup.innerHTML = `
-      <div class="popup-title" style="color: #cbd5e1;">Roda Berhenti Pada:</div>
-      <div class="popup-num-badge" style="background: ${colorBg};">Nombor ${winNum} (${colorName})</div>
-      <div style="font-size: 14px; color: #94a3b8;">Tiada taruhan menang pusingan ini. Cuba lagi!</div>
+      <div class="popup-title" style="color: #cbd5e1;">The Wheel Stopped On:</div>
+      <div class="popup-num-badge" style="background: ${colorBg};">Number ${winNum} (${colorName})</div>
+      <div style="font-size: 14px; color: #94a3b8;">No winning bets this round. Try again!</div>
     `;
   }
 
@@ -915,7 +915,7 @@ function setPlayerSession(player) {
 
   const hudName = document.getElementById('hudPlayerName');
   const hudBal = document.getElementById('hudPlayerBalance');
-  if (hudName) hudName.innerText = player.name || 'Pemain';
+  if (hudName) hudName.innerText = player.name || 'Player';
   if (hudBal) hudBal.innerText = formatRM(bankValue);
 
   updateBalances();
@@ -948,7 +948,7 @@ async function handlePlayerSubmit(e) {
   if (!name) return;
 
   btn.disabled = true;
-  btn.innerText = 'Menghubungkan ke Pangkalan Data...';
+  btn.innerText = 'Connecting to the database...';
   statusEl.className = 'modal-status';
   statusEl.innerText = '';
 
@@ -961,23 +961,23 @@ async function handlePlayerSubmit(e) {
     const data = await res.json();
     if (data.ok && data.player) {
       statusEl.className = 'modal-status success';
-      statusEl.innerText = `✓ Selamat datang ${data.player.name}! Baki ${formatRM(data.player.balance)} dimuatkan.`;
+      statusEl.innerText = `✓ Welcome ${data.player.name}! Balance ${formatRM(data.player.balance)} loaded.`;
       setTimeout(() => {
         setPlayerSession(data.player);
       }, 500);
     } else {
-      throw new Error(data.error || 'Gagal menyimpan rekod pemain');
+      throw new Error(data.error || 'Could not save the player record');
     }
   } catch (err) {
     statusEl.className = 'modal-status';
-    statusEl.innerText = `Mod kendiri: ${err.message}`;
+    statusEl.innerText = `Offline mode: ${err.message}`;
     const fallbackPlayer = { id: Date.now(), name: name, balance: 100 };
     setTimeout(() => {
       setPlayerSession(fallbackPlayer);
     }, 600);
   } finally {
     btn.disabled = false;
-    btn.innerText = 'MULA MAIN (TERIMA RM 100)';
+    btn.innerText = 'START PLAYING (GET RM 100)';
   }
 }
 

@@ -21,7 +21,7 @@ window.HHT = {
 
   // Format date
   formatDate(date) {
-    return new Date(date).toLocaleString('ms-MY', {
+    return new Date(date).toLocaleString('en-GB', {
       timeZone: 'Asia/Kuala_Lumpur',
       dateStyle: 'medium',
       timeStyle: 'short'
@@ -70,16 +70,16 @@ window.HHT = {
       '.hh-ck-body{flex:1;min-width:0}' +
       '.hh-ck-title{font-family:"Bebas Neue",Impact,sans-serif;font-size:22px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:#234386;margin:0 0 2px;line-height:1.1}' +
       '.hh-ck-desc{font-size:13px;color:#5b5b5b;margin:0;line-height:1.5}' +
+      '.hh-ck-desc a{color:#234386;text-decoration:underline;text-underline-offset:2px;font-weight:500;white-space:nowrap}' +
+      '.hh-ck-desc a:hover{color:#ad4e0e}' +
       '.hh-ck-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
-      '.hh-ck-btn{display:flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:32px;font-family:Jost,Futura,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .12s;text-decoration:none;border:2px solid transparent;white-space:nowrap}' +
+      '.hh-ck-btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:11px 14px;border-radius:32px;font-family:Jost,Futura,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .12s;text-decoration:none;border:2px solid transparent;white-space:nowrap}' +
       '.hh-ck-btn:active{transform:scale(0.97)}' +
-      '.hh-ck-accept{grid-column:1/-1;order:-1;background:#234386;color:#ffffff;border-color:#234386;padding:12px 14px}' +
+      '.hh-ck-accept{background:#234386;color:#ffffff;border-color:#234386}' +
       '.hh-ck-accept:hover{background:#1b3570;border-color:#1b3570}' +
       '.hh-ck-reject{background:transparent;color:#5b5b5b;border-color:#d9cfbf}' +
       '.hh-ck-reject:hover{color:#000;border-color:#000}' +
-      '.hh-ck-learn{background:transparent;color:#ed7328;border-color:#ed7328;text-align:center}' +
-      '.hh-ck-learn:hover{background:rgba(237,115,40,0.07)}' +
-      '@media(min-width:520px){.hh-ck-actions{grid-template-columns:1fr 1fr 1fr}.hh-ck-accept{grid-column:auto;order:2}.hh-ck-learn{order:1}.hh-ck-reject{order:3}}';
+      '';
     document.head.appendChild(css);
 
     // Inject HTML
@@ -88,16 +88,15 @@ window.HHT = {
     banner.innerHTML =
       '<div class="hh-ck-content">' +
         '<div class="hh-ck-head">' +
-          '<div class="hh-ck-icon">' +
+          '<div class="hh-ck-icon" aria-hidden="true">' +
             '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="10" r="1" fill="#234386"/><circle cx="15" cy="9" r="1" fill="#234386"/><circle cx="14" cy="15" r="1" fill="#234386"/><circle cx="9" cy="15" r="1" fill="#234386"/></svg>' +
           '</div>' +
           '<div class="hh-ck-body">' +
             '<div class="hh-ck-title">We use cookies</div>' +
-            '<p class="hh-ck-desc">HairiHosting uses cookies to keep you signed in and, if you accept, to show ads from Google on public pages.</p>' +
+            '<p class="hh-ck-desc">HairiHosting uses cookies to keep you signed in and, if you accept, to show ads from Google on public pages. <a href="/privacy">Learn more</a></p>' +
           '</div>' +
         '</div>' +
         '<div class="hh-ck-actions">' +
-          '<button class="hh-ck-btn hh-ck-learn" id="hhCkLearn">Learn more</button>' +
           '<button class="hh-ck-btn hh-ck-accept" id="hhCkAccept">Accept all</button>' +
           '<button class="hh-ck-btn hh-ck-reject" id="hhCkReject">Reject all</button>' +
         '</div>' +
@@ -113,7 +112,6 @@ window.HHT = {
 
     document.getElementById('hhCkAccept').onclick = function(){ dismiss('accepted'); };
     document.getElementById('hhCkReject').onclick = function(){ dismiss('rejected'); };
-    document.getElementById('hhCkLearn').onclick = function(){ window.location.href = '/privacy'; };
   }
 
   if (document.readyState === 'loading') {

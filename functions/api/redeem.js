@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(classCode).first();
     if (!cls) {
       await logAttempt(env, null, '', 'failed', 'invalid_class_code', request);
-      return json({ ok: false, error: 'Class code tidak sah' }, 404);
+      return json({ ok: false, error: 'Invalid class code' }, 404);
     }
 
     // Verify token belongs to this class
@@ -42,19 +42,19 @@ export async function onRequestPost({ request, env }) {
 
     if (!row) {
       await logAttempt(env, null, '', 'failed', 'invalid_token', request);
-      return json({ ok: false, error: 'Token tidak sah' }, 401);
+      return json({ ok: false, error: 'Invalid token' }, 401);
     }
     if (row.used_at) {
       await logAttempt(env, null, '', 'failed', 'token_used', request);
-      return json({ ok: false, error: 'Token dah digunakan' }, 401);
+      return json({ ok: false, error: 'This token has already been used' }, 401);
     }
     if (row.class_code !== classCode) {
       await logAttempt(env, null, '', 'failed', 'code_mismatch', request);
-      return json({ ok: false, error: 'Token tak padan dengan class code' }, 401);
+      return json({ ok: false, error: 'This token does not match the class code' }, 401);
     }
     if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) {
       await logAttempt(env, null, '', 'failed', 'token_expired', request);
-      return json({ ok: false, error: 'Token dah expired' }, 401);
+      return json({ ok: false, error: 'This token has expired' }, 401);
     }
 
     const username = row.assigned_username || ('student' + Date.now());
@@ -63,7 +63,7 @@ export async function onRequestPost({ request, env }) {
     const existingUser = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
     if (existingUser) {
       await logAttempt(env, null, '', 'failed', 'username_taken', request);
-      return json({ ok: false, error: 'Username dah wujud. Contact admin.' }, 409);
+      return json({ ok: false, error: 'That username already exists. Please contact an admin.' }, 409);
     }
 
     // Auto-create user

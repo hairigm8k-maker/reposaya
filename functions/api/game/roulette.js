@@ -89,7 +89,7 @@ export async function onRequestPost({ request, env }) {
     const rawName = (body.name || '').trim();
 
     if (!rawName) {
-      return json({ ok: false, error: 'Sila masukkan nama anda' }, 400);
+      return json({ ok: false, error: 'Please enter your name' }, 400);
     }
 
     if (rawName.length < 2 || rawName.length > 30) {
@@ -145,7 +145,7 @@ export async function onRequestPatch({ request, env }) {
     const newBalance = parseInt(body.balance);
 
     if (!playerId || isNaN(newBalance)) {
-      return json({ ok: false, error: 'Data tidak sah' }, 400);
+      return json({ ok: false, error: 'Invalid data' }, 400);
     }
 
     await env.DB.prepare(

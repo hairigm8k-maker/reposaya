@@ -87,7 +87,7 @@
               '<svg viewBox="0 0 24 24" style="width:28px;height:28px;stroke:var(--ash);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>' +
             '</div>' +
             '<div style="font-family:var(--serif);font-size:22px;color:var(--white);margin-bottom:8px">No domains yet</div>' +
-            '<p style="color:var(--fog);font-size:13.5px;line-height:1.6;max-width:380px;margin:0 auto 4px">Connect your own domain (contoh: <span style="font-family:var(--mono);color:var(--copper)">hery.com</span>) untuk gantikan subdomain HairiHosting.</p>' +
+            '<p style="color:var(--fog);font-size:13.5px;line-height:1.6;max-width:380px;margin:0 auto 4px">Connect your own domain (for example: <span style="font-family:var(--mono);color:var(--copper)">example.com</span>) instead of your HairiHosting subdomain.</p>' +
           '</div>';
       } else {
         listHtml = '<div style="display:flex;flex-direction:column;gap:10px">' +
@@ -139,7 +139,7 @@
       c.innerHTML =
         '<div class="page-head">' +
           '<div class="eyebrow">Publishing</div>' +
-          '<p class="page-sub">Guna domain sendiri untuk gantikan subdomain HairiHosting</p>' +
+          '<p class="page-sub">Use your own domain instead of a HairiHosting subdomain</p>' +
         '</div>' +
         '<div style="max-width:820px">' +
           statsHtml +
@@ -210,7 +210,7 @@
   };
 
   App.deleteDomain = function(id, domain){
-    App.openModal('Delete Domain', 'Remove "' + domain + '"? Site akan tetap di ' + domain + ', cuma tak accessible via domain ni.', async function(){
+    App.openModal('Delete Domain', 'Remove "' + domain + '"? Your site stays online at its HairiHosting subdomain; it just won\'t be reachable through this domain any more.', async function(){
       try {
         var r = await fetch('/api/custom-domain?id=' + id, { method: 'DELETE' });
         var d = await r.json();

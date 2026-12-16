@@ -229,7 +229,7 @@ textarea.field{width:100%;text-align:left;resize:vertical;min-height:54px;color:
     users: NAMES.map(function (n, i) {
       return { id: i + 1, name: n, email: n.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', plan: PLANS[i], status: (i === 4 || i === 8) ? 'suspended' : 'active' };
     }),
-    sites: ['portfolio','kedai-kek','cikgu-math','band-kami','resepi-mak','photo-diary','tuition-ali'].map(function (s, i) {
+    sites: ['portfolio','cake-shop','math-tutor','our-band','family-recipes','photo-diary','tuition-centre'].map(function (s, i) {
       return { id: i + 1, sub: s, owner: NAMES[i], status: i === 3 ? 'draft' : 'live', views: (i + 2) * 517 % 4000 + 120 };
     }),
     tokens: [

@@ -18,7 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="assets/hh-common.css">
-<link rel="stylesheet" href="assets/hh-theme.css?v=20261212c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Caveat:wght@400;600&amp;family=Jost:wght@400;500;600&amp;family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/hh-theme.css?v=20261216">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <!-- Open Graph -->
@@ -41,54 +42,64 @@
 
 <style>
 .hh-tabs{display:flex;background:var(--t-paper);border:1px solid #000;border-radius:32px;padding:4px;margin-bottom:24px}
-.hh-tab{flex:1;background:transparent;color:var(--t-indigo);border:0;padding:10px;border-radius:32px;font-family:var(--t-label);font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.hh-tab{flex:1;min-height:44px;background:transparent;color:var(--t-indigo);border:0;padding:10px;border-radius:32px;font-family:var(--t-label);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:background .15s,color .15s}
+.hh-tab:hover:not(.active){background:#fff}
 .hh-tab.active{background:var(--t-indigo);color:#fff}
+.hh-tab:focus-visible,.hc-pause:focus-visible{outline:2px solid var(--t-indigo);outline-offset:2px}
 .hh-token-hint{text-align:center;margin-top:16px;font-size:12.5px;color:var(--t-muted)}
-/* ---- Login layout: card + banner carousel ---- */
+.hh-error.show{display:block}
+.hh-input[aria-invalid="true"]{border-color:var(--t-red)!important}
+/* Forgot link sits right under the Sign In button; the sign-up path gets its own block */
+.hh-link-row{justify-content:center!important;margin-top:8px!important}
+.hh-signup{margin-top:20px;padding-top:20px;border-top:1px solid var(--t-line);text-align:center}
+.hh-signup p{font-size:14px;color:var(--t-muted);margin-bottom:10px}
+.hh-signup .hh-btn{width:100%;display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none}
+.hh-signup .hh-btn:hover{background:rgba(237,115,40,.07)!important}
+/* ---- Login layout: card on the right, banner + about on the left (desktop) ---- */
 .hh-login-split{flex-direction:column;gap:32px}
 .hh-login-split>.hh-card{flex:none;width:100%}
 .hh-carousel{width:100%;max-width:420px;margin:0 auto;position:relative}
-.hc-frame{position:relative}
-.hc-frame::before{content:'';position:absolute;left:-34px;bottom:-30px;width:130px;height:115px;background:var(--t-blob-sage) no-repeat center/contain;z-index:-1}
-.hc-viewport{overflow:hidden;border-radius:10px;border:1px solid #000;background:#fff;box-shadow:var(--t-shadow-lg);aspect-ratio:2048/768}
+.hc-viewport{overflow:hidden;border-radius:10px;border:1px solid #000;background:#fff;box-shadow:var(--t-shadow);aspect-ratio:2048/768}
 .hc-track{display:flex;height:100%;transition:transform .6s cubic-bezier(.65,0,.35,1);will-change:transform}
 .hc-slide{flex:0 0 100%;height:100%;display:block}
 .hc-slide img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
-.hc-dots{display:flex;justify-content:center;gap:8px;margin-top:14px;min-height:10px}
+.hc-controls{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:6px}
+.hc-controls[hidden]{display:none}
+.hc-dots{display:flex;gap:8px}
 .hc-dot{width:10px;height:10px;border-radius:999px;border:1px solid var(--t-indigo);background:transparent;padding:0;transition:width .3s,background .3s}
 .hc-dot.active{width:28px;background:var(--t-indigo)}
-@media(min-width:1024px){
-  .hh-login-split{display:grid;grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:64px;max-width:1240px;margin:0 auto}
-  .hh-login-split>.hh-card{margin:0}
-  .hh-carousel{order:-1;max-width:none}
-}
-@media(prefers-reduced-motion:reduce){.hc-track{transition:none}}
-@media(max-width:480px){
-  .hh-auth-wrap.hh-login-split{padding:28px 16px 36px!important;gap:24px;justify-content:flex-start}
-  .hh-tabs{margin-bottom:20px}
-  .hh-tab{font-size:11px;letter-spacing:.1em;padding:10px 6px}
-  .hh-link-row{flex-wrap:wrap;justify-content:center;gap:10px 22px}
-  .hh-link-row .hh-link{white-space:nowrap}
-  .hc-frame::before{left:-14px;bottom:-18px;width:90px;height:80px}
-  .hc-viewport{border-radius:8px}
-  body .hh-seo-about{margin:0 16px 24px}
-  body .hh-seo-about::before{right:-10px;top:-20px;width:80px;height:72px}
-}
-.hh-seo-about{position:relative;max-width:760px;margin:0 auto 28px;padding:36px 40px;background:#fff;border-radius:8px;box-shadow:var(--t-shadow);color:#1a1a1a;font-size:14.5px;line-height:1.8}
-.hh-seo-about::before{content:'';position:absolute;right:-30px;top:-28px;width:120px;height:110px;background:var(--t-blob) no-repeat center/contain;z-index:-1;opacity:.75}
+.hc-pause{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:50%;color:var(--t-indigo);cursor:pointer}
+.hc-pause:hover{background:#fff}
+.hc-pause svg{width:16px;height:16px;fill:currentColor}
+.hc-pause .i-play{display:none}
+.hc-pause[aria-pressed="true"] .i-play{display:block}
+.hc-pause[aria-pressed="true"] .i-pause{display:none}
+.hh-seo-about{position:relative;width:100%;max-width:760px;margin:0 auto;padding:36px 40px;background:#fff;border-radius:8px;box-shadow:var(--t-shadow);color:#1a1a1a;font-size:14.5px;line-height:1.8}
 .hh-seo-about h2{font-family:var(--t-display);font-size:34px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:var(--t-indigo);margin-bottom:12px;line-height:1}
 .hh-seo-about p{margin-bottom:12px}
 .hh-seo-about ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:16px 0 0 20px}
 .hh-seo-about li{margin-bottom:4px}
 .hh-seo-about li::marker{color:var(--t-orange)}
 .hh-seo-about a{color:var(--t-indigo);text-decoration:underline;text-underline-offset:3px}
-.hh-seo-footer{max-width:760px;margin:0 auto;padding:28px 24px 40px;text-align:center;font-size:13px;line-height:1.7;color:var(--t-muted);border-top:1px solid #000}
-.hh-seo-footer p{max-width:640px;margin:0 auto 14px}
-.hh-seo-footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px;margin-bottom:12px}
-.hh-seo-footer a{font-family:var(--t-label);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--t-indigo);text-decoration:none}
-.hh-seo-footer a:hover{color:var(--t-orange)}
+@media(min-width:1024px){
+  .hh-login-split{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto 1fr;grid-template-areas:"banner card" "about card";align-items:start;column-gap:64px;row-gap:28px;max-width:1240px;margin:0 auto}
+  .hh-login-split>.hh-card{grid-area:card;margin:0}
+  .hh-carousel{grid-area:banner;max-width:none}
+  .hh-seo-about{grid-area:about;max-width:none;margin:0}
+}
+@media(prefers-reduced-motion:reduce){.hc-track{transition:none}}
+@media(max-width:480px){
+  .hh-auth-wrap.hh-login-split{padding:28px 16px 36px!important;gap:24px;justify-content:flex-start}
+  .hh-tabs{margin-bottom:20px}
+  .hh-tab{font-size:11px;padding:10px 6px}
+  .hc-viewport{border-radius:8px}
+}
+@media(max-width:540px){.hh-seo-about{padding:26px 22px}.hh-seo-about ul{grid-template-columns:1fr}}
+.hh-seo-footer{max-width:760px;margin:0 auto;padding:20px 24px 40px;text-align:center;font-size:13px;line-height:1.7;color:var(--t-muted);border-top:1px solid #000}
+.hh-seo-footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;margin-bottom:8px}
+.hh-seo-footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;color:var(--t-indigo);text-decoration:none}
+.hh-seo-footer a:hover{color:var(--t-orange-ink);text-decoration:underline;text-underline-offset:3px}
 .hh-seo-footer .hh-seo-copy{color:var(--t-subtle)}
-@media(max-width:540px){.hh-seo-about{padding:26px 22px;margin:0 16px 28px}.hh-seo-about ul{grid-template-columns:1fr}}
 </style>
 
 <script type="application/ld+json">
@@ -145,91 +156,106 @@
 </head>
 <body class="t-deco">
 
-<div class="hh-auth-wrap hh-login-split">
+<main class="hh-auth-wrap hh-login-split">
   <div class="hh-card hh-card-sm">
 
     <div class="hh-brand">
-      <img src="assets/logoUtama/logoUtama.png" alt="HairiHosting" class="hh-brand-logo" fetchpriority="high">
+      <img src="assets/logoUtama/logoUtama.png" alt="HairiHosting" class="hh-brand-logo">
     </div>
 
-    <div class="hh-eyebrow">Sign In</div>
     <h1 class="hh-title">Welcome Back to HairiHosting</h1>
     <p class="hh-subtitle">Sign in to manage your static HTML websites, subdomains, and deployments.</p>
 
-    <div id="tabNav" class="hh-tabs"><button type="button" id="tabEmailBtn" class="hh-tab active">Email</button><button type="button" id="tabTokenBtn" class="hh-tab">Login Token</button></div>
-  <form id="loginForm" autocomplete="on">
+    <div id="tabNav" class="hh-tabs" role="tablist" aria-label="Sign-in method">
+      <button type="button" id="tabEmailBtn" class="hh-tab active" role="tab" aria-selected="true" aria-controls="loginForm">Email</button>
+      <button type="button" id="tabTokenBtn" class="hh-tab" role="tab" aria-selected="false" aria-controls="tokenForm" tabindex="-1">Login Token</button>
+    </div>
+
+    <form id="loginForm" autocomplete="on" novalidate role="tabpanel" aria-labelledby="tabEmailBtn">
       <div class="hh-field">
         <label class="hh-label" for="email">Email</label>
-        <input type="email" id="email" name="email" class="hh-input" placeholder="you@email.com" required autocomplete="email" autofocus>
-        <div class="hh-error" id="emailError">Invalid email address</div>
+        <input type="email" id="email" name="email" class="hh-input" placeholder="you@email.com" required autocomplete="email" autofocus aria-describedby="emailError">
+        <div class="hh-error" id="emailError" role="alert">Enter a valid email address</div>
       </div>
 
       <div class="hh-field">
         <label class="hh-label" for="password">Password</label>
-        <input type="password" id="password" name="password" class="hh-input" placeholder="••••••••" required autocomplete="current-password">
-        <div class="hh-error" id="passwordError">Password is required</div>
+        <input type="password" id="password" name="password" class="hh-input" placeholder="••••••••" required autocomplete="current-password" aria-describedby="passwordError">
+        <div class="hh-error" id="passwordError" role="alert">Enter your password</div>
       </div>
 
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXYkp4-x-R1aMji" data-theme="light" style="margin-bottom:12px;display:flex;justify-content:center"></div>
-        <button type="submit" class="hh-btn hh-btn-primary" id="submitBtn">
+      <button type="submit" class="hh-btn hh-btn-primary" id="submitBtn">
         <span id="btnText">Sign In</span>
       </button>
-    
-          
-        </form>
+    </form>
 
-  <div id="tokenForm" style="display:none"><div class="hh-field"><label class="hh-label" for="loginToken">Login Token</label><input type="text" id="loginToken" class="hh-input" placeholder="hh_tok_xxxxxxxxxxxx" autocomplete="off" spellcheck="false" style="font-family:var(--t-mono)"></div><button type="button" class="hh-btn hh-btn-primary" id="tokenSubmitBtn" style="width:100%">Sign In with Token</button><div class="hh-token-hint">Token is single-use. Get it from admin via WhatsApp or Telegram.</div></div>
+    <div id="tokenForm" role="tabpanel" aria-labelledby="tabTokenBtn" hidden>
+      <div class="hh-field">
+        <label class="hh-label" for="loginToken">Login Token</label>
+        <input type="text" id="loginToken" class="hh-input" placeholder="hh_tok_xxxxxxxxxxxx" autocomplete="off" spellcheck="false" style="font-family:var(--t-mono)" aria-describedby="tokenHint">
+      </div>
+      <button type="button" class="hh-btn hh-btn-primary" id="tokenSubmitBtn" style="width:100%">Sign In with Token</button>
+      <div class="hh-token-hint" id="tokenHint">Token is single-use. Get it from admin via WhatsApp or Telegram.</div>
+    </div>
 
     <div class="hh-link-row">
       <a href="/forgot-password" class="hh-link">Forgot password?</a>
-      <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer" class="hh-link">Get account now</a>
+    </div>
+
+    <div class="hh-signup">
+      <p>New to HairiHosting? Accounts are set up by our team.</p>
+      <a href="https://wa.me/60172131814?text=Hi%20HairiHosting,%20I%27d%20like%20to%20get%20an%20account." target="_blank" rel="noopener noreferrer" class="hh-btn hh-btn-ghost">Get an account on WhatsApp</a>
     </div>
 
   </div>
 
-  <!-- Banner carousel (slides come from Admin > Login Banners; banner.png is the fallback) -->
+  <!-- Banner carousel (slides come from Admin > Login Banners; assets/login-banner.jpg is the fallback) -->
   <section class="hh-carousel" id="hhCarousel" aria-roledescription="carousel" aria-label="Promotions">
-    <div class="hc-frame">
-      <div class="hc-viewport">
-        <div class="hc-track" id="hcTrack">
-          <a class="hc-slide" href="https://wa.me/60172131814?text=Hi%20HairiHosting,%20saya%20nak%20claim%20promo!" target="_blank" rel="noopener noreferrer">
-            <img src="banner.png" alt="HairiHosting Promotion" width="2048" height="768">
-          </a>
-        </div>
+    <div class="hc-viewport">
+      <div class="hc-track" id="hcTrack" aria-live="off">
+        <a class="hc-slide" href="https://wa.me/60172131814?text=Hi%20HairiHosting,%20I%27d%20like%20to%20claim%20the%20promo!" target="_blank" rel="noopener noreferrer">
+          <img src="assets/login-banner.jpg" alt="Welcome to hairiamri.buzz: build something lovely today" width="2048" height="768" fetchpriority="high">
+        </a>
       </div>
     </div>
-    <div class="hc-dots" id="hcDots" aria-hidden="true"></div>
+    <div class="hc-controls" id="hcControls" hidden>
+      <button type="button" class="hc-pause" id="hcPause" aria-pressed="false" aria-label="Pause slideshow">
+        <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+        <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z"/></svg>
+      </button>
+      <div class="hc-dots" id="hcDots" aria-hidden="true"></div>
+    </div>
   </section>
-</div>
 
-<section class="hh-seo-about" aria-labelledby="about-title">
-  <h2 id="about-title">About HairiHosting</h2>
-  <p>HairiHosting is a static HTML hosting platform for businesses, students, and developers in Malaysia. Sign in to manage your websites, upload HTML, CSS, and JavaScript files, and publish them to your own <strong>*.hairiamri.buzz</strong> subdomain.</p>
-  <p>Every site includes automatic SSL, global CDN delivery through Cloudflare, a browser-based editor, ZIP upload, and the <a href="/cli-docs/">hh-cli-deploy</a> command-line tool.</p>
-  <ul>
-    <li>Custom subdomains with free HTTPS</li>
-    <li>Web editor and ZIP drag-and-drop upload</li>
-    <li>One-command CLI deployment</li>
-    <li>Visitor analytics and deployment history</li>
-  </ul>
-</section>
+  <section class="hh-seo-about" aria-labelledby="about-title">
+    <h2 id="about-title">About HairiHosting</h2>
+    <p>HairiHosting is a static HTML hosting platform for businesses, students, and developers in Malaysia. Sign in to manage your websites, upload HTML, CSS, and JavaScript files, and publish them to your own <strong>*.hairiamri.buzz</strong> subdomain.</p>
+    <p>Every site includes automatic SSL, global CDN delivery through Cloudflare, a browser-based editor, ZIP upload, and the <a href="/cli-docs/">hh-cli-deploy</a> command-line tool.</p>
+    <ul>
+      <li>Custom subdomains with free HTTPS</li>
+      <li>Web editor and ZIP drag-and-drop upload</li>
+      <li>One-command CLI deployment</li>
+      <li>Visitor analytics and deployment history</li>
+    </ul>
+  </section>
+</main>
 
 <footer class="hh-seo-footer">
-  <p><strong>HairiHosting</strong> is a static HTML hosting platform for Malaysia. Deploy HTML, CSS, and JavaScript websites to your own subdomain with free SSL, a global CDN, and CLI support.</p>
   <nav aria-label="Footer">
     <a href="/tutorials/">Tutorials</a>
-    <a href="/cli-docs/">CLI Documentation</a>
-    <a href="/redeem">Redeem Token</a>
-    <a href="/privacy">Privacy Policy</a>
-    <a href="/terma">Terms of Service</a>
-    <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Contact Support</a>
+    <a href="/cli-docs/">CLI documentation</a>
+    <a href="/redeem">Redeem token</a>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/terma">Terms of service</a>
+    <a href="https://wa.me/60172131814" target="_blank" rel="noopener noreferrer">Contact support</a>
   </nav>
   <div class="hh-seo-copy">&copy; 2026 HairiHosting. All rights reserved.</div>
 </footer>
 
 <div class="hh-toast-wrap" id="toastWrap"></div>
 
-<script src="assets/hh-common.js?v=20261213"></script>
+<script src="assets/hh-common.js?v=20261216b"></script>
 <script>
 // Auto-redirect if already logged in
 (async () => {
@@ -246,20 +272,30 @@
 const form = document.getElementById('loginForm');
 const submitBtn = document.getElementById('submitBtn');
 const btnText = document.getElementById('btnText');
+const emailEl = document.getElementById('email');
+const passEl = document.getElementById('password');
+
+function fieldError(input, errEl, show) {
+  errEl.classList.toggle('show', show);
+  if (show) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+}
+emailEl.addEventListener('input', () => fieldError(emailEl, document.getElementById('emailError'), false));
+passEl.addEventListener('input', () => fieldError(passEl, document.getElementById('passwordError'), false));
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
 
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-
-  if (!email || !password) {
-    HHT.toast('Please fill in all fields', 'error');
-    return;
-  }
+  const email = emailEl.value.trim();
+  const password = passEl.value;
+  const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const badPass = !password;
+  fieldError(emailEl, document.getElementById('emailError'), badEmail);
+  fieldError(passEl, document.getElementById('passwordError'), badPass);
+  if (badEmail) { emailEl.focus(); return; }
+  if (badPass) { passEl.focus(); return; }
 
   submitBtn.disabled = true;
-  btnText.innerHTML = '<span class="hh-spinner"></span> Sign in...';
+  btnText.innerHTML = '<span class="hh-spinner"></span> Signing in...';
 
   try {
     const res = await HHLoader.fetch('/api/auth/login', {
@@ -291,45 +327,57 @@ form.addEventListener('submit', async (e) => {
 
 <script>
 (function(){
-  var tE = document.getElementById("tabEmailBtn");
-  var tT = document.getElementById("tabTokenBtn");
-  var lF = document.getElementById("loginForm");
-  var tF = document.getElementById("tokenForm");
-  if (tE && tT) {
-    function setTab(isEmail){
-      tE.classList.toggle("active", isEmail);
-      tT.classList.toggle("active", !isEmail);
-      if (lF) lF.style.display = isEmail ? "" : "none";
-      if (tF) tF.style.display = isEmail ? "none" : "";
-    }
-    tE.onclick = function(){ setTab(true); };
-    tT.onclick = function(){ setTab(false); };
+  var tabs = [document.getElementById("tabEmailBtn"), document.getElementById("tabTokenBtn")];
+  var panels = [document.getElementById("loginForm"), document.getElementById("tokenForm")];
+  function setTab(i, focus){
+    tabs.forEach(function(t, k){
+      var on = k === i;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      panels[k].hidden = !on;
+    });
+    if (focus) tabs[i].focus();
   }
+  tabs.forEach(function(t, k){
+    t.addEventListener("click", function(){ setTab(k); });
+    // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+    t.addEventListener("keydown", function(e){
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); setTab(1 - k, true); }
+      else if (e.key === "Home") { e.preventDefault(); setTab(0, true); }
+      else if (e.key === "End") { e.preventDefault(); setTab(1, true); }
+    });
+  });
+
   var bT = document.getElementById("tokenSubmitBtn");
   var iT = document.getElementById("loginToken");
-  if (bT && iT) {
-    bT.onclick = async function(){
-      var tk = iT.value.trim();
-      if (!tk) { alert("Enter your token"); return; }
-      bT.disabled = true; bT.textContent = "Signing in...";
-      try {
-        var r = await HHLoader.fetch("/api/auth/login-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tk }) });
-        var d = await r.json();
-        if (d.ok) { window.location.href = d.redirect || "/dashboard/"; }
-        else { alert(d.error || "Failed"); bT.disabled = false; bT.textContent = "Sign In with Token"; }
-      } catch (e) { alert("Error: " + e.message); bT.disabled = false; bT.textContent = "Sign In with Token"; }
-    };
-    iT.addEventListener("keydown", function(e){ if (e.key === "Enter") bT.click(); });
-  }
+  bT.onclick = async function(){
+    var tk = iT.value.trim();
+    if (!tk) { HHT.toast("Enter your login token", "error"); iT.focus(); return; }
+    bT.disabled = true; bT.textContent = "Signing in...";
+    try {
+      var r = await HHLoader.fetch("/api/auth/login-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tk }) });
+      var d = await r.json();
+      if (d.ok) { window.location.href = d.redirect || "/dashboard/"; return; }
+      HHT.toast(d.error || "Token sign in failed", "error");
+    } catch (e) {
+      HHT.toast("Connection error. Please try again.", "error");
+    }
+    bT.disabled = false; bT.textContent = "Sign In with Token";
+  };
+  iT.addEventListener("keydown", function(e){ if (e.key === "Enter") bT.click(); });
 })();
 </script>
 
 <script>
-/* Banner carousel: slides from /api/banners, auto-advance every 5s (no manual controls). */
+/* Banner carousel: slides from /api/banners, auto-advance every 5s with a pause button.
+   Starts paused when the visitor prefers reduced motion. */
 (function(){
   var root = document.getElementById('hhCarousel'); if (!root) return;
   var track = document.getElementById('hcTrack'), dotsEl = document.getElementById('hcDots');
+  var controls = document.getElementById('hcControls'), pauseBtn = document.getElementById('hcPause');
   var INTERVAL = 5000, idx = 0, count = 1, timer = null;
+  var paused = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function esc(s){ return String(s || '').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
@@ -343,21 +391,27 @@ form.addEventListener('submit', async (e) => {
     }
   }
   function stop(){ clearInterval(timer); timer = null; }
-  function start(){ stop(); if (count > 1 && !document.hidden) timer = setInterval(function(){ go(idx + 1); }, INTERVAL); }
+  function start(){ stop(); if (count > 1 && !paused && !document.hidden) timer = setInterval(function(){ go(idx + 1); }, INTERVAL); }
+  function syncPause(){
+    pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    pauseBtn.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+  }
+  pauseBtn.addEventListener('click', function(){ paused = !paused; syncPause(); paused ? stop() : start(); });
 
   function build(list){
     track.innerHTML = list.map(function(b, i){
-      var img = '<img src="' + esc(b.src) + '" alt="' + esc(b.title || 'HairiHosting promotion') + '"' + (i ? ' loading="lazy"' : '') + ' draggable="false">';
+      var img = '<img src="' + esc(b.src) + '" alt="' + esc(b.title || 'HairiHosting promotion') + '" width="2048" height="768"' + (i ? ' loading="lazy"' : ' fetchpriority="high"') + ' draggable="false">';
       return b.link
         ? '<a class="hc-slide" href="' + esc(b.link) + '"' + (/^https?:/i.test(b.link) ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + img + '</a>'
         : '<div class="hc-slide">' + img + '</div>';
     }).join('');
     count = list.length;
     dotsEl.innerHTML = count > 1 ? new Array(count + 1).join('<span class="hc-dot"></span>') : '';
-    go(0); start();
+    controls.hidden = count < 2;
+    syncPause(); go(0); start();
   }
 
-  // Pause only while the tab is in the background, so it never skips slides unseen.
+  // Pause while the tab is in the background, so it never skips slides unseen.
   document.addEventListener('visibilitychange', function(){ document.hidden ? stop() : start(); });
 
   go(0);

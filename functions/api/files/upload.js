@@ -19,12 +19,12 @@ export async function onRequestPost({ request, env }) {
     if (ext === 'css') mime_type = 'text/css';
     if (ext === 'js') mime_type = 'application/javascript';
 
-    // Simpan ke database D1
+    // Save to D1
     await env.DB.prepare(
       'INSERT INTO files (site_id, filename, mime_type, data) VALUES (?, ?, ?, ?)'
     ).bind(site_id, filename, mime_type, data).run();
 
-    return json({ ok: true, message: 'Fail berjaya disimpan' });
+    return json({ ok: true, message: 'File saved' });
   } catch (err) {
     return json({ ok: false, error: err.message }, 500);
   }

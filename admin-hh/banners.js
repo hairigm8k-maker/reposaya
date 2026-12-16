@@ -57,7 +57,7 @@
             '<li>No limit on how many banners you add.</li>' +
             '<li>Use &uarr; &darr; to change the order. <strong>Hide</strong> keeps a banner without showing it.</li>' +
             '<li>Keep text big and centred: on phones the banner is small.</li>' +
-            '<li>With no banners showing, the login page falls back to the default <code>banner.png</code>.</li>' +
+            '<li>With no banners showing, the login page falls back to the default <code>assets/login-banner.jpg</code>.</li>' +
           '</ul>' +
         '</div></div>' +
       '</div>' +

@@ -231,9 +231,9 @@
     { id: 'bisnes', label: 'Bisnes', price: 'RM117 / 1 year' }
   ];
   var PLAN_INFO = {
-    monthly: { label: 'MONTHLY', cls: 'badge-draft', desc: 'Monthly (1 bulan)' },
-    pro: { label: 'PRO', cls: 'badge-info', desc: 'Pro (5 bulan)' },
-    bisnes: { label: 'BISNES', cls: 'badge-warning', desc: 'Bisnes (1 tahun)' }
+    monthly: { label: 'MONTHLY', cls: 'badge-draft', desc: 'Monthly (1 month)' },
+    pro: { label: 'PRO', cls: 'badge-info', desc: 'Pro (5 months)' },
+    bisnes: { label: 'BISNES', cls: 'badge-warning', desc: 'Business (1 year)' }
   };
   function planInfo(p) { return PLAN_INFO[p] || PLAN_INFO.pro; }
 
@@ -619,19 +619,19 @@
   };
 
   App.resetStudent = async function (id, email) {
-    if (!confirm('Reset akaun untuk ' + email + '? Pelajar akan di-logout dan dapat password baru.')) return;
+    if (!confirm('Reset the account for ' + email + '? The student will be signed out and get a new password.')) return;
     try {
       var d = must(await api('/api/admin/reset-student', { method: 'POST', body: { user_id: parseInt(id, 10) } }));
       showCredentials({
-        title: 'Reset Berjaya',
-        note: 'Password baru untuk ' + email + ' telah dijana.',
-        rows: [['Password Baru', d.new_password, true]],
-        warn: 'Sila berikan password ini kepada pelajar. Ia tidak akan dipaparkan lagi.',
+        title: 'Reset Complete',
+        note: 'A new password has been generated for ' + email + '.',
+        rows: [['New Password', d.new_password, true]],
+        warn: 'Give this password to the student. It will not be shown again.',
         copy: d.new_password,
         onDone: refreshUsers
       });
       refreshUsers();
-    } catch (e) { toast('Gagal: ' + e.message, 'error'); }
+    } catch (e) { toast('Failed: ' + e.message, 'error'); }
   };
 
   App.loginAs = async function (id, email) {
@@ -1237,7 +1237,7 @@
       else { role = 'err'; text = 'Error: ' + (d.error || 'Request failed'); }
     } catch (e) {
       role = 'err';
-      text = e.code === 'AUTH' ? 'Session expired. Please sign in again.' : 'Ralat: ' + e.message;
+      text = e.code === 'AUTH' ? 'Session expired. Please sign in again.' : 'Error: ' + e.message;
     }
     App._chat.push({ r: role, t: text });
     var w = $(waitId);

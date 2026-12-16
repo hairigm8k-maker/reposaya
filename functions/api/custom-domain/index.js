@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
     const siteId = parseInt(body.siteId);
 
     if (!domain || !siteId) return json({ ok: false, error: 'Domain & site diperlukan' }, 400);
-    if (!/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return json({ ok: false, error: 'Domain not sah' }, 400);
+    if (!/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return json({ ok: false, error: 'Invalid domain' }, 400);
 
     const site = await env.DB.prepare('SELECT id FROM sites WHERE id = ? AND user_id = ?').bind(siteId, session.userId).first();
     if (!site) return json({ ok: false, error: 'Site not found' }, 404);
