@@ -50,7 +50,7 @@ const OPEN_PREFIXES = [
 ];
 const OPEN_EXACT = [
   '/api/auth/session', '/api/auth/login', '/api/auth/login-token', '/api/auth/logout',
-  '/api/banners', '/favicon.ico', '/favicon.png', '/robots.txt', '/ads.txt', '/sitemap.xml'
+  '/api/banners', '/favicon.ico', '/favicon.png', '/favicon.svg', '/apple-touch-icon.png', '/robots.txt', '/ads.txt', '/sitemap.xml'
 ];
 
 export function isOpenPath(url) {

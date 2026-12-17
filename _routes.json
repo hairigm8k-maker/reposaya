@@ -6,6 +6,8 @@
     "/tutorials/media/*",
     "/favicon.ico",
     "/favicon.png",
+    "/favicon.svg",
+    "/apple-touch-icon.png",
     "/banner.png",
     "/robots.txt",
     "/ads.txt",
