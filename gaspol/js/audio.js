@@ -3,7 +3,7 @@
 //  - tyre screech and wind come from filtered noise
 // Older browsers without AudioWorklet get a simple oscillator engine.
 
-const WORKLET = new URL('./engine-worklet.js', import.meta.url).href;
+const WORKLET = new URL('./engine-worklet.js?v=89a747cd83', import.meta.url).href;
 
 export class EngineAudio {
   constructor() { this.ctx = null; this.muted = false; this.ready = false; this.snd = { me: null, rival: null }; }

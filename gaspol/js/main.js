@@ -175,7 +175,7 @@ import { createGarage } from './garage.js';
     return true;
   }
   // engine sound of a bike for the player ('me') or the rival
-  const bikeSound = (who, b) => audio.setSound(who, soundOf(b.sound), b.engine.redline);
+  const bikeSound = (who, b) => { try { audio.setSound(who, soundOf(b.sound), b.engine.redline); } catch (e) { console.warn(e); } };
   function renderLobby() {
     const b = curBike(), l = LOCATIONS[settings.loc];
     bikeSound('me', b);
@@ -1323,12 +1323,14 @@ import { createGarage } from './garage.js';
     await job(rebuildPreview(), 'Warming tyres');
     while (performance.now() - t0 < 2800) await sleep(100);
     clearInterval(tipT);
-    if (player) renderLobby();
+    // nothing in the lobby may keep a rider stuck on the splash
+    try { if (player) renderLobby(); } catch (e) { console.error(e); }
 
     const go = () => {
       $('splash').classList.add('out');
       setTimeout(() => show('splash', false), 500);
-      if (!player) { game.screen = 'name'; askName(); } else enterLobby();
+      try { if (!player) { game.screen = 'name'; askName(); } else enterLobby(); }
+      catch (e) { console.error(e); toast('Something went wrong. Pull down to reload.'); }
     };
     if (d.screen) {
       addEventListener('pointerdown', unlock, { once: true });
