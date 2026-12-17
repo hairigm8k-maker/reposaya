@@ -654,6 +654,23 @@ import { createGarage } from './garage.js';
   syncFs();
   window.gaspolEnterFs = enterFs;
 
+  // ---- phone/browser back button: stay in the game ----
+  // A guard history entry sits on top; back pops it, we handle it in-game and put it back.
+  let exitArmed = 0;
+  const guard = () => { try { history.pushState({ gaspol: 1 }, ''); } catch {} };
+  guard();
+  addEventListener('popstate', () => {
+    if (!$('sheet').hidden) closeSheet();
+    else if (game.screen === 'garage') enterLobby();
+    else if (game.screen === 'race' || game.screen === 'result') enterLobby();
+    else if (game.screen === 'lobby') {
+      if (performance.now() - exitArmed < 2000) { history.back(); return; }
+      exitArmed = performance.now();
+      toast('Press back again to leave GASPOL');
+    }
+    guard();
+  });
+
   $('bMute').addEventListener('click', () => {
     const on = !(settings.sfx || settings.music);
     settings.sfx = on; settings.music = on; saveSettings();

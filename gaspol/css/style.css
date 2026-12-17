@@ -29,7 +29,10 @@ svg { width: 1em; height: 1em; flex: none }
 .ghost { min-height: 52px; padding: 0 28px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); font: italic 800 22px/1 var(--cond); text-transform: uppercase; clip-path: var(--cut) }
 .arr { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--ink) }
 .arr:hover { color: var(--red2) }
-.modal { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(4,5,8,.55); backdrop-filter: blur(3px) }
+.modal { position: absolute; inset: 0; z-index: 20; display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(4,5,8,.55); backdrop-filter: blur(3px) }
+
+.modal > * { margin: auto; flex-shrink: 0 }
+.modal > .sheet { max-height: 100% }
 
 /* ---------- logo ---------- */
 .logo { display: flex; align-items: center; gap: 10px; position: relative; font: italic 900 1em/0.85 var(--cond); letter-spacing: -.01em }
@@ -375,3 +378,17 @@ svg { width: 1em; height: 1em; flex: none }
 #rotate .cta svg { width: 22px; height: 22px }
 @keyframes rph { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid } }
+
+/* ---------- short screens: result card fits without scrolling ---------- */
+@media (max-height: 520px) {
+  .res { width: min(640px, 100%); padding: 14px 22px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 22px; align-items: start }
+  .res h2 { grid-column: 1; font-size: 44px }
+  .res > p { grid-column: 1; margin: 4px 0 6px; font-size: 14px }
+  .res table { grid-column: 2; grid-row: 1 / span 4 }
+  .res th, .res td { padding: 5px 4px }
+  .res td { font-size: 17px } .res td:first-child { font-size: 13px }
+  .xpgain { grid-column: 1; margin: 4px 0 0; font-size: 18px }
+  .res .btns { grid-column: 1; margin-top: 10px; flex-direction: column; flex-wrap: nowrap }
+  .res .btns .cta { flex: 0 0 auto; min-height: 46px; font-size: 22px }
+  .res .btns .ghost { min-height: 40px }
+}
