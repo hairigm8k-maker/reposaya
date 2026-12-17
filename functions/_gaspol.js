@@ -102,7 +102,14 @@ export async function ensureGaspolTables(env) {
   for (const sql of [
     'ALTER TABLE gaspol_players ADD COLUMN banned_until INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE gaspol_players ADD COLUMN ban_reason TEXT',
-    'ALTER TABLE gaspol_players ADD COLUMN last_ip TEXT'
+    'ALTER TABLE gaspol_players ADD COLUMN last_ip TEXT',
+    // invites: the rider's own code, who invited them, races done toward the reward, 1 once paid
+    'ALTER TABLE gaspol_players ADD COLUMN ref_code TEXT',
+    'ALTER TABLE gaspol_players ADD COLUMN referred_by INTEGER',
+    'ALTER TABLE gaspol_players ADD COLUMN ref_races INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE gaspol_players ADD COLUMN ref_paid INTEGER NOT NULL DEFAULT 0',
+    'CREATE UNIQUE INDEX IF NOT EXISTS gaspol_players_ref_code ON gaspol_players (ref_code)',
+    'CREATE INDEX IF NOT EXISTS gaspol_players_referred_by ON gaspol_players (referred_by)'
   ]) { try { await env.DB.prepare(sql).run(); } catch (e) { /* already there */ } }
   ready = true;
 }
@@ -148,6 +155,61 @@ export function owned(p) {
   try { const a = JSON.parse(p.owned || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 }
 
+// ---------- invites ----------
+// A rider shares /gaspol/?ref=CODE. A new rider who signs up with it and then
+// finishes REF_RACES valid races earns the inviter REF_REWARD coins, once.
+// Sign-ups from the inviter's own network do not count (no farming with alts).
+export const REF_REWARD = 1300;
+export const REF_RACES = 3;
+const REF_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const cleanRef = (c) => { const v = String(c || '').trim().toUpperCase(); return /^[A-Z0-9]{6}$/.test(v) ? v : ''; };
+
+async function refCode(env, p) {
+  if (p.ref_code) return p.ref_code;
+  for (let i = 0; i < 5; i++) {
+    const b = new Uint8Array(6);
+    crypto.getRandomValues(b);
+    const code = Array.from(b, (x) => REF_CHARS[x % REF_CHARS.length]).join('');
+    try {
+      await env.DB.prepare('UPDATE gaspol_players SET ref_code = ? WHERE id = ? AND ref_code IS NULL').bind(code, p.id).run();
+      const row = await env.DB.prepare('SELECT ref_code FROM gaspol_players WHERE id = ?').bind(p.id).first();
+      if (row && row.ref_code) { p.ref_code = row.ref_code; return row.ref_code; }
+    } catch (e) { /* code taken, try another */ }
+  }
+  return null;
+}
+
+// The inviter for a code used at sign-up, or null when it must not count.
+export async function inviterFor(env, code, ipHash) {
+  code = cleanRef(code);
+  if (!code) return null;
+  const r = await env.DB.prepare('SELECT id, name, last_ip, banned_until FROM gaspol_players WHERE ref_code = ?').bind(code).first();
+  if (!r || Number(r.banned_until || 0) > Date.now()) return null;
+  if (ipHash && r.last_ip && r.last_ip === ipHash) return null;
+  return r;
+}
+
+// After a valid race by an invited rider: count it, and pay the inviter once.
+async function refProgress(env, p) {
+  if (!p.referred_by || p.ref_paid) return;
+  await env.DB.prepare('UPDATE gaspol_players SET ref_races = ref_races + 1 WHERE id = ?').bind(p.id).run();
+  if (Number(p.ref_races || 0) + 1 < REF_RACES) return;
+  // the WHERE makes the payment happen once even if two races finish together
+  const done = await env.DB.prepare('UPDATE gaspol_players SET ref_paid = 1 WHERE id = ? AND ref_paid = 0').bind(p.id).run();
+  if (!done.meta || done.meta.changes !== 1) return;
+  await env.DB.prepare("UPDATE gaspol_players SET coins = coins + ?, updated_at = datetime('now') WHERE id = ? AND banned_until <= ?")
+    .bind(REF_REWARD, p.referred_by, Date.now()).run();
+}
+
+async function refStats(env, p) {
+  const code = await refCode(env, p);
+  const r = await env.DB.prepare(
+    'SELECT COUNT(*) AS invited, COALESCE(SUM(CASE WHEN ref_paid = 1 THEN 1 ELSE 0 END), 0) AS paid FROM gaspol_players WHERE referred_by = ?'
+  ).bind(p.id).first();
+  const invited = Number((r && r.invited) || 0), paid = Number((r && r.paid) || 0);
+  return { code: code, invited: invited, paid: paid, waiting: invited - paid, earned: paid * REF_REWARD, reward: REF_REWARD, races: REF_RACES };
+}
+
 export async function publicPlayer(env, p) {
   const { results } = await env.DB.prepare(
     'SELECT r.bike, r.et, r.trap, g.id AS ghost FROM gaspol_records r LEFT JOIN gaspol_ghosts g ON g.player_id = r.player_id AND g.bike = r.bike WHERE r.player_id = ?'
@@ -157,7 +219,8 @@ export async function publicPlayer(env, p) {
   return {
     ban: banOf(p),
     name: p.name, coins: p.coins, xp: p.xp, wins: p.wins, races: p.races,
-    owned: Array.from(new Set(STARTER.concat(owned(p)))), best: best
+    owned: Array.from(new Set(STARTER.concat(owned(p)))), best: best,
+    ref: await refStats(env, p)
   };
 }
 
@@ -246,6 +309,7 @@ export async function settleRace(env, p, o) {
   await env.DB.prepare(
     "UPDATE gaspol_players SET coins = coins + ?, xp = xp + ?, wins = wins + ?, races = races + 1, last_race_at = ?, updated_at = datetime('now') WHERE id = ?"
   ).bind(coins, xp, win ? 1 : 0, Date.now(), p.id).run();
+  if (valid) await refProgress(env, p);
   const np = await env.DB.prepare('SELECT * FROM gaspol_players WHERE id = ?').bind(p.id).first();
   return { reward: { coins: coins, xp: xp, record: record, win: win, et: valid ? sim.et : null }, player: await publicPlayer(env, np) };
 }

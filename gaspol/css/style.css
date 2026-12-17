@@ -277,7 +277,7 @@ svg { width: 1em; height: 1em; flex: none }
   .logo.small { font-size: 38px }
   #lFs { top: max(14px, env(safe-area-inset-top)) }
   .pcard { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 250px); left: max(14px, env(safe-area-inset-left)); right: auto }
-  .menu { top: 78px; left: auto; right: max(14px, env(safe-area-inset-right)); width: auto; grid-template-columns: repeat(4, 48px); gap: 6px }
+  .menu { top: 78px; left: auto; right: max(14px, env(safe-area-inset-right)); width: auto; grid-template-columns: repeat(5, 48px); gap: 6px }
   .menu button { height: 48px; padding: 0; justify-content: center; font-size: 0 }
   .menu button svg { font-size: 24px }
   .menu button::before { display: none }
@@ -363,8 +363,12 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 /* ---------- short landscape phones (last, so it wins) ---------- */
 @media (max-height: 460px) and (orientation: landscape) {
   .logo.small { font-size: 32px }
-  .menu { top: 66px; gap: 5px; width: 160px }
-  .menu button { height: 38px; font-size: 17px; padding: 0 12px 0 18px }
+  /* five menu buttons do not fit as a list above the bike box: a row of icons */
+  .menu { top: 62px; gap: 5px; width: auto; grid-template-columns: repeat(5, 42px) }
+  .menu button { height: 42px; padding: 0; justify-content: center; font-size: 0 }
+  .menu button svg { font-size: 21px }
+  .menu button::before { display: none }
+  .menu button:hover { transform: none }
   .pcard { height: 46px; gap: 10px }
   .pcard .hel { width: 30px; height: 30px; font-size: 20px }
   .pcard .who b { font-size: 17px }
@@ -442,3 +446,13 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 .listen small { margin-left: auto; font: 600 12px/1.2 "Barlow", system-ui, sans-serif; text-transform: none; color: var(--mute); text-align: right }
 .listen.on { border-color: var(--gold); background: rgba(255,194,26,.12) }
 @media (max-height: 460px) { .listen { margin-bottom: 6px; padding: 5px 10px; font-size: 15px } .listen small { display: none } }
+
+/* ---------- invite friends ---------- */
+.menu .invite svg { color: var(--gold) }
+.wait.invite h3 { color: var(--gold) }
+.reflink { width: min(100%, 420px); height: 44px; padding: 0 12px; border: 1px dashed rgba(255,255,255,.35); background: rgba(0,0,0,.35); color: #fff; font: 600 15px/1 "Barlow", system-ui, sans-serif; text-align: center }
+.refstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 420px); margin-top: 4px }
+.refstats div { display: grid; gap: 4px; padding: 10px 6px; background: rgba(255,255,255,.05); border: 1px solid var(--line); clip-path: var(--cut) }
+.refstats b { font: italic 900 30px/1 var(--cond) }
+.refstats small { font: italic 700 13px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mute) }
+.wait .note { font-size: 13px }

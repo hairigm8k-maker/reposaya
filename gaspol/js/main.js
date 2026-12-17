@@ -186,6 +186,7 @@ import { createGarage } from './garage.js';
     else be.textContent = 'No best time yet';
     $('lName').textContent = l.name; $('lTime').textContent = l.time;
     $('dName').textContent = DIFFS[settings.diff].name;
+    refNotice();
     const ban = banOf(player);
     $('banBar').hidden = !ban;
     if (ban) $('banBar').textContent = banText(ban);
@@ -333,12 +334,13 @@ import { createGarage } from './garage.js';
   // ---------- sheets ----------
   function openSheet(kind) {
     const body = $('sBody'); body.textContent = '';
-    const titles = { rider: 'Rider', records: 'Records', settings: 'Settings', online: 'Online' };
+    const titles = { rider: 'Rider', records: 'Records', settings: 'Settings', online: 'Online', invite: 'Invite friends' };
     $('sTitle').textContent = titles[kind];
     if (kind === 'rider') riderSheet(body);
     if (kind === 'records') recordsSheet(body);
     if (kind === 'settings') settingsSheet(body);
     if (kind === 'online') onlineSheet(body);
+    if (kind === 'invite') inviteSheet(body);
     show('sheet', true);
     $('sClose').focus({ preventScroll: true });
   }
@@ -369,6 +371,50 @@ import { createGarage } from './garage.js';
       wrap.appendChild(card);
     }
     body.appendChild(wrap);
+  }
+
+  // ---------- invite friends: share a link, earn coins when they race ----------
+  function inviteSheet(body) {
+    const w = el('div', 'wait invite');
+    const ref = player && player.ref;
+    if (!api.online || !ref || !ref.code) {
+      w.append(el('span', 'tagline', 'Invite friends'), el('h3', '', 'Go online first'), el('p', '', 'Your invite link comes with your online rider. Tap Online once, then come back here.'));
+      body.appendChild(w); return;
+    }
+    const url = shareLink({ ref: ref.code });
+    const text = `Race me in GASPOL, a 402 m motorbike drag race in your browser. Join with my link:`;
+    w.append(
+      el('span', 'tagline', 'Invite a friend'),
+      el('h3', '', `Get ${fmt(ref.reward)} coins`),
+      el('p', '', `For each new friend who joins with your link and finishes ${ref.races} races.`)
+    );
+    const box = document.createElement('input');
+    box.readOnly = true; box.className = 'reflink'; box.value = url; box.setAttribute('aria-label', 'Your invite link');
+    box.addEventListener('focus', () => box.select());
+    const row = el('div', 'row');
+    const wa = el('a', 'cta wa', 'WhatsApp'); wa.href = whatsapp(text, url); wa.target = '_blank'; wa.rel = 'noopener';
+    row.append(wa,
+      btn('mini', 'Copy link', async () => { try { await navigator.clipboard.writeText(url); toast('Invite link copied.'); } catch { box.focus(); toast('Copy the link from the box.'); } }),
+      btn('mini', 'Share', async () => { const r = await share(text, url); if (r === 'copied') toast('Invite link copied.'); }));
+    const stats = el('div', 'refstats');
+    for (const [n, label] of [[ref.invited, 'Joined'], [ref.waiting, 'Racing now'], [fmt(ref.earned), 'Coins earned']]) {
+      const s = el('div', ''); s.append(el('b', '', String(n)), el('small', '', label)); stats.appendChild(s);
+    }
+    w.append(box, row, stats, el('p', 'note', `"Racing now" means they joined but have not finished ${ref.races} races yet. Riders on your own Wi-Fi or network do not count.`));
+    body.appendChild(w);
+  }
+  // tell the rider when a friend's races paid out since they last looked
+  function refNotice() {
+    const r = player && player.ref;
+    if (!r || !api.online) return;
+    const key = 'gaspol-ref-seen';
+    let seen = null;
+    try { seen = localStorage.getItem(key); } catch {}
+    const save = () => { try { localStorage.setItem(key, String(r.paid)); } catch {} };
+    if (seen === null) { save(); return; }
+    const n = r.paid - Number(seen);
+    if (n > 0) toast(`${n === 1 ? 'A friend' : n + ' friends'} you invited finished ${r.races} races: +${fmt(n * r.reward)} coins!`);
+    if (n !== 0) save();
   }
 
   async function recordsSheet(body) {
@@ -928,13 +974,16 @@ import { createGarage } from './garage.js';
   // links: ?room=CODE (join a friend) and ?g=ID (race a ghost)
   let pendingLink = (() => {
     const q = new URLSearchParams(location.search);
-    const l = { room: q.get('room'), g: q.get('g') };
-    if (l.room || l.g) { try { history.replaceState(history.state, '', location.pathname); } catch {} return l; }
+    const l = { room: q.get('room'), g: q.get('g'), ref: q.get('ref') };
+    // an invite counts only for a phone with no rider yet
+    if (l.ref) { l.refNew = !api.token; api.keepRef(l.ref); }
+    if (l.room || l.g || l.ref) { try { history.replaceState(history.state, '', location.pathname); } catch {} return l; }
     return null;
   })();
   async function handleLink() {
     if (!pendingLink || !player) return;
     const l = pendingLink; pendingLink = null;
+    if (l.ref && !l.refNew) toast('Invite links are for new riders. Share your own from Invite to earn coins.');
     if (!api.online) return;
     if (l.room) return joinRoom(l.room);
     if (l.g) {
@@ -1329,7 +1378,18 @@ import { createGarage } from './garage.js';
     const go = () => {
       $('splash').classList.add('out');
       setTimeout(() => show('splash', false), 500);
-      try { if (!player) { game.screen = 'name'; askName(); } else enterLobby(); }
+      try {
+        if (!player) {
+          game.screen = 'name'; askName();
+          const code = api.online && api.pendingRef;
+          if (code) api.refName(code).then((n) => {
+            if (n && !player && !$('nameBox').hidden) {
+              $('nameErr').textContent = `${n} invited you. Finish 3 races and ${n} gets 1,300 coins.`;
+              $('nameErr').classList.add('info');
+            }
+          });
+        } else enterLobby();
+      }
       catch (e) { console.error(e); toast('Something went wrong. Pull down to reload.'); }
     };
     if (d.screen) {

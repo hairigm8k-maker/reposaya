@@ -6,6 +6,7 @@ import { bikeFromItem } from './sim.js';
 
 const TOKEN_KEY = 'gaspol-token';
 const LOCAL_KEY = 'gaspol-local';
+const REF_KEY = 'gaspol-ref';       // invite code from a friend's link, sent once at sign-up
 const STARTER = ['bike:kapcai110', 'rider:kampung', 'rider:bandar', 'rider:drag'];
 
 // Some in-app browsers block localStorage (it throws or is null): keep going in memory.
@@ -111,10 +112,16 @@ export const api = {
   },
   localName() { const p = local.player(); return p && p.name ? p.name : ''; },
 
+  // invites: a code from ?ref= waits here until this phone makes its rider
+  keepRef(code) { code = String(code || '').trim().toUpperCase(); if (/^[A-Z0-9]{6}$/.test(code) && !token) ls.set(REF_KEY, code); },
+  get pendingRef() { return token ? '' : (ls.get(REF_KEY) || ''); },
+  async refName(code) { try { return (await call('ref?code=' + encodeURIComponent(code), { timeout: 8000 })).name; } catch { return ''; } },
+
   async setName(name) {
     if (online) {
-      const d = await call('me', { method: 'POST', body: { name } });
-      if (d.token) { token = d.token; ls.set(TOKEN_KEY, token); }
+      const ref = token ? '' : (ls.get(REF_KEY) || '');
+      const d = await call('me', { method: 'POST', body: ref ? { name, ref } : { name } });
+      if (d.token) { token = d.token; ls.set(TOKEN_KEY, token); ls.del(REF_KEY); }
       return d.player;
     }
     const p = local.player() || { coins: START_COINS, xp: 0, wins: 0, races: 0, owned: [], best: {} };

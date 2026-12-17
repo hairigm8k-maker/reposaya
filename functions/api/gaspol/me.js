@@ -1,7 +1,7 @@
 import { json, hashPassword, authenticate } from '../../_utils.js';
 import {
   ensureGaspolTables, playerFromRequest, publicPlayer, needPlayer, newToken, cleanName, nameAllowed,
-  banOf, bannedResponse, ipHash, ipBan
+  banOf, bannedResponse, ipHash, ipBan, inviterFor
 } from '../../_gaspol.js';
 
 // GET /api/gaspol/me  (header X-Gaspol-Token) -> the player
@@ -48,8 +48,10 @@ export async function onRequestPost({ request, env }) {
     const token = newToken();
     let userId = null;
     try { const s = await authenticate(request, env); if (s) userId = s.userId; } catch (e) {}
-    await env.DB.prepare('INSERT INTO gaspol_players (token_hash, user_id, name, last_ip) VALUES (?, ?, ?, ?)')
-      .bind(await hashPassword(token), userId, name, ip || null).run();
+    // body.ref: the invite code this rider came with (counts only for brand new riders)
+    const inviter = await inviterFor(env, body.ref, ip);
+    await env.DB.prepare('INSERT INTO gaspol_players (token_hash, user_id, name, last_ip, referred_by) VALUES (?, ?, ?, ?, ?)')
+      .bind(await hashPassword(token), userId, name, ip || null, inviter ? inviter.id : null).run();
     const np = await env.DB.prepare('SELECT * FROM gaspol_players WHERE name = ?').bind(name).first();
     return json({ ok: true, token: token, player: await publicPlayer(env, np) });
   } catch (err) {
