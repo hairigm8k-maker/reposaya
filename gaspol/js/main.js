@@ -109,15 +109,18 @@ import { createGarage } from './garage.js';
     try { return new Rider(await loadRiderGLTF(r.url), { height: r.height || 1.72 }); }
     catch (e) { console.warn(e); return null; }
   }
-  async function makeVisual(spec, lane, color, rider) {
+  // wait (ms): how long to hold the race for the models. Past that the bike
+  // starts on its built-in model and the downloaded one swaps in when ready.
+  async function makeVisual(spec, lane, color, rider, wait = Infinity) {
     const v = new BikeVisual(scene, spec, lane, color);
     const c = custom[spec.id];
     const src = c ? c.buf : spec.model && spec.model.url;
-    const [, rd] = await Promise.all([
-      src ? v.loadGLB(src).catch((e) => { console.warn(e); toast('Bike model failed to load. Using the built-in model.'); }) : null,
-      makeRider(rider)
+    const all = Promise.all([
+      src ? v.loadGLB(src).catch((e) => { console.warn(e); if (wait === Infinity) toast('Bike model failed to load. Using the built-in model.'); }) : null,
+      makeRider(rider).then((rd) => { if (rd) v.setRider(rd); })
     ]);
-    if (rd) v.setRider(rd);
+    if (wait === Infinity) await all;
+    else await Promise.race([all, new Promise((r) => setTimeout(r, wait))]);
     return v;
   }
   const dropVis = (v) => { if (v) scene.remove(v.root); };
@@ -497,7 +500,7 @@ import { createGarage } from './garage.js';
     if (mode === 'ghost') { rSpec = BIKES.find((b) => b.id === opts.ghost.bike) || spec; rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
     if (mode === 'live') { rSpec = BIKES.find((b) => b.id === opts.opp.bike) || spec; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
     dropVis(aVis);
-    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider);
+    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider, mode === 'ai' ? Infinity : 900);
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
     fx.clear();
     game.p = createRacer(spec);
@@ -822,7 +825,17 @@ import { createGarage } from './garage.js';
       return true;
     } finally { onlineBusy = false; }
   };
+  // While a rider waits for a match, fetch every bike and rider model the
+  // other player might bring (one at a time), so the race can start at once.
+  let warmed = false;
+  async function warmModels() {
+    if (warmed) return;
+    warmed = true;
+    for (const b of BIKES) if (b.model && b.model.url) await preloadGLB(b.model.url);
+    for (const r of RIDERS) await loadRiderGLTF(r.url).catch(() => null);
+  }
   function liveJoin(room, kind) {
+    warmModels();
     live.kind = kind; live.room = room; live.matched = false;
     live.conn = connectLive({ room, bike: settings.bike, rider: settings.rider }, onLive);
   }
@@ -880,7 +893,7 @@ import { createGarage } from './garage.js';
       if (live.opp !== m) return;
       vsStatus(`Waiting for ${m.name}…`);
       // let the intro play out before telling the server we are ready
-      const wait = 2600 - (performance.now() - t0);
+      const wait = 1800 - (performance.now() - t0);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (live.conn && live.opp === m) live.conn.send({ t: 'ready' });
     } else if (m.t === 'go') {
