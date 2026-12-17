@@ -1,6 +1,8 @@
 {
   "version": 1,
-  "include": ["/*"],
+  "include": [
+    "/*"
+  ],
   "exclude": [
     "/assets/*",
     "/tutorials/media/*",
@@ -13,6 +15,9 @@
     "/ads.txt",
     "/sitemap.xml",
     "/maintenance",
-    "/maintenance.html"
+    "/maintenance.html",
+    "/gaspol/models/*",
+    "/gaspol/assets/*",
+    "/gaspol/vendor/*"
   ]
 }
