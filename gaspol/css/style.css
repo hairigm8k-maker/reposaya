@@ -435,3 +435,10 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 .banbar { margin: 0; padding: 10px 14px; background: rgba(120, 8, 18, .88); border-left: 4px solid var(--red2); clip-path: var(--cut); font: 600 14px/1.35 "Barlow", system-ui, sans-serif; color: #ffe3e6 }
 .cta.online.locked { filter: grayscale(1) brightness(.75) }
 @media (max-height: 460px) { .banbar { padding: 6px 10px; font-size: 12px } }
+
+/* garage: hear the engine */
+.listen { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); background: rgba(255,255,255,.05); clip-path: var(--cut); font: italic 800 18px/1 var(--cond); text-transform: uppercase; text-align: left }
+.listen svg { font-size: 20px; color: var(--gold) }
+.listen small { margin-left: auto; font: 600 12px/1.2 "Barlow", system-ui, sans-serif; text-transform: none; color: var(--mute); text-align: right }
+.listen.on { border-color: var(--gold); background: rgba(255,194,26,.12) }
+@media (max-height: 460px) { .listen { margin-bottom: 6px; padding: 5px 10px; font-size: 15px } .listen small { display: none } }

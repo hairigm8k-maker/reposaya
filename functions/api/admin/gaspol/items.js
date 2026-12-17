@@ -2,6 +2,8 @@ import { requireAdmin, logAdmin } from '../../../_admin.js';
 import { json } from '../../../_utils.js';
 import { ensureGaspolTables, KINDS, fileUrl } from '../../../_gaspol.js';
 
+const SOUND_IDS = ['ex5', 'kapcai_racing', 'y15', 'rs150', 'rxz', 'thumper', 'twin', 'vtwin', 'inline4'];
+
 // Shop items for /gaspol: bikes, riders and trackside banners.
 //   GET                                  -> all items with their files
 //   POST   { kind, name, blurb, price, spec, file_id }
@@ -23,7 +25,9 @@ function cleanSpec(kind, s) {
       shiftTime: num(s.shiftTime, 0.12, 0.4, 0.22),
       length: num(s.length, 1.6, 2.4, 1.92),
       rotationY: num(s.rotationY, -180, 180, 0),
-      color: /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color : '#c8102e'
+      color: /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color : '#c8102e',
+      // engine sound preset (gaspol/js/sounds.js); left out = the game guesses from the name
+      sound: SOUND_IDS.indexOf(s.sound) >= 0 ? s.sound : undefined
     };
     return out;
   }

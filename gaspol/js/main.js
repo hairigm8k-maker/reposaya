@@ -9,6 +9,7 @@ import { connectLive, shareLink, share, whatsapp } from './live.js';
 import { createAI, updateAI } from './ai.js';
 import { FX } from './fx.js';
 import { EngineAudio } from './audio.js';
+import { soundOf } from './sounds.js';
 import { loadBanners, loadBannerUrls, loadManifest } from './assets.js';
 import { api, catalogBikes, catalogRiders, catalogBanners } from './api.js';
 import { createGarage } from './garage.js';
@@ -173,8 +174,11 @@ import { createGarage } from './garage.js';
     if (player && e.ban) { player.ban = e.ban; renderLobby(); }
     return true;
   }
+  // engine sound of a bike for the player ('me') or the rival
+  const bikeSound = (who, b) => audio.setSound(who, soundOf(b.sound), b.engine.redline);
   function renderLobby() {
     const b = curBike(), l = LOCATIONS[settings.loc];
+    bikeSound('me', b);
     $('bName').textContent = b.name;
     fillStats($('bStats'), b);
     const be = $('bBest'); be.textContent = '';
@@ -263,6 +267,8 @@ import { createGarage } from './garage.js';
     $('gTag').textContent = b.custom ? 'New arrival' : b.id === 'kapcai110' ? 'Starter bike' : 'Classic';
     $('gName').textContent = b.name;
     $('gBlurb').textContent = b.blurb || '';
+    $('gSnd').textContent = soundOf(b.sound).name;
+    if (reload) revStop();
     fillStats($('gStats'), b);
     const price = $('gPrice'), act = $('gAct'), note = $('gNote');
     price.textContent = ''; note.textContent = '';
@@ -297,6 +303,29 @@ import { createGarage } from './garage.js';
     renderGarage(false);
   });
   $('gBack').addEventListener('click', enterLobby);
+  // "Hear it": a short rev of the shown bike: idle, rev to the limiter, let go, idle
+  let rev = null;
+  function revStop() { rev = null; $('gListen').classList.remove('on'); }
+  $('gListen').addEventListener('click', () => {
+    const b = bikeById(gSel);
+    audio.start(); applySfx();
+    bikeSound('me', b);
+    rev = { t0: performance.now(), b };
+    $('gListen').classList.add('on');
+    if (!settings.sfx) toast('Sound effects are off in Settings.');
+  });
+  function revFrame(now) {
+    const e = rev.b.engine, t = (now - rev.t0) / 1000;
+    let rpm = e.idle, load = 0;
+    if (t < 0.7) rpm = e.idle;
+    else if (t < 1.25) { rpm = e.idle + (e.redline * 0.55 - e.idle) * ((t - 0.7) / 0.55); load = 1; }      // blip
+    else if (t < 1.9) { rpm = e.redline * 0.55 - (e.redline * 0.55 - e.idle * 1.3) * ((t - 1.25) / 0.65); }
+    else if (t < 3.3) { rpm = e.idle * 1.3 + (e.limiter - e.idle * 1.3) * Math.min(1, (t - 1.9) / 1.2); load = 1; }  // full rev
+    else if (t < 4.6) { rpm = e.limiter - (e.limiter - e.idle) * Math.min(1, (t - 3.3) / 1.1); }              // let go: pops
+    else if (t > 5.6) { revStop(); }
+    if (t >= 3.1 && t < 3.3) rpm = e.limiter - (Math.floor(t * 30) % 2) * 600;                                 // bounce off the limiter
+    audio.set(rpm, load, true);
+  }
   $('gDrag').addEventListener('pointerdown', (e) => { $('gDrag').setPointerCapture(e.pointerId); garage && garage.onDown(e); });
   $('gDrag').addEventListener('pointermove', (e) => garage && garage.onMove(e));
   for (const ev of ['pointerup', 'pointercancel']) $('gDrag').addEventListener(ev, () => garage && garage.onUp());
@@ -515,6 +544,8 @@ import { createGarage } from './garage.js';
     let rSpec = spec, rRider = rivalRider(), rName = 'RIVAL';
     if (mode === 'ghost') { rSpec = BIKES.find((b) => b.id === opts.ghost.bike) || spec; rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
     if (mode === 'live') { rSpec = BIKES.find((b) => b.id === opts.opp.bike) || spec; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
+    bikeSound('me', spec);
+    bikeSound('rival', rSpec);
     dropVis(aVis);
     aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider);
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
@@ -1220,7 +1251,7 @@ import { createGarage } from './garage.js';
     autoQuality(raw);
     const t = now / 1000;
     if (game.screen === 'garage' && garage) {
-      audio.set(curBike().engine.idle, 0, false);
+      if (rev) revFrame(now); else audio.set(curBike().engine.idle, 0, false);
       audio.setRival(0, 0, 0); audio.setRoad(0, 0);
       garage.render(dt, t);
       return;

@@ -42,6 +42,17 @@
     return init.id;
   }
 
+  // engine sound presets (same ids as gaspol/js/sounds.js)
+  var SOUNDS = [
+    ['ex5', 'Kapcai stock (EX5, Wave, Kriss)'], ['kapcai_racing', 'Kapcai ekzos racing'], ['y15', 'Y15ZR / LC135 (4T 150, rev tinggi)'],
+    ['rs150', 'RS150 / Raider (DOHC 150)'], ['rxz', 'RXZ / 2-lejang (Y125Z, NSR, KR)'], ['thumper', 'Thumper besar (supermoto, adventure)'],
+    ['twin', 'Twin (street, naked, scrambler)'], ['vtwin', 'V-twin cruiser (dug-dug)'], ['inline4', '4 silinder superbike (wiii)']
+  ];
+  function soundSelect(id, cur) {
+    return '<div class="form-group"><label for="' + id + '">Engine sound</label><select class="input" id="' + id + '"><option value="">Auto (from the bike name)</option>' +
+      SOUNDS.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') +
+      '</select><span class="help-block">Players can hear it in the Garage</span></div>';
+  }
   function specFields(kind, s, p) {
     s = s || {};
     if (kind === 'bike') {
@@ -56,7 +67,7 @@
         '</div><div class="row-3">' +
         field(p + 'Rot', 'Turn model (degrees)', 'number', s.rotationY || 0, 'step="90" min="-180" max="180"', 'Only if it loads backwards') +
         field(p + 'Color', 'Accent colour', 'color', s.color || '#c8102e', '', '') +
-        '<div></div></div>';
+        soundSelect(p + 'Sound', s.sound) + '</div>';
     }
     if (kind === 'rider') return field(p + 'Height', 'Rider height (m)', 'number', s.height || 1.72, 'step="0.01" min="1.5" max="1.95"', '');
     return '';
@@ -67,7 +78,7 @@
   }
   function readSpec(kind, p) {
     var v = function (id) { var e = $(p + id); return e ? e.value : undefined; };
-    if (kind === 'bike') return { power: +v('Power'), topSpeed: +v('Top'), redline: +v('Red'), gears: +v('Gears'), shiftTime: +v('Shift'), length: +v('Len'), rotationY: +v('Rot'), color: v('Color') };
+    if (kind === 'bike') return { power: +v('Power'), topSpeed: +v('Top'), redline: +v('Red'), gears: +v('Gears'), shiftTime: +v('Shift'), length: +v('Len'), rotationY: +v('Rot'), color: v('Color'), sound: v('Sound') || undefined };
     if (kind === 'rider') return { height: +v('Height') };
     return {};
   }

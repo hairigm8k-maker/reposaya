@@ -17,6 +17,7 @@ export const BIKES = [
     accent: 0xf4f4f4,
     rim: 0x2a2a2e,
     engine: { idle: 1400, redline: 9500, limiter: 10000, power: 2.3 },
+    sound: 'ex5',
     gears: [0.30, 0.52, 0.76, 1.0],   // speed ratio per gear (1.0 = top gear)
     topSpeed: 38,          // m/s (about 137 km/h)
     drag: 0.0012,
@@ -43,6 +44,7 @@ export const BIKES = [
     accent: 0xf4f0e6,
     rim: 0xc8c8c8,
     engine: { idle: 1350, redline: 9200, limiter: 9700, power: 2.25 },
+    sound: 'kapcai_racing',
     gears: [0.28, 0.50, 0.74, 1.0],
     topSpeed: 36.5,        // about 131 km/h
     drag: 0.00125,

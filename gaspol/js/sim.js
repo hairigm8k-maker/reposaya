@@ -87,13 +87,29 @@ export function simulate(spec, seed, tape) {
 }
 
 // A shop bike from Admin, in the same shape as the built-in ones.
+// Engine sound for a bike with none set yet, guessed from its name.
+const SOUND_GUESS = [
+  [/rxz|2t\b|2-?stroke|two.?stroke|2.?lejang|y125|125z|nsr|kr150|tzm|vr150|lc ?2t/i, 'rxz'],
+  [/y15|y16|ysuku|lc135|lc ?135|135lc|r15/i, 'y15'],
+  [/rs150|rs ?150|raider|rsx|gsx.?150|sonic|satria/i, 'rs150'],
+  [/racing|ekzos|exhaust/i, 'kapcai_racing'],
+  [/cruiser|harley|chopper|bobber|v.?twin|vulcan|shadow|rebel/i, 'vtwin'],
+  [/sport|super|ninja|cbr|r1\b|r6\b|gsx.?r|panigale|police|polis|zx|hayabusa/i, 'inline4'],
+  [/street|naked|scrambler|twin|cafe|mt.?0|z\d00|duke/i, 'twin'],
+  [/endura|enduro|adventure|supermoto|dirt|trail|motard|crf|klx|dual/i, 'thumper']
+];
+export function guessSound(name) {
+  for (const [re, id] of SOUND_GUESS) if (re.test(name || '')) return id;
+  return 'ex5';
+}
+
 export function bikeFromItem(i) {
   const s = i.spec || {};
   const gears = s.gears === 5 ? [0.26, 0.43, 0.6, 0.8, 1.0] : [0.3, 0.52, 0.76, 1.0];
   const red = s.redline || 9500;
   const col = parseInt(String(s.color || '#c8102e').slice(1), 16);
   return {
-    id: i.slug, name: i.name, blurb: i.blurb || '', price: i.price, custom: true,
+    id: i.slug, name: i.name, blurb: i.blurb || '', price: i.price, custom: true, sound: s.sound || guessSound(i.name),
     style: 'kapcai', color: col, accent: 0xf4f4f4, rim: 0x2a2a2e,
     engine: { idle: 1400, redline: red, limiter: red + 500, power: s.power || 2.3 },
     gears, topSpeed: (s.topSpeed || 135) / 3.6, drag: 0.0012, shiftTime: s.shiftTime || 0.22,

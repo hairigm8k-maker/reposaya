@@ -6,7 +6,14 @@
 const WORKLET = new URL('./engine-worklet.js', import.meta.url).href;
 
 export class EngineAudio {
-  constructor() { this.ctx = null; this.muted = false; this.ready = false; }
+  constructor() { this.ctx = null; this.muted = false; this.ready = false; this.snd = { me: null, rival: null }; }
+
+  // engine type for the player ('me') or the rival: a preset from sounds.js
+  setSound(who, sound, redline) {
+    this.snd[who] = { sound, redline };
+    const v = this[who];
+    if (v && v.node) v.node.port.postMessage({ sound, redline });
+  }
 
   start() {
     if (this.ctx) { this.ctx.resume?.(); return; }
@@ -33,6 +40,7 @@ export class EngineAudio {
         c.audioWorklet.addModule(WORKLET).then(() => {
           this.me = this.voice(c, 0, 1);
           this.rival = this.voice(c, -0.55, 0.45);
+          for (const who of ['me', 'rival']) if (this.snd[who]) this[who].node.port.postMessage(this.snd[who]);
           this.ready = true;
         }).catch(() => this.fallback(c));
       } else this.fallback(c);
