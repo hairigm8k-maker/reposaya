@@ -82,10 +82,15 @@ export const api = {
   },
 
   // -> the server player for the saved token, or null. Throws on network errors.
+  // With no token saved (storage wiped) the server may still know this phone by
+  // its cookie: then it sends the token back and we keep it again.
   async signIn() {
-    if (!token) return null;
-    try { return (await call('me')).player; }
-    catch (e) { if (e.code === 'NO_PLAYER') { token = ''; ls.del(TOKEN_KEY); return null; } throw e; }
+    try {
+      const d = await call('me');
+      if (d.token && KEY_RE.test(d.token)) { token = d.token; ls.set(TOKEN_KEY, token); }
+      return d.player;
+    }
+    catch (e) { if (e.code === 'NO_PLAYER') { if (token) { token = ''; ls.del(TOKEN_KEY); } return null; } throw e; }
   },
 
   // Try the backend again after a failed start. -> player or null; sets online.

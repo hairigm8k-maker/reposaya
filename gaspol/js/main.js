@@ -660,6 +660,8 @@ import { createGarage } from './garage.js';
     if (!opts.key) $('nameIn').value = (player && player.name) || api.localName() || '';
     $('nameErr').textContent = opts.note || '';
     $('nameErr').classList.toggle('info', !!opts.note);
+    // a rider who already has a name can always back out without changing anything
+    $('nameCancel').hidden = !player;
     show('nameBox', true);
     setTimeout(() => $('nameIn').focus(), 50);
   }
@@ -675,6 +677,7 @@ import { createGarage } from './garage.js';
     $('nameKeyT').hidden = !api.online;
     $('nameErr').textContent = ''; $('nameErr').classList.remove('info');
   }
+  $('nameCancel').addEventListener('click', () => { if (player) show('nameBox', false); });
   $('nameKeyT').addEventListener('click', () => { nameMode($('nameForm').dataset.mode === 'key' ? 'name' : 'key'); $('nameIn').focus(); });
   $('nameForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -697,7 +700,9 @@ import { createGarage } from './garage.js';
     } catch (err) {
       gotBanned(err);
       $('nameErr').classList.remove('info');
-      $('nameErr').textContent = err.status === 409 ? 'That name is taken. If it is yours from another phone, use your rider key below.' : err.message;
+      $('nameErr').textContent = err.status === 409
+        ? (player ? 'That name is taken. Pick another one.' : 'That name is taken. If it is yours, tap "Use your rider key" below. Lost your key? Ask the GASPOL admin for a new one. Do not make a new rider.')
+        : err.message;
       btn.disabled = false; return;
     }
     btn.disabled = false;
@@ -1313,7 +1318,8 @@ import { createGarage } from './garage.js';
   const guard = () => { try { history.pushState({ gaspol: 1 }, ''); } catch {} };
   guard();
   addEventListener('popstate', () => {
-    if (!$('sheet').hidden) closeSheet();
+    if (!$('nameBox').hidden && player) show('nameBox', false);
+    else if (!$('sheet').hidden) closeSheet();
     else if (game.screen === 'garage') enterLobby();
     else if (game.screen === 'race' || game.screen === 'result') enterLobby();
     else if (game.screen === 'lobby') {

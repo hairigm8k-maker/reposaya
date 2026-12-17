@@ -605,3 +605,4 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
   .cta.online { font-size: 17px }
   .cta.start { font-size: 26px }
 }
+#nameForm .ghost { justify-self: stretch; min-height: 46px; font-size: 19px }

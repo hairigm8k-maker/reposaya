@@ -174,7 +174,7 @@
             : '<span class="badge badge-active">OK</span>';
           return '<tr><td class="vmid"><strong>' + esc(p.name) + '</strong></td><td class="vmid">' + esc(p.coins) + '</td><td class="vmid">' + esc(p.xp) + '</td><td class="vmid">' + esc(p.wins) + ' / ' + esc(p.races) + '</td><td class="small muted vmid">' + esc(ui.timeAgo ? ui.timeAgo(p.updated_at) : p.updated_at) + '</td>' +
             '<td class="vmid">' + status + '</td>' +
-            '<td class="text-right vmid" style="white-space:nowrap">' + b('gp-coins', 'Coins', '', p.id, nm) + ' ' + b('gp-rename', 'Rename', '', p.id, nm) + ' ' +
+            '<td class="text-right vmid" style="white-space:nowrap">' + b('gp-coins', 'Coins', '', p.id, nm) + ' ' + b('gp-rename', 'Rename', '', p.id, nm) + ' ' + b('gp-newkey', 'New key', '', p.id, nm) + ' ' +
             (p.banned ? b('gp-unban', 'Unban', 'btn-primary', p.id, nm) : b('gp-ban', 'Ban', 'btn-danger', p.id, nm)) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
     });
@@ -223,6 +223,19 @@
     } catch (e) { toast(e.message, 'error'); }
   };
 
+  AdminApp.actions['gp-newkey'] = async function (d) {
+    if (!confirm('Make a new rider key for ' + d.name + '?\n\nOnly do this when the rider asks. Their old key and every phone still signed in with it stop working.')) return;
+    try {
+      var r = ui.must(await ui.api('/api/admin/gaspol/players', { method: 'PATCH', body: { id: parseInt(d.id, 10), action: 'newkey' } }));
+      ui.openModal({
+        title: 'New key for ' + r.name, width: 520,
+        body: '<p>Send this key to the rider privately. In the game: tap <b>Use your rider key</b> on the name screen (or Settings, Rider key, Use a key) and paste it.</p>' +
+          '<input class="input mono" readonly value="' + esc(r.key) + '" onfocus="this.select()" style="width:100%">' +
+          '<p class="help-block">It is shown only now. Anyone with it can use this rider.</p>',
+        footer: '<button type="button" class="btn btn-primary" data-action="close-modal">Done</button>'
+      });
+    } catch (e) { toast(e.message, 'error'); }
+  };
   AdminApp.actions['gp-tab'] = function (d) { tab = d.kind; AdminApp.pageGaspol($('main')); };
 
   AdminApp.forms['gp-psearch'] = function () { reloadPlayers(); };

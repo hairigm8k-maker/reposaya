@@ -159,11 +159,29 @@ export function newToken() {
   return 'gp_' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+// The rider's token comes in a header; a cookie keeps a copy so a rider is not
+// lost when a phone or an in-app browser wipes its storage.
+const TOKEN_RE = /^gp_[0-9a-f]{48}$/;
+export const TOKEN_COOKIE = 'gp_tok';
+function cookieToken(request) {
+  const m = /(?:^|;\s*)gp_tok=([^;]+)/.exec(request.headers.get('Cookie') || '');
+  return m && TOKEN_RE.test(m[1]) ? m[1] : '';
+}
+export const tokenCookie = (token) =>
+  TOKEN_COOKIE + '=' + token + '; Path=/api/gaspol; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax';
+
+async function playerByToken(env, token) {
+  if (!TOKEN_RE.test(token)) return null;
+  return env.DB.prepare('SELECT * FROM gaspol_players WHERE token_hash = ?').bind(await hashPassword(token)).first();
+}
+// -> the player (with ._token, the token that matched) or null
 export async function playerFromRequest(env, request) {
-  const token = (request.headers.get('X-Gaspol-Token') || '').trim();
-  if (!/^gp_[0-9a-f]{48}$/.test(token)) return null;
-  const hash = await hashPassword(token);
-  return env.DB.prepare('SELECT * FROM gaspol_players WHERE token_hash = ?').bind(hash).first();
+  const head = (request.headers.get('X-Gaspol-Token') || '').trim();
+  let p = await playerByToken(env, head);
+  if (p) { p._token = head; return p; }
+  const c = cookieToken(request);
+  if (c && c !== head) { p = await playerByToken(env, c); if (p) { p._token = c; return p; } }
+  return null;
 }
 
 export function owned(p) {

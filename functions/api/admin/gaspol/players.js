@@ -1,12 +1,14 @@
 import { requireAdmin, logAdmin } from '../../../_admin.js';
 import { json } from '../../../_utils.js';
-import { ensureGaspolTables, cleanName, PERMA } from '../../../_gaspol.js';
+import { ensureGaspolTables, cleanName, PERMA, newToken } from '../../../_gaspol.js';
+import { hashPassword } from '../../../_utils.js';
 
 // GET   ?q=&banned=1   -> latest players (name search; banned only)
 // PATCH { id, coins_delta }                         -> give or take coins
 // PATCH { id, action: 'ban', days, reason, ip }      -> ban (days 0 = for good; ip also blocks new riders from their network)
 // PATCH { id, action: 'unban' }                     -> lift the ban and any network block it made
 // PATCH { id, action: 'rename', name }               -> change a rider's name
+// PATCH { id, action: 'newkey' }                     -> a new rider key for a rider who lost theirs
 export async function onRequestGet({ request, env }) {
   const guard = await requireAdmin(request, env);
   if (guard.error) return guard.error;
@@ -67,6 +69,14 @@ export async function onRequestPatch({ request, env }) {
       ]);
       await log('gaspol.unban', '');
       return json({ ok: true });
+    }
+
+    // a rider who lost their key: make a new one (the old key stops working)
+    if (b.action === 'newkey') {
+      const key = newToken();
+      await env.DB.prepare("UPDATE gaspol_players SET token_hash = ?, updated_at = datetime('now') WHERE id = ?").bind(await hashPassword(key), id).run();
+      await log('gaspol.newkey', p.name);
+      return json({ ok: true, key: key, name: p.name });
     }
 
     if (b.action === 'rename') {

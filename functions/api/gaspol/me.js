@@ -1,7 +1,7 @@
 import { json, hashPassword, authenticate } from '../../_utils.js';
 import {
   ensureGaspolTables, playerFromRequest, publicPlayer, needPlayer, newToken, cleanName, nameAllowed,
-  banOf, bannedResponse, ipHash, ipBan, inviterFor
+  banOf, bannedResponse, ipHash, ipBan, inviterFor, tokenCookie
 } from '../../_gaspol.js';
 
 // GET /api/gaspol/me  (header X-Gaspol-Token) -> the player
@@ -12,7 +12,11 @@ export async function onRequestGet({ request, env }) {
     if (!p) return needPlayer();
     const ip = await ipHash(request);
     if (ip && ip !== p.last_ip) await env.DB.prepare('UPDATE gaspol_players SET last_ip = ? WHERE id = ?').bind(ip, p.id).run();
-    return json({ ok: true, player: await publicPlayer(env, p) });
+    // found by the cookie only: hand the token back so the game keeps it again
+    const head = (request.headers.get('X-Gaspol-Token') || '').trim();
+    const out = { ok: true, player: await publicPlayer(env, p) };
+    if (p._token !== head) out.token = p._token;
+    return json(out, 200, { 'Set-Cookie': tokenCookie(p._token), 'Cache-Control': 'no-store' });
   } catch (err) {
     return json({ ok: false, error: err.message }, 500);
   }
@@ -37,7 +41,7 @@ export async function onRequestPost({ request, env }) {
       if (ib) return json({ ok: false, code: 'BANNED', ban: ib, error: 'New riders cannot be made from this network right now.' }, 403);
     }
     const taken = await env.DB.prepare('SELECT id FROM gaspol_players WHERE name = ?').bind(name).first();
-    if (taken && (!p || taken.id !== p.id)) return json({ ok: false, error: 'That name is taken. Try another.' }, 409);
+    if (taken && (!p || taken.id !== p.id)) return json({ ok: false, code: 'TAKEN', error: 'That name is taken. Try another.' }, 409);
 
     if (p) {
       await env.DB.prepare("UPDATE gaspol_players SET name = ?, updated_at = datetime('now') WHERE id = ?").bind(name, p.id).run();
@@ -53,7 +57,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare('INSERT INTO gaspol_players (token_hash, user_id, name, last_ip, referred_by) VALUES (?, ?, ?, ?, ?)')
       .bind(await hashPassword(token), userId, name, ip || null, inviter ? inviter.id : null).run();
     const np = await env.DB.prepare('SELECT * FROM gaspol_players WHERE name = ?').bind(name).first();
-    return json({ ok: true, token: token, player: await publicPlayer(env, np) });
+    return json({ ok: true, token: token, player: await publicPlayer(env, np) }, 200, { 'Set-Cookie': tokenCookie(token) });
   } catch (err) {
     return json({ ok: false, error: err.message }, 500);
   }
