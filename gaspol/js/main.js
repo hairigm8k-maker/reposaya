@@ -3,7 +3,9 @@ import { BIKES as BASE_BIKES, DIFFS, TRACK_LEN, LOCATIONS, BANNERS, RIDERS as BA
 import { createWorld } from './scene.js';
 import { BikeVisual, preloadGLB } from './bike.js';
 import { Rider, loadRiderGLTF } from './rider.js';
-import { createRacer, step, launch, shift, useNitro } from './physics.js';
+import { createRacer, step } from './physics.js';
+import { LIGHT_K, GREEN_K, drive, tapeDriver, tapeRecorder } from './sim.js';
+import { connectLive, shareLink, share, whatsapp } from './live.js';
 import { createAI, updateAI } from './ai.js';
 import { FX } from './fx.js';
 import { EngineAudio } from './audio.js';
@@ -50,7 +52,9 @@ import { createGarage } from './garage.js';
 
   const game = {
     screen: 'splash', phase: 'idle', clock: 0, light: 0, greenAt: 0, sched: [],
-    p: null, a: null, ai: null, shake: 0, endT: 0, seen: 0, starting: false, zoom: 0, launchGrade: ''
+    p: null, a: null, ai: null, shake: 0, endT: 0, seen: 0, starting: false, zoom: 0, launchGrade: '',
+    // multiplayer: mode 'ai' | 'ghost' | 'live'; k = sim step; rec = the player's inputs
+    mode: 'ai', opts: {}, k: 0, rec: null, queue: [], ghostDrv: null, rivalName: 'RIVAL', remote: null, liveResult: null, sentDone: false
   };
   const custom = {};   // bike id -> { buf, name } a GLB the player picked from disk
   const input = { gas: false };
@@ -195,7 +199,8 @@ import { createGarage } from './garage.js';
     $('bStart').disabled = false;
   }
 
-  function enterLobby() {
+  function enterLobby(leaveLive = true) {
+    if (leaveLive) liveStop();
     game.screen = 'lobby'; game.p = null; game.a = null; input.gas = false;
     dropVis(aVis); aVis = null;
     fx.clear();
@@ -204,6 +209,7 @@ import { createGarage } from './garage.js';
     show('hud', false); show('result', false); show('nameBox', false); show('garage', false); show('lobby', true);
     renderLobby();
     music.play('lobby');
+    if (pendingLink) setTimeout(handleLink, 300);
   }
 
   // ---------- garage ----------
@@ -273,15 +279,20 @@ import { createGarage } from './garage.js';
   // ---------- sheets ----------
   function openSheet(kind) {
     const body = $('sBody'); body.textContent = '';
-    const titles = { rider: 'Rider', records: 'Records', settings: 'Settings' };
+    const titles = { rider: 'Rider', records: 'Records', settings: 'Settings', online: 'Online' };
     $('sTitle').textContent = titles[kind];
     if (kind === 'rider') riderSheet(body);
     if (kind === 'records') recordsSheet(body);
     if (kind === 'settings') settingsSheet(body);
+    if (kind === 'online') onlineSheet(body);
     show('sheet', true);
     $('sClose').focus({ preventScroll: true });
   }
-  function closeSheet() { show('sheet', false); }
+  function closeSheet() {
+    if (sheetLive && !live.matched) { liveStop(); onlineView = 'menu'; }
+    sheetLive = false;
+    show('sheet', false);
+  }
 
   function riderSheet(body) {
     const wrap = el('div', 'cards');
@@ -325,7 +336,7 @@ import { createGarage } from './garage.js';
     body.append(h, lb);
     const rows = await api.leaderboard(curBike().id);
     if (!rows || !rows.length) { lb.appendChild(el('caption', '', 'No times yet. Be the first.')); return; }
-    rows.forEach((r, i) => { const tr = el('tr'); tr.append(el('td', '', `${i + 1}. ${r.name}`), el('td', '', r.et.toFixed(3) + ' s')); lb.appendChild(tr); });
+    ghostRows(lb, rows);
   }
 
   function settingsSheet(body) {
@@ -423,36 +434,50 @@ import { createGarage } from './garage.js';
   }
 
   // ---------- race ----------
-  async function startRace() {
-    if (game.starting) return;
-    game.starting = true;
+  // opts: { mode: 'ai' } | { mode: 'ghost', ghost } | { mode: 'live', opp: { name, bike, rider } }
+  async function prepareRace(opts = {}) {
+    sheetLive = false;
     closeSheet();
     audio.start(); applySfx();
     await locReady;
     const spec = curBike();
     if (!pVis || pVis.spec !== spec) await rebuildPreview();
+    const mode = opts.mode || 'ai';
+    let rSpec = spec, rRider = rivalRider(), rName = 'RIVAL';
+    if (mode === 'ghost') { rSpec = BIKES.find((b) => b.id === opts.ghost.bike) || spec; rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
+    if (mode === 'live') { rSpec = BIKES.find((b) => b.id === opts.opp.bike) || spec; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
     dropVis(aVis);
-    aVis = await makeVisual(spec, LANE_A, AI_COLOR, rivalRider());
+    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider);
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
     fx.clear();
-
     game.p = createRacer(spec);
-    game.a = createRacer(spec, DIFFS[settings.diff].perf);
-    game.ai = createAI(DIFFS[settings.diff], spec);
-    Object.assign(game, { phase: 'stage', clock: 0, light: 0, endT: 0, seen: 0, shake: 0, zoom: 0, launchGrade: '' });
-    // 3 - 2 - 1 - GO, one second apart
-    const t0 = 1.6;
-    game.sched = [t0, t0 + 1, t0 + 2];
-    game.greenAt = t0 + 3;
+    game.a = createRacer(rSpec, mode === 'ai' ? DIFFS[settings.diff].perf : 1, mode === 'ghost' ? opts.ghost.seed : undefined);
+    game.ai = mode === 'ai' ? createAI(DIFFS[settings.diff], rSpec) : null;
+    game.ghostDrv = mode === 'ghost' ? tapeDriver(opts.ghost.tape) : null;
+    Object.assign(game, { mode, opts, rivalName: rName, remote: null, liveResult: null, liveMsg: null });
+  }
+
+  async function startRace(opts = { mode: 'ai' }) {
+    if (game.starting) return;
+    game.starting = true;
+    try { await prepareRace(opts); beginRace(); }
+    finally { game.starting = false; }
+  }
+
+  function beginRace() {
+    const spec = game.p.spec;
+    Object.assign(game, { phase: 'stage', k: 0, clock: 0, light: 0, endT: 0, seen: 0, shake: 0, zoom: 0, launchGrade: '', queue: [], rec: tapeRecorder(), sentDone: false });
+    // 3 - 2 - 1 - GO, one second apart (steps fixed in sim.js so replays match)
+    game.greenAt = GREEN_K * DT;
     world.setTree(0);
     buildTacho(spec);
     $('tacho').classList.add('staged');
     $('bNitro').classList.remove('used');
     $('hName').textContent = player.name || 'YOU';
+    $('hRival').textContent = game.rivalName;
     camera.clearViewOffset();
     show('lobby', false); show('result', false); show('garage', false); show('hud', true);
     game.screen = 'race';
-    game.starting = false;
     music.play('race');
     msg('Get ready', 'warn', 'Hold GAS · keep the needle in the white LAUNCH zone');
   }
@@ -461,11 +486,9 @@ import { createGarage } from './garage.js';
     audio.start();
     const p = game.p;
     if (game.screen !== 'race' || !p || p.state !== 'racing') return;
-    const before = p.gear;
-    shift(p);
-    if (p.gear !== before) { game.shake = 0.2; audio.clunk(); }
+    game.queue.push('s');
   }
-  function pressNitro() { if (game.screen === 'race' && game.p) useNitro(game.p); }
+  function pressNitro() { if (game.screen === 'race' && game.p && game.p.state === 'racing') game.queue.push('n'); }
 
   const EVENTS = {
     launch: ['Great launch', 'good'], spin: ['Wheelspin!', 'warn'], bog: ['Bogged down', 'bad'],
@@ -485,103 +508,399 @@ import { createGarage } from './garage.js';
 
   function simStep(dt) {
     const g = game, p = g.p, a = g.a;
-    g.clock += dt;
+    g.k++;
+    g.clock = g.k * DT;
     if (g.phase === 'stage') {
       let l = 0;
-      for (const t of g.sched) if (g.clock >= t) l++;
+      for (const k of LIGHT_K) if (g.k >= k) l++;
       if (l !== g.light) {
         g.light = l;
         world.setTree(l); count(String(4 - l));
         audio.beep(620, 0.1);
       }
-      if (g.clock >= g.greenAt) {
-        // GO: the bike leaves on its own, launch quality comes from the revs held
+      if (g.k === GREEN_K) {
+        // GO: the bike leaves on its own (in drive()), launch quality comes from the revs held
         g.phase = 'race'; g.light = 4;
         world.setTree(4); count('GO!', 'go');
         audio.beep(1240, 0.35);
-        p.throttle = input.gas ? 1 : 0;
-        launch(p, g.clock);
         g.shake = 0.35;
         $('tacho').classList.remove('staged');
       }
     }
-    p.throttle = input.gas && p.state !== 'finished' && g.screen === 'race' ? 1 : 0;
-    updateAI(g.ai, a, g);
+    // the player's inputs for this step, recorded so the server can replay the race
+    const gas = !!(input.gas && g.screen === 'race');
+    const acts = g.queue.splice(0);
+    g.rec.gas(g.k, gas);
+    for (const c of acts) g.rec.act(g.k, c);
+    const gear0 = p.gear;
+    drive(p, g.k, gas, acts);
+    if (p.gear !== gear0) { g.shake = 0.2; audio.clunk(); }
     step(p, dt);
-    step(a, dt);
-    for (const r of [p, a]) {
+    // the rival: AI, a replayed ghost, or a live rider's snapshots
+    if (g.mode === 'ai') { updateAI(g.ai, a, g); step(a, dt); }
+    else if (g.mode === 'ghost') { g.ghostDrv.pre(a, g.k); step(a, dt); }
+    else remoteStep(a);
+    for (const r of g.mode === 'live' ? [p] : [p, a]) {
       if (r.state === 'racing' && r.x >= TRACK_LEN) {
         r.state = 'finished'; r.finishClock = g.clock; r.trapV = r.v; r.throttle = 0;
         if (r === p) { const won = a.state !== 'finished'; msg(won ? 'Finish!' : 'Finished', won ? 'good' : 'warn'); }
       }
     }
     if (g.screen === 'race') handleEvents();
+    if (g.mode === 'live' && g.screen === 'race') liveTick();
     if (g.phase === 'race' && !g.endT) {
       const pd = p.state === 'finished', ad = a.state === 'finished';
       if (pd && (ad || g.clock - p.finishClock > 4)) g.endT = g.clock + 1.6;
       else if (ad && !pd && g.clock - a.finishClock > 20) g.endT = g.clock + 0.3;
+      else if (g.mode === 'live' && !pd && g.clock - g.greenAt > 60) g.endT = g.clock + 0.3;
     }
     if (g.endT && g.clock >= g.endT && g.screen === 'race') showResult();
+  }
+
+  // ---------- live: snapshots out, the other rider's snapshots in ----------
+  const ST = { staged: 0, racing: 1, finished: 2 };
+  function liveTick() {
+    const g = game, p = g.p;
+    if (!live.conn) return;
+    if (g.k % 6 === 0 && !g.sentDone) {
+      live.conn.send({ t: 'st', k: g.k, x: +p.x.toFixed(2), v: +p.v.toFixed(2), a: +p.a.toFixed(2), rpm: Math.round(p.rpm), g: p.gear, s: ST[p.state], th: p.throttle, n: p.nitroT > 0 ? 1 : 0, sp: p.spinT > 0 ? 1 : 0, c: p.clutchT > 0 ? 1 : 0, fk: p.finishClock ? Math.round(p.finishClock / DT) : 0 });
+    }
+    if (p.state === 'finished' && !g.sentDone) sendDone();
+  }
+  function sendDone() {
+    if (game.sentDone || !live.conn) return;
+    game.sentDone = true;
+    live.conn.send({ t: 'done', seed: game.p.seed, tape: game.rec.tape });
+  }
+  function remoteStep(a) {
+    const s = game.remote;
+    if (!s) { a.rpm += (a.spec.engine.idle - a.rpm) * 0.05; return; }
+    const ahead = Math.min(0.5, Math.max(0, (game.k - s.k) * DT));
+    const tx = s.s === 2 ? s.x : s.x + s.v * ahead;
+    a.x += (tx - a.x) * 0.25;
+    a.v = s.v; a.a = s.a; a.gear = s.g; a.throttle = s.th;
+    a.rpm += (s.rpm - a.rpm) * 0.3;
+    a.nitroT = s.n ? 1 : 0; a.spinT = s.sp ? 1 : 0; a.clutchT = s.c ? 0.3 : 0;
+    a.topV = Math.max(a.topV, a.v);
+    a.state = ['staged', 'racing', 'finished'][s.s] || 'staged';
+    if (a.state !== 'staged' && a.launchClock === null) a.launchClock = game.greenAt;
+    if (a.state === 'finished' && !a.finishClock) { a.finishClock = (s.fk || game.k) * DT; a.trapV = s.v; }
   }
 
   async function showResult() {
     const g = game, p = g.p, a = g.a, spec = p.spec;
     g.screen = 'result';
     input.gas = false;
+    if (g.mode === 'live') sendDone();
     const pd = p.state === 'finished', ad = a.state === 'finished';
-    const win = pd && (!ad || p.finishClock < a.finishClock);
+    let win = pd && (!ad || p.finishClock < a.finishClock);
     const et = (r) => (r.state === 'finished' && r.launchClock !== null ? r.finishClock - r.launchClock : null);
-    const pET = et(p), aET = et(a);
+    let pET = et(p), aET = et(a), aTrap = ad ? a.trapV * 3.6 : null, aTop = a.topV * 3.6;
     const perfect = p.events.filter((e) => e === 'perfect').length;
-
-    let sub;
-    if (!pd) sub = 'You did not reach the finish line.';
-    else if (win && ad) sub = `You won by ${(a.finishClock - p.finishClock).toFixed(3)} s.`;
-    else if (win) sub = 'The rival never made it to the line.';
-    else sub = `You lost by ${(p.finishClock - a.finishClock).toFixed(3)} s.`;
+    let pa = a.events.filter((e) => e === 'perfect').length;
+    const launchOf = (r) => { const e = r.events.find((x) => ['launch', 'spin', 'bog', 'soft'].includes(x)); return e ? EVENTS[e][0] : '-'; };
+    let aLaunch = g.mode === 'live' ? '-' : launchOf(a);
+    const vsName = g.mode === 'ghost' ? g.rivalName + ' (ghost)' : g.mode === 'live' ? g.rivalName : 'Rival';
 
     const t = $('rTitle');
-    t.textContent = win ? 'Victory' : 'Defeat';
-    t.className = win ? 'win' : 'lose';
-    $('rSub').textContent = sub;
-    $('rMe').textContent = player.name || 'You';
-    const f = (x, d = 3) => (x === null || x === undefined ? '-' : x.toFixed(d));
-    const launchOf = (r) => { const e = r.events.find((x) => ['launch', 'spin', 'bog', 'soft'].includes(x)); return e ? EVENTS[e][0] : '-'; };
-    const tb = $('rBody'); tb.textContent = '';
-    const lr = el('tr'); lr.append(el('td', '', 'Launch'), el('td', '', launchOf(p)), el('td', '', launchOf(a)));
-    tb.appendChild(lr);
-    const rows = [
-      ['402 m time (s)', pET, aET, 3, true],
-      ['Trap speed (km/h)', pd ? p.trapV * 3.6 : null, ad ? a.trapV * 3.6 : null, 0, false],
-      ['Top speed (km/h)', p.topV * 3.6, a.topV * 3.6, 0, false]
-    ];
-    for (const [k, x, y, d, low] of rows) {
+    const paint = (sub) => {
+      t.textContent = win ? 'Victory' : 'Defeat';
+      t.className = win ? 'win' : 'lose';
+      $('rSub').textContent = sub;
+      $('rMe').textContent = player.name || 'You';
+      $('rOpp').textContent = vsName;
+      const f = (x, d = 3) => (x === null || x === undefined ? '-' : x.toFixed(d));
+      const tb = $('rBody'); tb.textContent = '';
+      const lr = el('tr'); lr.append(el('td', '', 'Launch'), el('td', '', launchOf(p)), el('td', '', aLaunch));
+      tb.appendChild(lr);
+      const rows = [
+        ['402 m time (s)', pET, aET, 3, true],
+        ['Trap speed (km/h)', pd ? p.trapV * 3.6 : null, aTrap, 0, false],
+        ['Top speed (km/h)', p.topV * 3.6, aTop, 0, false]
+      ];
+      for (const [k, x, y, d, low] of rows) {
+        const tr = el('tr');
+        const better = x !== null && y !== null && (low ? x < y : x > y);
+        tr.append(el('td', '', k), el('td', better ? 'w' : '', f(x, d)), el('td', '', f(y, d)));
+        tb.appendChild(tr);
+      }
       const tr = el('tr');
-      const better = x !== null && y !== null && (low ? x < y : x > y);
-      tr.append(el('td', '', k), el('td', better ? 'w' : '', f(x, d)), el('td', '', f(y, d)));
+      tr.append(el('td', '', 'Perfect shifts'), el('td', '', `${perfect} / ${spec.gears.length - 1}`), el('td', '', pa === null ? '-' : `${pa} / ${spec.gears.length - 1}`));
       tb.appendChild(tr);
-    }
-    const tr = el('tr');
-    const pa = a.events.filter((e) => e === 'perfect').length;
-    tr.append(el('td', '', 'Perfect shifts'), el('td', '', `${perfect} / ${spec.gears.length - 1}`), el('td', '', `${pa} / ${spec.gears.length - 1}`));
-    tb.appendChild(tr);
+    };
+    const subOf = () => {
+      if (!pd) return 'You did not reach the finish line.';
+      if (win && aET !== null) return `You beat ${vsName} by ${Math.abs(aET - pET).toFixed(3)} s.`;
+      if (win) return `${vsName} never made it to the line.`;
+      return aET !== null && pET !== null ? `${vsName} won by ${Math.abs(pET - aET).toFixed(3)} s.` : `${vsName} won.`;
+    };
+    if (g.mode === 'live') { pa = null; paint('Waiting for the official times…'); }
+    else paint(subOf());
+    $('bAgain').textContent = g.mode === 'live' ? (live.kind === 'room' && live.conn ? 'Rematch' : 'Find another') : 'Race again';
+    renderShare(spec.id);
     $('rXp').textContent = 'Saving…';
     show('hud', false); show('result', true);
     music.play('lobby');
     $('bAgain').focus({ preventScroll: true });
 
     const lv0 = level();
+    const rewardText = (r) => {
+      const lv1 = level();
+      return `+${r.coins} coins · +${r.xp} XP` + (r.record ? ' · New best!' : '') + (lv1 > lv0 ? ` · Level ${lv1}` : '');
+    };
+    if (g.mode === 'live') {
+      const m = g.liveMsg || await Promise.race([new Promise((res) => { g.liveResult = res; }), sleep(30000).then(() => null)]);
+      if (g.screen !== 'result') return;
+      if (!m) { $('rSub').textContent = 'No answer from the race server.'; $('rXp').textContent = ''; return; }
+      win = m.win;
+      pET = m.you.et; aET = m.opp ? m.opp.et : null; aTrap = m.opp && m.opp.finished ? m.opp.trap : null; aTop = m.opp ? m.opp.top : null; pa = m.opp ? m.opp.perfect : null;
+      let sub = subOf();
+      if (m.tie) sub = 'Dead heat. Same time to the thousandth.';
+      if (m.opp && m.opp.left && !m.opp.finished) sub = `${vsName} left the race.` + (win ? ' The win is yours.' : '');
+      paint(sub);
+      if (m.player) { player = m.player; }
+      $('rXp').textContent = m.reward ? rewardText(m.reward) : '';
+      renderShare(spec.id);
+      return;
+    }
     try {
-      const r = await api.race({ bike: spec.id, et: pET, trap: pd ? p.trapV * 3.6 : 0, win, finished: pd, perfect });
+      const r = await api.race({
+        bike: spec.id, rider: settings.rider, seed: p.seed, tape: g.rec.tape, mode: g.mode,
+        ghost: g.mode === 'ghost' ? g.opts.ghost.id : undefined, win,
+        et: pET, trap: pd ? p.trapV * 3.6 : 0, finished: pd, perfect
+      });
       if (r.player) player = r.player;
       if (r.reward) {
-        const lv1 = level();
-        $('rXp').textContent = `+${r.reward.coins} coins · +${r.reward.xp} XP` + (r.reward.record ? ' · New best!' : '') + (lv1 > lv0 ? ` · Level ${lv1}` : '');
+        if (g.mode === 'ghost' && r.reward.win !== win && pd) { win = r.reward.win; paint(subOf()); }
+        $('rXp').textContent = rewardText(r.reward) + (r.reward.note ? ' · ' + r.reward.note : '');
       } else $('rXp').textContent = 'Race too soon after the last one, no reward this time.';
+      renderShare(spec.id);
     } catch (e) {
       $('rXp').textContent = 'Could not save this race: ' + e.message;
     }
   }
+
+  // "Challenge" button: shares a link to race your best run on this bike
+  function renderShare(bike) {
+    const b = $('bShare');
+    const best = player && player.best && player.best[bike];
+    b.hidden = !(api.online && best && best.ghost);
+    if (!b.hidden) b.dataset.ghost = best.ghost;
+  }
+  async function shareGhost(id, bike) {
+    const b = bikeById(bike);
+    const best = player.best[bike];
+    const text = `I ran 402 m in ${best.et.toFixed(3)} s on the ${b.name} in GASPOL. Can you beat my ghost?`;
+    const url = shareLink({ g: id });
+    const r = await share(text, url);
+    if (r === 'copied') toast('Link copied. Paste it to a friend.');
+    else if (r === 'fail') window.open(whatsapp(text, url), '_blank', 'noopener');
+  }
+
+  function raceAgain() {
+    if (game.mode === 'ghost') return startRace(game.opts);
+    if (game.mode === 'live') {
+      if (live.kind === 'room' && live.conn) {
+        live.conn.send({ t: 'again' });
+        $('bAgain').disabled = true;
+        $('bAgain').textContent = 'Waiting for ' + game.rivalName;
+        return;
+      }
+      return quickMatch();
+    }
+    return startRace({ mode: 'ai' });
+  }
+
+  // ---------- live 1v1 ----------
+  const live = { conn: null, kind: null, room: '', opp: null, matched: false, timer: null, left: 0 };
+  let sheetLive = false;   // the Online sheet is showing a waiting screen
+  function liveStop(cancel = true) {
+    clearInterval(live.timer); live.timer = null;
+    if (cancel && live.kind === 'quick' && !live.matched && live.room) api.live('cancel', { room: live.room }).catch(() => {});
+    if (live.conn) live.conn.close();
+    Object.assign(live, { conn: null, kind: null, room: '', opp: null, matched: false });
+  }
+  const canOnline = () => {
+    if (!api.online) { toast('Online racing needs the game at hairiamri.buzz/gaspol.'); return false; }
+    if (!player || !api.token) { askName(); return false; }
+    return true;
+  };
+  function liveJoin(room, kind) {
+    live.kind = kind; live.room = room; live.matched = false;
+    live.conn = connectLive({ room, bike: settings.bike, rider: settings.rider }, onLive);
+  }
+  async function quickMatch() {
+    if (!canOnline()) return;
+    liveStop();
+    show('result', false);
+    if (game.screen !== 'lobby') enterLobby();
+    onlineView = 'quick'; openSheet('online');
+    let d;
+    try { d = await api.live('match'); }
+    catch (e) { toast(e.offline ? 'Live races are not available right now.' : e.message); return ghostFallback(); }
+    if (onlineView !== 'quick' || !sheetLive) return;
+    liveJoin(d.room, 'quick');
+    live.left = 12;
+    live.timer = setInterval(() => {
+      live.left--;
+      const c = $('qCount'); if (c) c.textContent = String(Math.max(0, live.left));
+      if (live.left <= 0 && !live.matched) { liveStop(); ghostFallback(); }
+    }, 1000);
+  }
+  async function ghostFallback() {
+    const g = await api.ghostNear(curBike().id, bestOf(curBike().id));
+    sheetLive = false;
+    if (g) { toast(`No riders online right now. Racing ${g.name}'s ghost.`); startRace({ mode: 'ghost', ghost: g }); }
+    else { toast('No riders online right now. Racing the AI.'); startRace({ mode: 'ai' }); }
+  }
+  async function createRoom() {
+    if (!canOnline()) return;
+    liveStop();
+    try { const d = await api.live('room'); liveJoin(d.room, 'room'); onlineView = 'room'; openSheet('online'); }
+    catch (e) { toast(e.offline ? 'Live races are not available right now.' : e.message); }
+  }
+  function joinRoom(code) {
+    if (!canOnline()) return;
+    code = String(code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(code)) { toast('Room codes have 5 letters and numbers.'); return; }
+    liveStop();
+    liveJoin(code, 'room');
+    onlineView = 'join'; openSheet('online');
+  }
+  async function onLive(m) {
+    if (m.t === 'opp') {
+      live.matched = true; live.opp = m;
+      clearInterval(live.timer); live.timer = null;
+      show('result', false);
+      $('bAgain').disabled = false;
+      if (game.screen === 'race') return;
+      if (game.screen !== 'lobby') enterLobby(false);
+      toast('vs ' + m.name + ' · getting ready');
+      game.starting = true;
+      try { await prepareRace({ mode: 'live', opp: m }); } finally { game.starting = false; }
+      if (live.conn) live.conn.send({ t: 'ready' });
+    } else if (m.t === 'go') {
+      if (game.mode === 'live' && game.p) beginRace();
+    } else if (m.t === 'ost') {
+      game.remote = m;
+    } else if (m.t === 'result') {
+      game.liveMsg = m;
+      if (game.liveResult) game.liveResult(m);
+    } else if (m.t === 'left') {
+      toast(m.name + ' left');
+      if (game.screen === 'result' && live.kind === 'room') { $('bAgain').disabled = false; $('bAgain').textContent = 'Find another'; live.kind = 'quick'; if (live.conn) live.conn.close(); live.conn = null; }
+      if (sheetLive && live.kind === 'room') openSheet('online');
+    } else if (m.t === 'again') {
+      if (game.screen === 'result') toast((live.opp ? live.opp.name : 'Your rival') + ' wants a rematch');
+    } else if (m.t === 'full') {
+      toast(m.error || 'That room is full.');
+      liveStop(false); if (sheetLive) { onlineView = 'menu'; openSheet('online'); }
+    } else if (m.t === 'closed') {
+      const was = live.conn; live.conn = null;
+      if (!was) return;
+      if (game.screen === 'race' && game.mode === 'live') toast('Connection lost. Finish the run, it still counts here.');
+      else if (sheetLive) { toast('Could not reach the race server.'); onlineView = 'menu'; openSheet('online'); }
+    }
+  }
+
+  // links: ?room=CODE (join a friend) and ?g=ID (race a ghost)
+  let pendingLink = (() => {
+    const q = new URLSearchParams(location.search);
+    const l = { room: q.get('room'), g: q.get('g') };
+    if (l.room || l.g) { try { history.replaceState(history.state, '', location.pathname); } catch {} return l; }
+    return null;
+  })();
+  async function handleLink() {
+    if (!pendingLink || !player) return;
+    const l = pendingLink; pendingLink = null;
+    if (!api.online) return;
+    if (l.room) return joinRoom(l.room);
+    if (l.g) {
+      try { const g = await api.ghost(l.g); challenge = g; onlineView = 'challenge'; openSheet('online'); }
+      catch (e) { toast(e.message); }
+    }
+  }
+  let challenge = null, onlineView = 'menu';
+
+  function onlineSheet(body) {
+    sheetLive = false;
+    if (!api.online) { body.appendChild(el('p', 'note', 'Online racing works when you play at hairiamri.buzz/gaspol.')); return; }
+    const v = onlineView;
+    if (v === 'quick') {
+      sheetLive = true;
+      const w = el('div', 'wait');
+      w.append(el('span', 'tagline', 'Quick match · ' + curBike().name), el('h3', '', 'Finding a rider'), el('b', 'big', ''), el('p', '', "If nobody is online, you race a real player's ghost."));
+      w.querySelector('b').id = 'qCount'; w.querySelector('b').textContent = String(live.left || 12);
+      w.appendChild(btn('ghost', 'Cancel', () => { liveStop(); onlineView = 'menu'; openSheet('online'); }));
+      body.appendChild(w); return;
+    }
+    if (v === 'room' || v === 'join') {
+      sheetLive = true;
+      const w = el('div', 'wait');
+      if (v === 'room') {
+        const url = shareLink({ room: live.room });
+        const text = `Race me in GASPOL. Room ${live.room}:`;
+        w.append(el('span', 'tagline', 'Your room'), el('b', 'code', live.room), el('p', '', 'Send this to a friend. The race starts when they join.'));
+        const row = el('div', 'row');
+        const wa = el('a', 'cta wa', 'WhatsApp'); wa.href = whatsapp(text, url); wa.target = '_blank'; wa.rel = 'noopener';
+        row.append(wa, btn('mini', 'Share link', async () => { const r = await share(text, url); if (r === 'copied') toast('Link copied.'); }));
+        w.appendChild(row);
+      } else w.append(el('span', 'tagline', 'Room ' + live.room), el('h3', '', 'Joining'));
+      w.appendChild(el('p', 'note', live.matched ? 'Rider found.' : 'Waiting for the other rider…'));
+      w.appendChild(btn('ghost', 'Cancel', () => { liveStop(); onlineView = 'menu'; openSheet('online'); }));
+      body.appendChild(w); return;
+    }
+    if (v === 'challenge' && challenge) {
+      const c = el('article', 'card on chal');
+      const cb = BIKES.find((b) => b.id === challenge.bike);
+      c.append(el('span', 'tagline', 'Challenge'), el('h3', '', challenge.name + ' · ' + challenge.et.toFixed(3) + ' s'), el('p', '', 'Their best 402 m run' + (cb ? ' on the ' + cb.name : '') + '. Beat the ghost.'));
+      const g = challenge;
+      const row = el('div', 'row'); row.appendChild(btn('mini', 'Race now', () => { onlineView = 'menu'; startRace({ mode: 'ghost', ghost: g }); }));
+      c.appendChild(row);
+      body.appendChild(c);
+    }
+    const cards = el('div', 'cards');
+    const card = (tag, title, text) => { const c = el('article', 'card'); c.append(el('span', 'tagline', tag), el('h3', '', title), el('p', '', text)); cards.appendChild(c); return c; };
+    const q = card('Live', 'Quick match', "Race a rider online right now. Nobody there in 12 seconds? You race a real player's ghost.");
+    const r1 = el('div', 'row'); r1.appendChild(btn('mini', 'Find a race', quickMatch)); q.appendChild(r1);
+    const f = card('Live', 'Race a friend', 'Make a room and send the code, or type the code a friend sent you.');
+    const r2 = el('div', 'row'); r2.appendChild(btn('mini', 'Make a room', createRoom)); f.appendChild(r2);
+    const form = el('form', 'join');
+    const inp = document.createElement('input'); inp.maxLength = 5; inp.placeholder = 'CODE'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Room code'); inp.autocapitalize = 'characters';
+    const jb = el('button', 'mini', 'Join'); jb.type = 'submit';
+    form.append(inp, jb);
+    form.addEventListener('submit', (e) => { e.preventDefault(); joinRoom(inp.value); });
+    f.appendChild(form);
+    const best = player && player.best && player.best[curBike().id];
+    const gc = card('Ghost', 'Your ghost', best && best.ghost ? `Your best ${best.et.toFixed(3)} s on the ${curBike().name}. Send it to a friend to beat.` : 'Finish a race on this bike and your best run becomes a ghost friends can race.');
+    if (best && best.ghost) { const r3 = el('div', 'row'); r3.appendChild(btn('mini', 'Challenge a friend', () => shareGhost(best.ghost, curBike().id))); gc.appendChild(r3); }
+    body.appendChild(cards);
+    ghostList(body);
+  }
+  async function ghostList(body) {
+    const h = el('h3', 'lbh', 'Ghosts to beat · ' + curBike().name);
+    const lb = el('table', 'tbl');
+    body.append(h, lb);
+    const rows = await api.leaderboard(curBike().id);
+    if (!rows || !rows.length) { lb.appendChild(el('caption', '', 'No ghosts on this bike yet.')); return; }
+    ghostRows(lb, rows);
+  }
+  function ghostRows(lb, rows) {
+    rows.forEach((r, i) => {
+      const tr = el('tr');
+      const td = el('td', 'go');
+      if (r.ghost && r.name !== player.name) {
+        const b = btn('mini', 'Race', async () => {
+          try { const g = await api.ghost(r.ghost); startRace({ mode: 'ghost', ghost: g }); } catch (e) { toast(e.message); }
+        });
+        b.setAttribute('aria-label', 'Race the ghost of ' + r.name);
+        td.appendChild(b);
+      }
+      tr.append(el('td', '', `${i + 1}. ${r.name}`), el('td', '', r.et.toFixed(3) + ' s'), td);
+      lb.appendChild(tr);
+    });
+  }
+  function btn(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
   // ---------- controls ----------
   const GAS = new Set(['ArrowUp', 'KeyW']), SHIFT = new Set(['Space', 'ArrowRight', 'KeyD']), NOS = new Set(['KeyN', 'ShiftLeft', 'ShiftRight']);
@@ -589,9 +908,9 @@ import { createGarage } from './garage.js';
     if (!$('nameBox').hidden) return;
     if (!$('sheet').hidden) { if (e.code === 'Escape') closeSheet(); return; }
     if (game.screen === 'garage') { if (e.code === 'Escape') enterLobby(); return; }
-    if (game.screen === 'lobby' && e.code === 'Enter' && document.activeElement === document.body) { startRace(); return; }
+    if (game.screen === 'lobby' && e.code === 'Enter' && document.activeElement === document.body) { startRace({ mode: 'ai' }); return; }
     if (game.screen === 'result') {
-      if (e.code === 'KeyR') startRace();
+      if (e.code === 'KeyR') raceAgain();
       if (e.code === 'Escape') enterLobby();
       return;
     }
@@ -600,7 +919,7 @@ import { createGarage } from './garage.js';
     else if (SHIFT.has(e.code)) { if (!e.repeat) pressShift(); e.preventDefault(); }
     else if (NOS.has(e.code)) { pressNitro(); e.preventDefault(); }
     else if (e.code === 'Escape') enterLobby();
-    else if (e.code === 'KeyR') startRace();
+    else if (e.code === 'KeyR' && game.mode === 'ai') startRace({ mode: 'ai' });
   });
   addEventListener('keyup', (e) => { if (GAS.has(e.code)) input.gas = false; });
   addEventListener('blur', () => { input.gas = false; });
@@ -619,8 +938,10 @@ import { createGarage } from './garage.js';
   $('bNitro').addEventListener('pointerdown', (e) => { e.preventDefault(); pressNitro(); });
   for (const b of [$('bShift'), $('bNitro')]) b.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  $('bStart').addEventListener('click', startRace);
-  $('bAgain').addEventListener('click', startRace);
+  $('bStart').addEventListener('click', () => startRace({ mode: 'ai' }));
+  $('bOnline').addEventListener('click', () => { if (!canOnline()) return; onlineView = challenge ? 'challenge' : 'menu'; openSheet('online'); });
+  $('bAgain').addEventListener('click', raceAgain);
+  $('bShare').addEventListener('click', () => shareGhost($('bShare').dataset.ghost, game.p.spec.id));
   $('bMenu').addEventListener('click', enterLobby);
   $('bQuit').addEventListener('click', enterLobby);
   // ---- full screen ----

@@ -329,6 +329,32 @@ svg { width: 1em; height: 1em; flex: none }
 .lbh { margin: 20px 0 8px; font: italic 900 22px/1 var(--cond); text-transform: uppercase; letter-spacing: .02em }
 .tbl caption { caption-side: bottom; padding: 10px 0; color: var(--mute); text-align: left }
 
+/* ---------- online ---------- */
+.gorow { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.6fr); gap: 10px }
+.gorow .cta { width: 100% }
+.cta.online { gap: 10px; padding: 0 14px; font-size: clamp(20px, 2.4vw, 28px); background: linear-gradient(180deg, #2f7dff, #1747b8); box-shadow: 0 6px 0 #0d2e7a }
+.cta.online svg { width: 1.05em; height: 1.05em }
+.wait { display: grid; justify-items: center; gap: 10px; padding: 18px 8px 8px; text-align: center }
+.wait .tagline { font: italic 800 14px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--red2) }
+.wait h3 { margin: 0; font: italic 900 34px/1 var(--cond); text-transform: uppercase }
+.wait .big { font: italic 900 72px/1 var(--cond); color: var(--gold) }
+.wait .code { padding: 8px 22px; background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.35); font: italic 900 56px/1 var(--cond); letter-spacing: .14em; user-select: all; -webkit-user-select: all }
+.wait p { margin: 0; color: var(--mute); max-width: 420px }
+.wait .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
+.wait .ghost { margin-top: 6px }
+.cta.wa { min-height: 44px; padding: 0 22px; font-size: 20px; background: linear-gradient(180deg, #2fd16b, #128c3e); box-shadow: 0 5px 0 #0b5e29; text-decoration: none }
+.note { color: var(--mute) }
+form.join { display: flex; gap: 8px; margin-top: 4px }
+form.join input { width: 7.5em; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font: italic 900 22px/1 var(--cond); letter-spacing: .12em; text-transform: uppercase }
+form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
+.card.chal { margin-bottom: 14px; border-color: var(--gold) }
+.card.chal .tagline { color: var(--gold) }
+.tbl td.go { width: 1%; white-space: nowrap }
+.tbl td.go .mini { min-height: 34px }
+.ghost.share { display: inline-flex; align-items: center; justify-content: center; gap: 8px }
+.ghost.share svg { width: 20px; height: 20px }
+.ghost.share[hidden] { display: none }
+
 /* ---------- short landscape phones (last, so it wins) ---------- */
 @media (max-height: 460px) and (orientation: landscape) {
   .logo.small { font-size: 32px }
@@ -349,6 +375,8 @@ svg { width: 1em; height: 1em; flex: none }
   .go { gap: 6px }
   .sel { height: 40px } .sel.thin { height: 34px }
   .go .cta { min-height: 52px }
+  .cta.online { font-size: 19px; padding: 0 8px; gap: 6px }
+  .wait .big { font-size: 52px } .wait .code { font-size: 40px } .wait h3 { font-size: 26px }
   .gauge { width: clamp(310px, 38vw, 440px) }
   .shift { width: 104px; height: 104px }
   .rpads { width: 160px; height: 172px }
@@ -388,7 +416,8 @@ svg { width: 1em; height: 1em; flex: none }
   .res th, .res td { padding: 5px 4px }
   .res td { font-size: 17px } .res td:first-child { font-size: 13px }
   .xpgain { grid-column: 1; margin: 4px 0 0; font-size: 18px }
-  .res .btns { grid-column: 1; margin-top: 10px; flex-direction: column; flex-wrap: nowrap }
-  .res .btns .cta { flex: 0 0 auto; min-height: 46px; font-size: 22px }
-  .res .btns .ghost { min-height: 40px }
+  .res .btns { grid-column: 1; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  .res .btns .cta { grid-column: 1 / -1; min-height: 46px; font-size: 22px }
+  .res .btns .ghost { min-height: 40px; padding: 0 10px; font-size: 18px }
+  .res .btns .share[hidden] + .ghost { grid-column: 1 / -1 }
 }

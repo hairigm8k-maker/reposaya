@@ -1,0 +1,28 @@
+name = "gaspol-live"
+main = "index.js"
+compatibility_date = "2024-09-23"
+workers_dev = false
+
+# Same database as the site (Pages) so players, coins and records are shared.
+[[d1_databases]]
+binding = "DB"
+database_name = "sitehost-db"
+database_id = "561e4496-0b28-4a3c-a4fa-4d84f156add9"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "MATCH"
+class_name = "Match"
+
+# SQLite-backed Durable Objects work on the Workers free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Match"]
+
+# Runs in front of the Pages site for this path only.
+[[routes]]
+pattern = "hairiamri.buzz/api/gaspol/live*"
+zone_name = "hairiamri.buzz"

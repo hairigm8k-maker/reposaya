@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800;1,900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1843cd2514">
+<link rel="stylesheet" href="css/style.css?v=021db03f50">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/build/three.module.js",
@@ -43,6 +43,8 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
     <symbol id="i-nos" viewBox="0 0 24 24"><path d="M9 2h6v3h-1v2.2a5 5 0 0 1 3 4.6V20a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8.2a5 5 0 0 1 3-4.6V5H9z" fill="currentColor"/><path d="M9.5 13h5v5h-5z" fill="#0b0c10" opacity=".45"/></symbol>
+    <symbol id="i-online" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="5.5" r="2.6" fill="currentColor"/><circle cx="18" cy="18.5" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4M8.3 13.2l7.4 4" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -128,7 +130,10 @@
         <span>Rival <b id="dName">Normal</b></span>
         <button type="button" class="arr" id="dNext" aria-label="Harder rival"><svg><use href="#i-right"/></svg></button>
       </div>
-      <button type="button" class="cta start" id="bStart">Start race <svg><use href="#i-right"/></svg><svg><use href="#i-right"/></svg></button>
+      <div class="gorow">
+        <button type="button" class="cta online" id="bOnline"><svg><use href="#i-online"/></svg>Online</button>
+        <button type="button" class="cta start" id="bStart">Start race <svg><use href="#i-right"/></svg><svg><use href="#i-right"/></svg></button>
+      </div>
     </div>
   </section>
 
@@ -166,7 +171,7 @@
   <!-- ============ HUD ============ -->
   <div id="hud" hidden>
     <div class="plate me"><span class="hel"><svg><use href="#i-helmet"/></svg></span><b id="hName">RIDER_01</b></div>
-    <div class="plate rival"><b>RIVAL</b><span class="hel"><svg><use href="#i-helmet"/></svg></span></div>
+    <div class="plate rival"><b id="hRival">RIVAL</b><span class="hel"><svg><use href="#i-helmet"/></svg></span></div>
     <div class="track">
       <svg class="fl"><use href="#i-flag"/></svg>
       <div class="line"><i id="mP"></i><i id="mA"></i><span>402 M</span></div>
@@ -199,12 +204,13 @@
       <h2 id="rTitle">Victory</h2>
       <p id="rSub"></p>
       <table>
-        <thead><tr><th></th><th id="rMe">You</th><th>Rival</th></tr></thead>
+        <thead><tr><th></th><th id="rMe">You</th><th id="rOpp">Rival</th></tr></thead>
         <tbody id="rBody"></tbody>
       </table>
       <p class="xpgain" id="rXp"></p>
       <div class="btns">
         <button id="bAgain" type="button" class="cta">Race again</button>
+        <button id="bShare" type="button" class="ghost share" hidden><svg><use href="#i-share"/></svg>Challenge</button>
         <button id="bMenu" type="button" class="ghost">Lobby</button>
       </div>
     </div>
@@ -218,6 +224,6 @@
     <button id="rFs" type="button" class="cta fsbtn"><svg><use href="#i-expand"/></svg><span>Full screen</span></button>
   </div>
 </div>
-<script type="module" src="js/main.js?v=1843cd2514"></script>
+<script type="module" src="js/main.js?v=021db03f50"></script>
 </body>
 </html>

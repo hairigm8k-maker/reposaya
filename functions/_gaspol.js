@@ -2,6 +2,7 @@
 // Files (GLB models, banner images) live in D1 like the login banners, split
 // into chunks because one D1 value is capped at 2 MB.
 import { hashPassword, json } from './_utils.js';
+import { simulate, cleanTape, bikeFromItem, builtinBike } from '../gaspol/js/sim.js';
 
 export const CHUNK_BYTES = 1536 * 1024;
 export const FILE_MAX_BYTES = 24 * 1024 * 1024;
@@ -70,6 +71,18 @@ export async function ensureGaspolTables(env) {
       ready INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS gaspol_ghosts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      player_id INTEGER NOT NULL,
+      bike TEXT NOT NULL,
+      rider TEXT NOT NULL DEFAULT 'drag',
+      seed INTEGER NOT NULL,
+      tape TEXT NOT NULL,
+      et REAL NOT NULL,
+      trap REAL NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (player_id, bike)
+    )`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS gaspol_chunks (
       file_id INTEGER NOT NULL,
       idx INTEGER NOT NULL,
@@ -100,9 +113,11 @@ export function owned(p) {
 }
 
 export async function publicPlayer(env, p) {
-  const { results } = await env.DB.prepare('SELECT bike, et, trap FROM gaspol_records WHERE player_id = ?').bind(p.id).all();
+  const { results } = await env.DB.prepare(
+    'SELECT r.bike, r.et, r.trap, g.id AS ghost FROM gaspol_records r LEFT JOIN gaspol_ghosts g ON g.player_id = r.player_id AND g.bike = r.bike WHERE r.player_id = ?'
+  ).bind(p.id).all();
   const best = {};
-  for (const r of results || []) best[r.bike] = { et: r.et, trap: r.trap };
+  for (const r of results || []) best[r.bike] = { et: r.et, trap: r.trap, ghost: r.ghost || null };
   return {
     name: p.name, coins: p.coins, xp: p.xp, wins: p.wins, races: p.races,
     owned: Array.from(new Set(STARTER.concat(owned(p)))), best: best
@@ -133,4 +148,76 @@ export async function priceOf(env, key) {
   if (Object.prototype.hasOwnProperty.call(builtin, m[2])) return builtin[m[2]];
   const row = await env.DB.prepare('SELECT price FROM gaspol_items WHERE kind = ? AND slug = ? AND active = 1').bind(m[1], m[2]).first();
   return row ? Number(row.price) || 0 : null;
+}
+
+// ---------- races ----------
+// Bike spec for the sim: built-in, or a shop bike from Admin.
+export async function bikeSpec(env, bike) {
+  const b = builtinBike(bike);
+  if (b) return b;
+  const row = await env.DB.prepare("SELECT slug, name, price, spec FROM gaspol_items WHERE kind = 'bike' AND slug = ?").bind(bike).first();
+  if (!row) return null;
+  let spec = {};
+  try { spec = JSON.parse(row.spec || '{}'); } catch (e) { spec = {}; }
+  return bikeFromItem({ slug: row.slug, name: row.name, price: row.price, spec: spec });
+}
+
+export function ownsBike(p, bike) {
+  const key = 'bike:' + bike;
+  return owned(p).indexOf(key) >= 0 || STARTER.indexOf(key) >= 0;
+}
+
+export const cleanRider = (r) => (/^[a-zA-Z0-9_-]{1,40}$/.test(String(r || '')) ? String(r) : 'drag');
+
+// Replays a posted race. -> sim result, or null when the tape is not valid
+export function replay(spec, seed, tape) {
+  const t = cleanTape(tape);
+  const sd = Number(seed);
+  if (!t || !Number.isInteger(sd) || sd < 0 || sd > 4294967295) return null;
+  return Object.assign(simulate(spec, sd, t), { tape: t, seed: sd });
+}
+
+// Pays out one race and keeps the record and ghost. sim: from replay() or null.
+export async function settleRace(env, p, o) {
+  const sim = o.sim;
+  const valid = !!(sim && sim.finished && sim.et >= 8 && sim.et <= 90);
+  const win = valid && !!o.win;
+  const perfect = sim ? Math.min(6, sim.perfect) : 0;
+  let record = false;
+  if (valid) {
+    const prev = await env.DB.prepare('SELECT et FROM gaspol_records WHERE player_id = ? AND bike = ?').bind(p.id, o.bike).first();
+    if (!prev || sim.et < prev.et) {
+      record = true;
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO gaspol_records (player_id, bike, et, trap, created_at) VALUES (?, ?, ?, ?, datetime('now')) " +
+          'ON CONFLICT(player_id, bike) DO UPDATE SET et = excluded.et, trap = excluded.trap, created_at = excluded.created_at'
+        ).bind(p.id, o.bike, sim.et, sim.trap),
+        env.DB.prepare(
+          "INSERT INTO gaspol_ghosts (player_id, bike, rider, seed, tape, et, trap, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) " +
+          'ON CONFLICT(player_id, bike) DO UPDATE SET rider = excluded.rider, seed = excluded.seed, tape = excluded.tape, et = excluded.et, trap = excluded.trap, created_at = excluded.created_at'
+        ).bind(p.id, o.bike, cleanRider(o.rider), sim.seed, JSON.stringify(sim.tape), sim.et, sim.trap)
+      ]);
+    }
+  }
+  const live = o.mode === 'live';
+  const coins = (valid ? 40 : 5) + (win ? (live ? 150 : 100) : 0) + perfect * 10 + (record ? 50 : 0);
+  const xp = (valid ? 60 : 10) + (win ? (live ? 160 : 120) : 0) + perfect * 15 + (record ? 50 : 0);
+  await env.DB.prepare(
+    "UPDATE gaspol_players SET coins = coins + ?, xp = xp + ?, wins = wins + ?, races = races + 1, last_race_at = ?, updated_at = datetime('now') WHERE id = ?"
+  ).bind(coins, xp, win ? 1 : 0, Date.now(), p.id).run();
+  const np = await env.DB.prepare('SELECT * FROM gaspol_players WHERE id = ?').bind(p.id).first();
+  return { reward: { coins: coins, xp: xp, record: record, win: win, et: valid ? sim.et : null }, player: await publicPlayer(env, np) };
+}
+
+export async function ghostById(env, id) {
+  return env.DB.prepare(
+    'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id WHERE g.id = ?'
+  ).bind(id).first();
+}
+
+export function publicGhost(g) {
+  let tape = [];
+  try { tape = JSON.parse(g.tape); } catch (e) { tape = []; }
+  return { id: g.id, name: g.name, bike: g.bike, rider: g.rider, seed: g.seed, tape: tape, et: g.et, trap: g.trap };
 }

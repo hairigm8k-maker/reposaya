@@ -1,7 +1,8 @@
 // Talks to the HairiHosting backend (/api/gaspol/*). With no backend (local
 // testing on a plain static server) the same calls run against localStorage,
 // so the game always works; only the online version keeps coins safe.
-import { BIKES, RIDERS, PRICES, START_COINS, WHEEL_F, WHEEL_R } from './config.js';
+import { BIKES, RIDERS, PRICES, START_COINS } from './config.js';
+import { bikeFromItem } from './sim.js';
 
 const TOKEN_KEY = 'gaspol-token';
 const LOCAL_KEY = 'gaspol-local';
@@ -11,10 +12,13 @@ let online = false;
 let token = localStorage.getItem(TOKEN_KEY) || '';
 
 async function call(path, opts = {}) {
+  return callAt('/api/gaspol/' + path, opts);
+}
+async function callAt(url, opts = {}) {
   const init = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
   if (token) init.headers['X-Gaspol-Token'] = token;
   if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
-  const r = await fetch('/api/gaspol/' + path, init);
+  const r = await fetch(url, init);
   const type = r.headers.get('Content-Type') || '';
   if (!type.includes('json')) throw Object.assign(new Error('offline'), { offline: true });
   const d = await r.json();
@@ -45,6 +49,7 @@ function priceOf(key, catalog) {
 
 export const api = {
   get online() { return online; },
+  get token() { return token; },
 
   // -> { player | null, catalog: [] }
   async boot() {
@@ -85,7 +90,7 @@ export const api = {
     return local.write(p);
   },
 
-  // r: { bike, et, trap, win, finished, perfect } -> { player, reward }
+  // r: { bike, rider, seed, tape, mode, ghost, win, et, trap, finished, perfect } -> { player, reward, rival }
   async race(r) {
     if (online) {
       try { return await call('race', { method: 'POST', body: r }); }
@@ -102,6 +107,15 @@ export const api = {
     return { player: local.write(p), reward: { coins, xp, record } };
   },
 
+  async ghost(id) { return (await call('ghost?id=' + encodeURIComponent(id))).ghost; },
+  async ghostNear(bike, et) {
+    if (!online) return null;
+    try { return (await call('ghost?bike=' + encodeURIComponent(bike) + '&near=' + (et || 0))).ghost; } catch { return null; }
+  },
+  async me() { const d = await call('me'); return d.player; },
+  // live 1v1 (Worker): 'match' | 'room' | 'cancel'
+  async live(op, body) { return callAt('/api/gaspol/live/' + op, { method: 'POST', body: body || {} }); },
+
   async leaderboard(bike) {
     if (!online) return null;
     try { return (await call('leaderboard?bike=' + encodeURIComponent(bike))).rows; } catch { return null; }
@@ -110,20 +124,7 @@ export const api = {
 
 // Shop items from Admin turned into the same shape as the built-in config.
 export function catalogBikes(catalog) {
-  return catalog.filter((i) => i.kind === 'bike').map((i) => {
-    const s = i.spec || {};
-    const gears = s.gears === 5 ? [0.26, 0.43, 0.6, 0.8, 1.0] : [0.3, 0.52, 0.76, 1.0];
-    const red = s.redline || 9500;
-    const col = parseInt(String(s.color || '#c8102e').slice(1), 16);
-    return {
-      id: i.slug, name: i.name, blurb: i.blurb || '', price: i.price, custom: true,
-      style: 'kapcai', color: col, accent: 0xf4f4f4, rim: 0x2a2a2e,
-      engine: { idle: 1400, redline: red, limiter: red + 500, power: s.power || 2.3 },
-      gears, topSpeed: (s.topSpeed || 135) / 3.6, drag: 0.0012, shiftTime: s.shiftTime || 0.22,
-      wheelR: 0.29, wheelbase: 1.24,
-      model: { url: i.url, length: s.length || 1.92, rotationY: s.rotationY || 0, wheelFront: WHEEL_F, wheelRear: WHEEL_R, exhaust: ['exhaust', 'ekzos', 'muffler'], withRider: false }
-    };
-  });
+  return catalog.filter((i) => i.kind === 'bike').map(bikeFromItem);
 }
 export function catalogRiders(catalog) {
   return catalog.filter((i) => i.kind === 'rider').map((i) => ({ id: i.slug, name: i.name, blurb: i.blurb || '', url: i.url, height: (i.spec || {}).height || 1.72, price: i.price, custom: true }));

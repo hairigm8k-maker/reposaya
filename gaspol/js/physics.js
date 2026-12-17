@@ -1,5 +1,19 @@
-// Fizik drag: tiada Three.js di sini, jadi boleh diuji dengan Node.
-// Kod ini juga yang akan dipakai server bila mod online ditambah.
+// Drag physics. No Three.js here: the same file runs in the browser, in Pages
+// Functions and in the live-race Worker, so a race can be replayed exactly.
+// Everything random comes from the racer's own seeded generator.
+
+// mulberry32: small, fast, identical in every JS engine
+export function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const newSeed = () => (Math.random() * 4294967296) >>> 0;
 
 export function torque(n) {
   const x = Math.max(0, n);
@@ -7,9 +21,9 @@ export function torque(n) {
   return 0.5 + 0.5 * rise - (x > 0.8 ? (x - 0.8) * 1.1 : 0);
 }
 
-export function createRacer(spec, perf = 1) {
+export function createRacer(spec, perf = 1, seed = newSeed()) {
   return {
-    spec, perf, x: 0, v: 0, a: 0, rpm: spec.engine.idle, gear: 0,
+    spec, perf, seed, rand: rng(seed), x: 0, v: 0, a: 0, rpm: spec.engine.idle, gear: 0,
     state: 'staged', throttle: 0, shiftT: 0, nitro: 1, nitroT: 0,
     spinT: 0, bogT: 0, boostT: 0, clutchN: 0, clutchT: 0, limT: 0,
     launchClock: null, finishClock: null, trapV: 0, topV: 0, jump: false, events: []
@@ -88,6 +102,6 @@ export function step(r, dt) {
   r.x += r.v * dt;
   r.topV = Math.max(r.topV, r.v);
   let target = Math.max(e.idle, n * e.redline);
-  if (r.state === 'racing' && r.throttle && r.shiftT <= 0 && wheelN >= lim - 0.02) target -= Math.random() * 400;
+  if (r.state === 'racing' && r.throttle && r.shiftT <= 0 && wheelN >= lim - 0.02) target -= r.rand() * 400;
   r.rpm += (target - r.rpm) * Math.min(1, dt * 18);
 }
