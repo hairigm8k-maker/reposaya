@@ -109,18 +109,15 @@ import { createGarage } from './garage.js';
     try { return new Rider(await loadRiderGLTF(r.url), { height: r.height || 1.72 }); }
     catch (e) { console.warn(e); return null; }
   }
-  // wait (ms): how long to hold the race for the models. Past that the bike
-  // starts on its built-in model and the downloaded one swaps in when ready.
-  async function makeVisual(spec, lane, color, rider, wait = Infinity) {
+  async function makeVisual(spec, lane, color, rider) {
     const v = new BikeVisual(scene, spec, lane, color);
     const c = custom[spec.id];
     const src = c ? c.buf : spec.model && spec.model.url;
-    const all = Promise.all([
-      src ? v.loadGLB(src).catch((e) => { console.warn(e); if (wait === Infinity) toast('Bike model failed to load. Using the built-in model.'); }) : null,
-      makeRider(rider).then((rd) => { if (rd) v.setRider(rd); })
+    const [, rd] = await Promise.all([
+      src ? v.loadGLB(src).catch((e) => { console.warn(e); toast('Bike model failed to load. Using the built-in model.'); }) : null,
+      makeRider(rider)
     ]);
-    if (wait === Infinity) await all;
-    else await Promise.race([all, new Promise((r) => setTimeout(r, wait))]);
+    if (rd) v.setRider(rd);
     return v;
   }
   const dropVis = (v) => { if (v) scene.remove(v.root); };
@@ -500,7 +497,7 @@ import { createGarage } from './garage.js';
     if (mode === 'ghost') { rSpec = BIKES.find((b) => b.id === opts.ghost.bike) || spec; rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
     if (mode === 'live') { rSpec = BIKES.find((b) => b.id === opts.opp.bike) || spec; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
     dropVis(aVis);
-    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider, mode === 'ai' ? Infinity : 3000);
+    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider);
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
     fx.clear();
     game.p = createRacer(spec);
@@ -769,38 +766,9 @@ import { createGarage } from './garage.js';
   let sheetLive = false;   // the Online sheet is showing a waiting screen
   function liveStop(cancel = true) {
     clearInterval(live.timer); live.timer = null;
-    clearTimeout(live.readyT);
     if (cancel && live.kind === 'quick' && !live.matched && live.room) api.live('cancel', { room: live.room }).catch(() => {});
     if (live.conn) live.conn.close();
     Object.assign(live, { conn: null, kind: null, room: '', opp: null, matched: false });
-    vsHide();
-  }
-
-  // ---------- match found: the VS screen ----------
-  let vsT = [], vsOn = false;
-  function vsShow(opp) {
-    const v = $('vs');
-    vsT.forEach(clearTimeout); vsT = [];
-    $('vsMe').textContent = player.name || 'YOU';
-    $('vsMeBike').textContent = curBike().name;
-    $('vsOp').textContent = opp.name || 'RIVAL';
-    $('vsOpBike').textContent = (BIKES.find((b) => b.id === opp.bike) || curBike()).name;
-    for (const id of ['vsMe', 'vsOp']) $(id).classList.toggle('long', $(id).textContent.length > 8);
-    vsStatus('Loading the start line…');
-    v.hidden = false; vsOn = true;
-    restart(v, 'on');
-    audio.start();
-    audio.whoosh();
-    vsT.push(setTimeout(() => { audio.impact(); try { navigator.vibrate && navigator.vibrate([40, 30, 90]); } catch {} }, 520));
-  }
-  const vsStatus = (t) => { $('vsStatus').textContent = t; };
-  function vsHide() {
-    const v = $('vs');
-    vsOn = false;
-    if (v.hidden) return;
-    vsT.forEach(clearTimeout); vsT = [];
-    v.classList.add('out');
-    vsT.push(setTimeout(() => { v.hidden = true; v.className = ''; }, 380));
   }
   // Ready for online? Reconnects after a failed start and signs up riders who
   // only played offline, so nobody is asked for a name they already gave.
@@ -849,19 +817,11 @@ import { createGarage } from './garage.js';
       if (live.left <= 0 && !live.matched) { liveStop(); ghostFallback(); }
     }, 1000);
   }
-  async function ghostFallback(why = 'No riders online right now.') {
-    const g = await api.ghostNear(curBike().id, bestOf(curBike().id)).catch(() => null);
+  async function ghostFallback() {
+    const g = await api.ghostNear(curBike().id, bestOf(curBike().id));
     sheetLive = false;
-    if (g) { toast(`${why} Racing ${g.name}'s ghost.`); startRace({ mode: 'ghost', ghost: g }); }
-    else { toast(`${why} Racing the AI.`); startRace({ mode: 'ai' }); }
-  }
-  // the live race could not start: quick match falls back to a ghost, a room goes back to the lobby
-  function liveGiveUp(why) {
-    const kind = live.kind;
-    liveStop(false);
-    enterLobby();
-    if (kind === 'quick') ghostFallback(why);
-    else toast(why);
+    if (g) { toast(`No riders online right now. Racing ${g.name}'s ghost.`); startRace({ mode: 'ghost', ghost: g }); }
+    else { toast('No riders online right now. Racing the AI.'); startRace({ mode: 'ai' }); }
   }
   async function createRoom() {
     if (!(await canOnline())) return;
@@ -885,28 +845,12 @@ import { createGarage } from './garage.js';
       $('bAgain').disabled = false;
       if (game.screen === 'race') return;
       if (game.screen !== 'lobby') enterLobby(false);
-      sheetLive = false; closeSheet();
-      vsShow(m);
-      const t0 = performance.now();
+      toast('vs ' + m.name + ' · getting ready');
       game.starting = true;
-      try { await prepareRace({ mode: 'live', opp: m }); }
-      catch (e) { console.warn(e); return liveGiveUp('Could not set up the race.'); }
-      finally { game.starting = false; }
-      if (live.opp !== m) return;
-      vsStatus(`Waiting for ${m.name}…`);
-      // let the intro play out before telling the server we are ready
-      const wait = 1800 - (performance.now() - t0);
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (!live.conn || live.opp !== m) return;
-      live.conn.send({ t: 'ready' });
-      // never leave anyone on the VS screen: a phone that cannot load gets dropped
-      clearTimeout(live.readyT);
-      live.readyT = setTimeout(() => {
-        if (live.opp === m && game.screen !== 'race') liveGiveUp(`${m.name} is taking too long to load.`);
-      }, 15000);
+      try { await prepareRace({ mode: 'live', opp: m }); } finally { game.starting = false; }
+      if (live.conn) live.conn.send({ t: 'ready' });
     } else if (m.t === 'go') {
-      clearTimeout(live.readyT);
-      if (game.mode === 'live' && game.p) { vsHide(); beginRace(); }
+      if (game.mode === 'live' && game.p) beginRace();
     } else if (m.t === 'ost') {
       game.remote = m;
     } else if (m.t === 'result') {
@@ -914,11 +858,6 @@ import { createGarage } from './garage.js';
       if (game.liveResult) game.liveResult(m);
     } else if (m.t === 'left') {
       toast(m.name + ' left');
-      if (!$('vs').hidden) {
-        vsHide(); live.opp = null; live.matched = false;
-        if (live.kind === 'room') { onlineView = 'room'; openSheet('online'); return; }
-        liveGiveUp(m.name + ' left.'); return;
-      }
       if (game.screen === 'result' && live.kind === 'room') { $('bAgain').disabled = false; $('bAgain').textContent = 'Find another'; live.kind = 'quick'; if (live.conn) live.conn.close(); live.conn = null; }
       if (sheetLive && live.kind === 'room') openSheet('online');
     } else if (m.t === 'again') {
@@ -929,7 +868,6 @@ import { createGarage } from './garage.js';
     } else if (m.t === 'closed') {
       const was = live.conn; live.conn = null;
       if (!was) return;
-      vsHide();
       if (game.screen === 'race' && game.mode === 'live') toast('Connection lost. Finish the run, it still counts here.');
       else if (sheetLive) { toast('Could not reach the race server.'); onlineView = 'menu'; openSheet('online'); }
     }
@@ -1279,8 +1217,6 @@ import { createGarage } from './garage.js';
       cameraLobby(t);
       audio.set(curBike().engine.idle, 0, game.screen === 'lobby');
       audio.setRival(0, 0, 0); audio.setRoad(0, 0);
-      // the VS screen covers everything: give the phone's time to loading instead
-      if (vsOn) return;
     }
     fx.update(dt, camera, game.p ? game.p.v / game.p.spec.topSpeed : 0);
     world.render();
