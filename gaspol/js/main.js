@@ -361,6 +361,20 @@ import { createGarage } from './garage.js';
     const b = el('button', 'mini', 'Change'); b.type = 'button';
     b.addEventListener('click', () => { closeSheet(); askName(); });
     row.append(l, b); body.appendChild(row);
+    if (api.online && api.key) {
+      const kr = el('div', 'opt');
+      const kl = el('span', '', 'Rider key'); kl.appendChild(el('small', '', 'Keep this rider on another phone, browser or home-screen app. Do not share it.'));
+      const kb = el('div', 'segbtn');
+      const out = document.createElement('input'); out.readOnly = true; out.className = 'keyout'; out.hidden = true; out.value = api.key; out.setAttribute('aria-label', 'Your rider key');
+      const copy = el('button', 'mini', 'Copy key'); copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(api.key); toast('Rider key copied. On the other phone: Enter your rider name, then Use your rider key.'); }
+        catch { out.hidden = false; out.focus(); out.select(); toast('Copy the key from the box.'); }
+      });
+      const use = el('button', 'mini', 'Use a key'); use.type = 'button';
+      use.addEventListener('click', () => { closeSheet(); askName({ key: true }); });
+      kb.append(copy, use); kr.append(kl, kb); body.append(kr, out);
+    }
     // load a GLB from this device to try a model before it goes in through Admin
     const r2 = el('div', 'opt');
     const l2 = el('span', '', 'Try a bike model'); l2.appendChild(el('small', '', 'Load a .glb from this device onto ' + curBike().name + ' (only on this device)'));
@@ -380,21 +394,50 @@ import { createGarage } from './garage.js';
   }
 
   // ---------- name ----------
-  function askName() {
-    $('nameIn').value = (player && player.name) || '';
-    $('nameErr').textContent = '';
+  // opts: { note, key } - key opens straight in "use your rider key" mode
+  function askName(opts = {}) {
+    nameMode(opts.key ? 'key' : 'name');
+    if (!opts.key) $('nameIn').value = (player && player.name) || api.localName() || '';
+    $('nameErr').textContent = opts.note || '';
+    $('nameErr').classList.toggle('info', !!opts.note);
     show('nameBox', true);
     setTimeout(() => $('nameIn').focus(), 50);
   }
+  function nameMode(m) {
+    const f = $('nameForm'); f.dataset.mode = m;
+    const key = m === 'key';
+    f.querySelector('h2').textContent = key ? 'Use your rider key' : 'Enter your rider name';
+    f.querySelector('p').textContent = key ? 'Copy it on your other phone or browser: Settings, Rider key. Your name, coins and bikes come with it.' : 'This is how your name shows on the start line.';
+    const i = $('nameIn');
+    i.value = ''; i.maxLength = key ? 60 : 14; i.placeholder = key ? 'gp_…' : 'RIDER_01';
+    i.setAttribute('aria-label', key ? 'Rider key' : 'Rider name');
+    $('nameKeyT').textContent = key ? 'Back to rider name' : 'Raced before on another phone? Use your rider key';
+    $('nameKeyT').hidden = !api.online;
+    $('nameErr').textContent = ''; $('nameErr').classList.remove('info');
+  }
+  $('nameKeyT').addEventListener('click', () => { nameMode($('nameForm').dataset.mode === 'key' ? 'name' : 'key'); $('nameIn').focus(); });
   $('nameForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if ($('nameForm').dataset.mode === 'key') {
+      const btn = $('nameForm').querySelector('button[type=submit]'); btn.disabled = true;
+      try { player = await api.useKey($('nameIn').value); }
+      catch (err) { $('nameErr').classList.remove('info'); $('nameErr').textContent = err.message; btn.disabled = false; return; }
+      btn.disabled = false;
+      show('nameBox', false);
+      if (!owns('bike', settings.bike)) settings.bike = BASE_BIKES[0].id;
+      toast('Welcome back, ' + player.name + '.');
+      if (game.screen !== 'lobby') enterLobby(); else renderLobby();
+      return;
+    }
     const v = $('nameIn').value.trim().replace(/\s+/g, '_');
     if (!/^[A-Za-z0-9_.-]{2,14}$/.test(v)) { $('nameErr').textContent = 'Use 2 to 14 letters, numbers, _ . or -'; return; }
-    const btn = $('nameForm').querySelector('button'); btn.disabled = true;
+    const btn = $('nameForm').querySelector('button[type=submit]'); btn.disabled = true;
     try {
       player = await api.setName(v.toUpperCase());
     } catch (err) {
-      $('nameErr').textContent = err.message; btn.disabled = false; return;
+      $('nameErr').classList.remove('info');
+      $('nameErr').textContent = err.status === 409 ? 'That name is taken. If it is yours from another phone, use your rider key below.' : err.message;
+      btn.disabled = false; return;
     }
     btn.disabled = false;
     show('nameBox', false);
@@ -720,17 +763,37 @@ import { createGarage } from './garage.js';
     if (live.conn) live.conn.close();
     Object.assign(live, { conn: null, kind: null, room: '', opp: null, matched: false });
   }
-  const canOnline = () => {
-    if (!api.online) { toast('Online racing needs the game at hairiamri.buzz/gaspol.'); return false; }
-    if (!player || !api.token) { askName(); return false; }
-    return true;
+  // Ready for online? Reconnects after a failed start and signs up riders who
+  // only played offline, so nobody is asked for a name they already gave.
+  let onlineBusy = false;
+  const canOnline = async () => {
+    if (onlineBusy) return false;
+    onlineBusy = true;
+    try {
+      if (!api.online) {
+        toast('Connecting…');
+        const p = await api.reconnect();
+        if (!api.online) { toast('Could not reach the game server. Check your connection and try again.'); return false; }
+        if (p) { player = p; renderLobby(); }
+      }
+      if (!api.token) {
+        const n = (player && player.name) || api.localName();
+        if (n) {
+          try { player = await api.setName(n); renderLobby(); return true; }
+          catch (e) { askName({ note: e.status === 409 ? `"${n}" is taken online. Pick another name, or use your rider key if it is yours.` : e.message }); return false; }
+        }
+        askName({ note: 'Pick your rider name for online races.' });
+        return false;
+      }
+      return true;
+    } finally { onlineBusy = false; }
   };
   function liveJoin(room, kind) {
     live.kind = kind; live.room = room; live.matched = false;
     live.conn = connectLive({ room, bike: settings.bike, rider: settings.rider }, onLive);
   }
   async function quickMatch() {
-    if (!canOnline()) return;
+    if (!(await canOnline())) return;
     liveStop();
     show('result', false);
     if (game.screen !== 'lobby') enterLobby();
@@ -754,14 +817,14 @@ import { createGarage } from './garage.js';
     else { toast('No riders online right now. Racing the AI.'); startRace({ mode: 'ai' }); }
   }
   async function createRoom() {
-    if (!canOnline()) return;
+    if (!(await canOnline())) return;
     liveStop();
     try { const d = await api.live('room'); liveJoin(d.room, 'room'); onlineView = 'room'; openSheet('online'); }
     catch (e) { toast(e.offline ? 'Live races are not available right now.' : e.message); }
   }
-  function joinRoom(code) {
-    if (!canOnline()) return;
+  async function joinRoom(code) {
     code = String(code || '').trim().toUpperCase();
+    if (!(await canOnline())) { pendingLink = { room: code }; return; }
     if (!/^[A-Z0-9]{5}$/.test(code)) { toast('Room codes have 5 letters and numbers.'); return; }
     liveStop();
     liveJoin(code, 'room');
@@ -939,7 +1002,7 @@ import { createGarage } from './garage.js';
   for (const b of [$('bShift'), $('bNitro')]) b.addEventListener('contextmenu', (e) => e.preventDefault());
 
   $('bStart').addEventListener('click', () => startRace({ mode: 'ai' }));
-  $('bOnline').addEventListener('click', () => { if (!canOnline()) return; onlineView = challenge ? 'challenge' : 'menu'; openSheet('online'); });
+  $('bOnline').addEventListener('click', async () => { if (!(await canOnline())) return; onlineView = challenge ? 'challenge' : 'menu'; openSheet('online'); });
   $('bAgain').addEventListener('click', raceAgain);
   $('bShare').addEventListener('click', () => shareGhost($('bShare').dataset.ghost, game.p.spec.id));
   $('bMenu').addEventListener('click', enterLobby);

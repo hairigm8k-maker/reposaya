@@ -8,14 +8,26 @@ const TOKEN_KEY = 'gaspol-token';
 const LOCAL_KEY = 'gaspol-local';
 const STARTER = ['bike:kapcai110', 'rider:kampung', 'rider:bandar', 'rider:drag'];
 
+// Some in-app browsers block localStorage (it throws or is null): keep going in memory.
+const mem = {};
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return k in mem ? mem[k] : null; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch { /* memory only */ } },
+  del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch { /* memory only */ } }
+};
+const KEY_RE = /^gp_[0-9a-f]{48}$/;
+
 let online = false;
-let token = localStorage.getItem(TOKEN_KEY) || '';
+let token = ls.get(TOKEN_KEY) || '';
 
 async function call(path, opts = {}) {
   return callAt('/api/gaspol/' + path, opts);
 }
 async function callAt(url, opts = {}) {
   const init = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+  // a slow phone network must not hang the game forever
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  if (ctl) { init.signal = ctl.signal; setTimeout(() => ctl.abort(), opts.timeout || 12000); }
   if (token) init.headers['X-Gaspol-Token'] = token;
   if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
   const r = await fetch(url, init);
@@ -29,9 +41,9 @@ async function callAt(url, opts = {}) {
 // ---------- local fallback ----------
 const local = {
   read() {
-    try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || null; } catch { return null; }
+    try { return JSON.parse(ls.get(LOCAL_KEY)) || null; } catch { return null; }
   },
-  write(p) { localStorage.setItem(LOCAL_KEY, JSON.stringify(p)); return p; },
+  write(p) { ls.set(LOCAL_KEY, JSON.stringify(p)); return p; },
   player() {
     const p = this.read();
     if (!p) return null;
@@ -53,25 +65,56 @@ export const api = {
 
   // -> { player | null, catalog: [] }
   async boot() {
-    try {
-      const cat = await call('catalog');
-      online = true;
-      let player = null;
-      if (token) {
-        try { player = (await call('me')).player; }
-        catch (e) { if (e.code === 'NO_PLAYER') { token = ''; localStorage.removeItem(TOKEN_KEY); } else throw e; }
+    // two tries: a phone waking up its radio often loses the first request
+    for (let i = 0; i < 2; i++) {
+      try {
+        const cat = await call('catalog', { timeout: i ? 15000 : 9000 });
+        online = true;
+        return { player: await this.signIn(), catalog: cat.items || [] };
+      } catch (e) {
+        if (e.offline) break;   // got a page, not JSON: a plain static server, no backend
       }
-      return { player, catalog: cat.items || [] };
+    }
+    online = false;
+    return { player: local.player(), catalog: [] };
+  },
+
+  // -> the server player for the saved token, or null. Throws on network errors.
+  async signIn() {
+    if (!token) return null;
+    try { return (await call('me')).player; }
+    catch (e) { if (e.code === 'NO_PLAYER') { token = ''; ls.del(TOKEN_KEY); return null; } throw e; }
+  },
+
+  // Try the backend again after a failed start. -> player or null; sets online.
+  async reconnect() {
+    try { await call('catalog', { timeout: 9000 }); online = true; return await this.signIn(); }
+    catch { return null; }
+  },
+
+  // Rider key: the token, so the same rider can be used on another phone,
+  // browser or home-screen app. -> player
+  get key() { return token; },
+  async useKey(key) {
+    key = String(key || '').trim().toLowerCase();
+    if (!KEY_RE.test(key)) throw new Error('A rider key starts with gp_ and has 51 characters.');
+    const old = token;
+    token = key;
+    try {
+      const p = (await call('me')).player;
+      ls.set(TOKEN_KEY, token);
+      return p;
     } catch (e) {
-      online = false;
-      return { player: local.player(), catalog: [] };
+      token = old;
+      throw new Error(e.code === 'NO_PLAYER' ? 'That rider key does not match any rider.' : e.message);
     }
   },
+  localName() { const p = local.player(); return p && p.name ? p.name : ''; },
 
   async setName(name) {
     if (online) {
       const d = await call('me', { method: 'POST', body: { name } });
-      if (d.token) { token = d.token; localStorage.setItem(TOKEN_KEY, token); }
+      if (d.token) { token = d.token; ls.set(TOKEN_KEY, token); }
       return d.player;
     }
     const p = local.player() || { coins: START_COINS, xp: 0, wins: 0, races: 0, owned: [], best: {} };
