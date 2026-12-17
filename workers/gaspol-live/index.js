@@ -10,7 +10,7 @@
 // game and the shortest 402 m time wins, so a slow connection never decides it.
 import { hashPassword } from '../../functions/_utils.js';
 import {
-  ensureGaspolTables, ownsBike, bikeSpec, replay, settleRace, cleanRider
+  ensureGaspolTables, ownsBike, bikeSpec, replay, settleRace, cleanRider, banOf, bannedResponse
 } from '../../functions/_gaspol.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -44,6 +44,7 @@ export default {
         if (!/^[A-Z0-9]{5}$/.test(room)) return json({ ok: false, error: 'Bad room code' }, 400);
         const p = await playerFromToken(env, url.searchParams.get('token'));
         if (!p) return json({ ok: false, code: 'NO_PLAYER', error: 'Enter a rider name first.' }, 401);
+        if (banOf(p)) return bannedResponse(banOf(p));
         const bike = url.searchParams.get('bike') || '';
         if (!/^[a-zA-Z0-9_-]{1,40}$/.test(bike) || !ownsBike(p, bike)) return json({ ok: false, error: 'Unknown bike.' }, 400);
         const h = new Headers(request.headers);
@@ -54,6 +55,7 @@ export default {
       if (request.method !== 'POST') return json({ ok: false, error: 'Not found' }, 404);
       const p = await playerFromToken(env, request.headers.get('X-Gaspol-Token'));
       if (!p) return json({ ok: false, code: 'NO_PLAYER', error: 'Enter a rider name first.' }, 401);
+      if (banOf(p) && !path.endsWith('cancel')) return bannedResponse(banOf(p));
       if (path === '/api/gaspol/live/room') return json({ ok: true, room: code() });
       if (path === '/api/gaspol/live/match' || path === '/api/gaspol/live/cancel') {
         const body = path.endsWith('cancel') ? await request.json().catch(() => ({})) : {};

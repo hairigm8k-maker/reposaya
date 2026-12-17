@@ -88,9 +88,45 @@ export async function ensureGaspolTables(env) {
       idx INTEGER NOT NULL,
       data BLOB NOT NULL,
       PRIMARY KEY (file_id, idx)
+    )`),
+    // networks blocked from making new riders (ban evasion), keyed by a hash of the IP
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS gaspol_ip_bans (
+      ip_hash TEXT PRIMARY KEY,
+      until INTEGER NOT NULL,
+      reason TEXT,
+      player_id INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`)
   ]);
+  // columns added after launch; ADD COLUMN fails once they exist
+  for (const sql of [
+    'ALTER TABLE gaspol_players ADD COLUMN banned_until INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE gaspol_players ADD COLUMN ban_reason TEXT',
+    'ALTER TABLE gaspol_players ADD COLUMN last_ip TEXT'
+  ]) { try { await env.DB.prepare(sql).run(); } catch (e) { /* already there */ } }
   ready = true;
+}
+
+// ---------- bans ----------
+// banned_until is a time in ms; PERMA (year 3000) means for good.
+export const PERMA = 32503680000000;
+export function banOf(p) {
+  const u = Number((p && p.banned_until) || 0);
+  if (u <= Date.now()) return null;
+  return { until: u >= PERMA ? 0 : u, reason: (p.ban_reason || '').slice(0, 120) };
+}
+export function bannedResponse(ban) {
+  const when = ban.until ? 'until ' + new Date(ban.until).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'for good';
+  return json({ ok: false, code: 'BANNED', ban: ban, error: 'This rider is banned ' + when + (ban.reason ? ': ' + ban.reason : '.') }, 403);
+}
+export async function ipHash(request) {
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  return ip ? (await hashPassword('gaspol-ip:' + ip)).slice(0, 32) : '';
+}
+export async function ipBan(env, hash) {
+  if (!hash) return null;
+  const r = await env.DB.prepare('SELECT until, reason FROM gaspol_ip_bans WHERE ip_hash = ? AND until > ?').bind(hash, Date.now()).first();
+  return r ? { until: r.until >= PERMA ? 0 : r.until, reason: r.reason || '' } : null;
 }
 
 export function fileUrl(id) { return '/api/gaspol/file/' + id; }
@@ -119,6 +155,7 @@ export async function publicPlayer(env, p) {
   const best = {};
   for (const r of results || []) best[r.bike] = { et: r.et, trap: r.trap, ghost: r.ghost || null };
   return {
+    ban: banOf(p),
     name: p.name, coins: p.coins, xp: p.xp, wins: p.wins, races: p.races,
     owned: Array.from(new Set(STARTER.concat(owned(p)))), best: best
   };
@@ -134,9 +171,12 @@ export function cleanName(raw) {
   return /^[A-Z0-9_.-]{2,14}$/.test(v) ? v : null;
 }
 
-const BLOCK = ['BABI', 'PUKI', 'PANTAT', 'SIAL', 'BODOH', 'KONEK', 'LANCAU', 'FUCK', 'SHIT', 'BITCH', 'ADMIN', 'HAIRIHOSTING'];
+const BLOCK = ['BABI', 'PUKI', 'PANTAT', 'SIAL', 'BODOH', 'KONEK', 'LANCAU', 'FUCK', 'SHIT', 'BITCH', 'ADMIN', 'HAIRIHOSTING',
+  'KONTOL', 'PUKIMAK', 'PKIMAK', 'KIMAK', 'BUTO', 'BUTOH', 'PELACUR', 'SUNDAL', 'JALANG', 'LAHANAT', 'KEPARAT', 'BANGSAT', 'MEMEK', 'NGENTOT',
+  'CIBAI', 'CHIBAI', 'NIGGA', 'NIGGER', 'PUSSY', 'CUNT', 'ASSHOLE', 'PORN', 'SEX', 'HITLER', 'MODERATOR'];
 export function nameAllowed(n) {
-  const flat = n.replace(/[^A-Z]/g, '');
+  // 0 -> O, 1 -> I, 3 -> E, 4 -> A, 5 -> S, 7 -> T so K0NT0L is caught too
+  const flat = n.replace(/[013457]/g, (d) => ({ 0: 'O', 1: 'I', 3: 'E', 4: 'A', 5: 'S', 7: 'T' })[d]).replace(/[^A-Z]/g, '');
   return !BLOCK.some((w) => flat.indexOf(w) >= 0);
 }
 
@@ -212,8 +252,8 @@ export async function settleRace(env, p, o) {
 
 export async function ghostById(env, id) {
   return env.DB.prepare(
-    'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id WHERE g.id = ?'
-  ).bind(id).first();
+    'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id WHERE g.id = ? AND p.banned_until <= ?'
+  ).bind(id, Date.now()).first();
 }
 
 export function publicGhost(g) {

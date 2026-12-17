@@ -159,6 +159,20 @@ import { createGarage } from './garage.js';
     }
   }
   const bestOf = (id) => player && player.best && player.best[id] ? player.best[id].et : null;
+  // ---------- bans (set by the admin panel; the server enforces them) ----------
+  const banOf = (p) => (p && p.ban && (!p.ban.until || p.ban.until > Date.now()) ? p.ban : null);
+  function banText(b) {
+    const when = b.until
+      ? 'until ' + new Date(b.until).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+      : 'for good';
+    return `This rider is banned ${when}${b.reason ? ': ' + b.reason : '.'} You can still race the AI, but nothing is saved.`;
+  }
+  // true when the server said this rider is banned (then the lobby shows it)
+  function gotBanned(e) {
+    if (!e || e.code !== 'BANNED') return false;
+    if (player && e.ban) { player.ban = e.ban; renderLobby(); }
+    return true;
+  }
   function renderLobby() {
     const b = curBike(), l = LOCATIONS[settings.loc];
     $('bName').textContent = b.name;
@@ -168,6 +182,10 @@ import { createGarage } from './garage.js';
     else be.textContent = 'No best time yet';
     $('lName').textContent = l.name; $('lTime').textContent = l.time;
     $('dName').textContent = DIFFS[settings.diff].name;
+    const ban = banOf(player);
+    $('banBar').hidden = !ban;
+    if (ban) $('banBar').textContent = banText(ban);
+    $('bOnline').classList.toggle('locked', !!ban);
     const many = ownedBikes().length > 1;
     $('bPrev').style.visibility = $('bNext').style.visibility = many ? '' : 'hidden';
     renderCard();
@@ -275,7 +293,7 @@ import { createGarage } from './garage.js';
       player = await api.buy('bike:' + b.id, catalog);
       await equipBike(b.id);
       toast(b.name + ' bought. It is your ride now.');
-    } catch (e) { toast(e.message); }
+    } catch (e) { gotBanned(e); toast(e.message); }
     renderGarage(false);
   });
   $('gBack').addEventListener('click', enterLobby);
@@ -442,6 +460,7 @@ import { createGarage } from './garage.js';
     try {
       player = await api.setName(v.toUpperCase());
     } catch (err) {
+      gotBanned(err);
       $('nameErr').classList.remove('info');
       $('nameErr').textContent = err.status === 409 ? 'That name is taken. If it is yours from another phone, use your rider key below.' : err.message;
       btn.disabled = false; return;
@@ -726,6 +745,7 @@ import { createGarage } from './garage.js';
       } else $('rXp').textContent = 'Race too soon after the last one, no reward this time.';
       renderShare(spec.id);
     } catch (e) {
+      gotBanned(e);
       $('rXp').textContent = 'Could not save this race: ' + e.message;
     }
   }
@@ -775,6 +795,7 @@ import { createGarage } from './garage.js';
   let onlineBusy = false;
   const canOnline = async () => {
     if (onlineBusy) return false;
+    if (banOf(player)) { toast(banText(banOf(player))); return false; }
     onlineBusy = true;
     try {
       if (!api.online) {

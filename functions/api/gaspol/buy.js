@@ -1,5 +1,5 @@
 import { json } from '../../_utils.js';
-import { ensureGaspolTables, playerFromRequest, publicPlayer, needPlayer, owned, priceOf, STARTER } from '../../_gaspol.js';
+import { ensureGaspolTables, playerFromRequest, publicPlayer, needPlayer, owned, priceOf, STARTER, banOf, bannedResponse } from '../../_gaspol.js';
 
 // POST /api/gaspol/buy { item: "bike:kapcaiMP" }
 export async function onRequestPost({ request, env }) {
@@ -7,6 +7,7 @@ export async function onRequestPost({ request, env }) {
     await ensureGaspolTables(env);
     const p = await playerFromRequest(env, request);
     if (!p) return needPlayer();
+    if (banOf(p)) return bannedResponse(banOf(p));
     const body = await request.json().catch(function () { return {}; });
     const key = String(body.item || '');
     const price = await priceOf(env, key);

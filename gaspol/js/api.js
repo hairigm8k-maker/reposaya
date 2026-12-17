@@ -34,7 +34,7 @@ async function callAt(url, opts = {}) {
   const type = r.headers.get('Content-Type') || '';
   if (!type.includes('json')) throw Object.assign(new Error('offline'), { offline: true });
   const d = await r.json();
-  if (!d.ok) throw Object.assign(new Error(d.error || 'Request failed'), { code: d.code, status: r.status });
+  if (!d.ok) throw Object.assign(new Error(d.error || 'Request failed'), { code: d.code, status: r.status, ban: d.ban });
   return d;
 }
 

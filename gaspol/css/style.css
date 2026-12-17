@@ -430,3 +430,8 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 /* ---------- garage: model loading ---------- */
 .gload { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--panel); clip-path: var(--cut); font: italic 800 20px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; pointer-events: none }
 .gload i { width: 22px; height: 22px; border: 3px solid rgba(255,255,255,.2); border-top-color: var(--red2); border-radius: 50%; animation: spin .7s linear infinite }
+
+/* ---------- banned rider ---------- */
+.banbar { margin: 0; padding: 10px 14px; background: rgba(120, 8, 18, .88); border-left: 4px solid var(--red2); clip-path: var(--cut); font: 600 14px/1.35 "Barlow", system-ui, sans-serif; color: #ffe3e6 }
+.cta.online.locked { filter: grayscale(1) brightness(.75) }
+@media (max-height: 460px) { .banbar { padding: 6px 10px; font-size: 12px } }

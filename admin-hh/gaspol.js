@@ -119,7 +119,7 @@
         '<span class="muted small" id="gpStats" style="margin-left:auto"></span>' +
       '</div></div>' +
       (tab === 'players' ?
-        '<div class="card"><div class="card-head">Players</div><div class="card-body"><form data-form="gp-psearch" novalidate style="display:flex;gap:8px;margin-bottom:12px"><input class="input" id="gpQ" placeholder="Search name" autocomplete="off"><button class="btn" type="submit">Search</button></form><div id="gpPlayers"></div></div></div>' :
+        '<div class="card"><div class="card-head">Players</div><div class="card-body"><form data-form="gp-psearch" novalidate style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><input class="input" id="gpQ" placeholder="Search name" autocomplete="off" style="flex:1;min-width:160px"><label class="small" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="gpBannedOnly"> Banned only</label><button class="btn" type="submit">Search</button></form><div id="gpPlayers"></div></div></div>' :
         '<div class="row-2">' +
           '<div class="card"><div class="card-head" id="gpFormHead"></div><div class="card-body"><form data-form="gp-add" id="gpForm" novalidate></form></div></div>' +
           '<div class="card"><div class="card-head">How it works</div><div class="card-body"><ul style="margin:0 0 0 18px;padding:0;line-height:24px">' +
@@ -135,21 +135,76 @@
     return load();
   };
 
-  function loadPlayers(q) {
-    return ui.fill('gpPlayers', function () { return ui.api('/api/admin/gaspol/players?q=' + encodeURIComponent(q)); }, function (d) {
+  function banText(p) {
+    if (!p.banned) return '';
+    return p.ban_forever ? 'Banned for good' : 'Banned until ' + (ui.fmtDateTime ? ui.fmtDateTime(new Date(p.banned_until).toISOString()) : new Date(p.banned_until).toLocaleString());
+  }
+  function curQuery() { return { q: $('gpQ') ? $('gpQ').value.trim() : '', banned: $('gpBannedOnly') && $('gpBannedOnly').checked }; }
+  function reloadPlayers() { var c = curQuery(); return loadPlayers(c.q, c.banned); }
+  function loadPlayers(q, banned) {
+    return ui.fill('gpPlayers', function () { return ui.api('/api/admin/gaspol/players?q=' + encodeURIComponent(q || '') + (banned ? '&banned=1' : '')); }, function (d) {
       var list = d.players || [];
-      if (!list.length) return ui.emptyRow('No players yet.');
-      return '<div class="table-wrap"><table class="table table-striped"><thead><tr><th>Name</th><th>Coins</th><th>XP</th><th>Wins / races</th><th>Last seen</th><th class="text-right"></th></tr></thead><tbody>' +
+      if (!list.length) return ui.emptyRow(banned ? 'No banned players.' : 'No players yet.');
+      return '<div class="table-wrap"><table class="table table-striped"><thead><tr><th>Name</th><th>Coins</th><th>XP</th><th>Wins / races</th><th>Last seen</th><th>Status</th><th class="text-right"></th></tr></thead><tbody>' +
         list.map(function (p) {
-          return '<tr><td><strong>' + esc(p.name) + '</strong></td><td>' + esc(p.coins) + '</td><td>' + esc(p.xp) + '</td><td>' + esc(p.wins) + ' / ' + esc(p.races) + '</td><td class="small muted">' + esc(ui.timeAgo ? ui.timeAgo(p.updated_at) : p.updated_at) + '</td>' +
-            '<td class="text-right">' + b('gp-coins', 'Give coins', '', p.id, ' data-name="' + esc(p.name) + '"') + '</td></tr>';
+          var nm = ' data-name="' + esc(p.name) + '"';
+          var status = p.banned
+            ? '<span class="badge badge-suspended">BANNED</span><div class="small muted">' + esc(banText(p)) + (p.ban_reason ? '<br>' + esc(p.ban_reason) : '') + '</div>'
+            : '<span class="badge badge-active">OK</span>';
+          return '<tr><td class="vmid"><strong>' + esc(p.name) + '</strong></td><td class="vmid">' + esc(p.coins) + '</td><td class="vmid">' + esc(p.xp) + '</td><td class="vmid">' + esc(p.wins) + ' / ' + esc(p.races) + '</td><td class="small muted vmid">' + esc(ui.timeAgo ? ui.timeAgo(p.updated_at) : p.updated_at) + '</td>' +
+            '<td class="vmid">' + status + '</td>' +
+            '<td class="text-right vmid" style="white-space:nowrap">' + b('gp-coins', 'Coins', '', p.id, nm) + ' ' + b('gp-rename', 'Rename', '', p.id, nm) + ' ' +
+            (p.banned ? b('gp-unban', 'Unban', 'btn-primary', p.id, nm) : b('gp-ban', 'Ban', 'btn-danger', p.id, nm)) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
     });
   }
 
+  AdminApp.actions['gp-ban'] = function (d) {
+    ui.openModal({
+      title: 'Ban ' + d.name, width: 460,
+      body: '<form id="gpBanForm" data-form="gp-ban" data-id="' + esc(d.id) + '" data-name="' + esc(d.name) + '" novalidate>' +
+        '<div class="form-group"><label for="gpBanDays">How long</label><select class="input" id="gpBanDays">' +
+          '<option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="0">For good</option></select></div>' +
+        '<div class="form-group"><label for="gpBanReason">Reason (the player sees this)</label><input class="input" id="gpBanReason" maxlength="120" placeholder="Rude name, cheating, ..."></div>' +
+        '<div class="form-group"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal"><input type="checkbox" id="gpBanIp" style="margin-top:3px"> <span>Also stop new riders from their network<br><span class="help-block" style="margin:0">Stops them making a new name to get around the ban. Phone data networks are shared by many people, so use this only for repeat offenders.</span></span></label></div>' +
+        '<p class="help-block">A banned rider can still race the AI offline, but cannot race online, save times, earn coins, buy or rename. Their times leave the leaderboard and their ghosts stop being used.</p></form>',
+      footer: '<button type="button" class="btn" data-action="close-modal">Cancel</button>' +
+              '<button type="submit" class="btn btn-danger" id="gpBanSave" form="gpBanForm">Ban</button>'
+    });
+  };
+  AdminApp.forms['gp-ban'] = async function (f) {
+    var btn = $('gpBanSave'); if (btn) btn.disabled = true;
+    var wantIp = $('gpBanIp').checked;
+    try {
+      var r = ui.must(await ui.api('/api/admin/gaspol/players', { method: 'PATCH', body: {
+        id: parseInt(f.getAttribute('data-id'), 10), action: 'ban',
+        days: parseInt($('gpBanDays').value, 10), reason: $('gpBanReason').value.trim(), ip: wantIp
+      } }));
+      ui.closeModal();
+      toast(f.getAttribute('data-name') + ' banned' + (r.ip_blocked ? ' (network blocked too)' : ''), 'success');
+      if (wantIp && !r.ip_known) toast('No network known for this rider yet, so only the rider is banned.', 'error');
+      reloadPlayers();
+    } catch (e) { toast(e.message, 'error'); if (btn) btn.disabled = false; }
+  };
+  AdminApp.actions['gp-unban'] = async function (d) {
+    if (!confirm('Lift the ban on ' + d.name + '?')) return;
+    try {
+      ui.must(await ui.api('/api/admin/gaspol/players', { method: 'PATCH', body: { id: parseInt(d.id, 10), action: 'unban' } }));
+      toast(d.name + ' unbanned', 'success'); reloadPlayers();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+  AdminApp.actions['gp-rename'] = async function (d) {
+    var v = prompt('New name for ' + d.name + ' (2 to 14 letters, numbers, _ . -):', '');
+    if (v === null || !v.trim()) return;
+    try {
+      ui.must(await ui.api('/api/admin/gaspol/players', { method: 'PATCH', body: { id: parseInt(d.id, 10), action: 'rename', name: v.trim() } }));
+      toast('Renamed', 'success'); reloadPlayers();
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
   AdminApp.actions['gp-tab'] = function (d) { tab = d.kind; AdminApp.pageGaspol($('main')); };
 
-  AdminApp.forms['gp-psearch'] = function () { loadPlayers($('gpQ').value.trim()); };
+  AdminApp.forms['gp-psearch'] = function () { reloadPlayers(); };
 
   AdminApp.forms['gp-add'] = async function () {
     var f = $('gpFile').files[0];
@@ -233,7 +288,7 @@
     if (!n) { toast('Enter a number', 'error'); return; }
     try {
       ui.must(await ui.api('/api/admin/gaspol/players', { method: 'PATCH', body: { id: parseInt(d.id, 10), coins_delta: n } }));
-      toast('Coins updated', 'success'); loadPlayers($('gpQ') ? $('gpQ').value.trim() : '');
+      toast('Coins updated', 'success'); reloadPlayers();
     } catch (e) { toast(e.message, 'error'); }
   };
 })();

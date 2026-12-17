@@ -1,6 +1,7 @@
 import { json, hashPassword, authenticate } from '../../_utils.js';
 import {
-  ensureGaspolTables, playerFromRequest, publicPlayer, needPlayer, newToken, cleanName, nameAllowed
+  ensureGaspolTables, playerFromRequest, publicPlayer, needPlayer, newToken, cleanName, nameAllowed,
+  banOf, bannedResponse, ipHash, ipBan
 } from '../../_gaspol.js';
 
 // GET /api/gaspol/me  (header X-Gaspol-Token) -> the player
@@ -9,6 +10,8 @@ export async function onRequestGet({ request, env }) {
     await ensureGaspolTables(env);
     const p = await playerFromRequest(env, request);
     if (!p) return needPlayer();
+    const ip = await ipHash(request);
+    if (ip && ip !== p.last_ip) await env.DB.prepare('UPDATE gaspol_players SET last_ip = ? WHERE id = ?').bind(ip, p.id).run();
     return json({ ok: true, player: await publicPlayer(env, p) });
   } catch (err) {
     return json({ ok: false, error: err.message }, 500);
@@ -27,6 +30,12 @@ export async function onRequestPost({ request, env }) {
     if (!nameAllowed(name)) return json({ ok: false, error: 'Pick another name.' }, 400);
 
     const p = await playerFromRequest(env, request);
+    if (p && banOf(p)) return bannedResponse(banOf(p));
+    const ip = await ipHash(request);
+    if (!p) {
+      const ib = await ipBan(env, ip);
+      if (ib) return json({ ok: false, code: 'BANNED', ban: ib, error: 'New riders cannot be made from this network right now.' }, 403);
+    }
     const taken = await env.DB.prepare('SELECT id FROM gaspol_players WHERE name = ?').bind(name).first();
     if (taken && (!p || taken.id !== p.id)) return json({ ok: false, error: 'That name is taken. Try another.' }, 409);
 
@@ -39,8 +48,8 @@ export async function onRequestPost({ request, env }) {
     const token = newToken();
     let userId = null;
     try { const s = await authenticate(request, env); if (s) userId = s.userId; } catch (e) {}
-    await env.DB.prepare('INSERT INTO gaspol_players (token_hash, user_id, name) VALUES (?, ?, ?)')
-      .bind(await hashPassword(token), userId, name).run();
+    await env.DB.prepare('INSERT INTO gaspol_players (token_hash, user_id, name, last_ip) VALUES (?, ?, ?, ?)')
+      .bind(await hashPassword(token), userId, name, ip || null).run();
     const np = await env.DB.prepare('SELECT * FROM gaspol_players WHERE name = ?').bind(name).first();
     return json({ ok: true, token: token, player: await publicPlayer(env, np) });
   } catch (err) {

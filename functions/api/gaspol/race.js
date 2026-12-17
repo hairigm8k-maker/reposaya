@@ -1,6 +1,6 @@
 import { json } from '../../_utils.js';
 import {
-  ensureGaspolTables, playerFromRequest, needPlayer, ownsBike, bikeSpec, replay, settleRace, ghostById
+  ensureGaspolTables, playerFromRequest, needPlayer, ownsBike, bikeSpec, replay, settleRace, ghostById, banOf, bannedResponse
 } from '../../_gaspol.js';
 
 // POST /api/gaspol/race { bike, rider, seed, tape, mode: 'ai' | 'ghost', ghost, win }
@@ -15,6 +15,7 @@ export async function onRequestPost({ request, env }) {
     await ensureGaspolTables(env);
     const p = await playerFromRequest(env, request);
     if (!p) return needPlayer();
+    if (banOf(p)) return bannedResponse(banOf(p));
     const b = await request.json().catch(function () { return {}; });
 
     const bike = String(b.bike || '');
