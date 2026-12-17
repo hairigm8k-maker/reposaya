@@ -1,6 +1,6 @@
 import { json } from '../../_utils.js';
 import {
-  ensureGaspolTables, playerFromRequest, needPlayer, ownsBike, bikeSpec, replay, settleRace, ghostById, banOf, bannedResponse
+  ensureGaspolTables, playerFromRequest, needPlayer, ownsBike, bikeSpec, replay, settleRace, ghostById, banOf, bannedResponse, setupOf, ghostSetup
 } from '../../_gaspol.js';
 
 // POST /api/gaspol/race { bike, rider, seed, tape, mode: 'ai' | 'ghost', ghost, win }
@@ -22,20 +22,21 @@ export async function onRequestPost({ request, env }) {
     if (!/^[a-zA-Z0-9_-]{1,40}$/.test(bike) || !ownsBike(p, bike)) return json({ ok: false, error: 'Unknown bike.' }, 400);
     if (Date.now() - Number(p.last_race_at || 0) < MIN_GAP_MS) return json({ ok: false, code: 'TOO_FAST', error: 'Slow down.' }, 429);
 
-    const spec = await bikeSpec(env, bike);
+    const setup = await setupOf(env, p.id, bike);
+    const spec = await bikeSpec(env, bike, setup);
     if (!spec) return json({ ok: false, error: 'Unknown bike.' }, 400);
     const sim = replay(spec, b.seed, b.tape);
 
     let win = !!b.win, rival = null;
     if (b.mode === 'ghost') {
       const g = await ghostById(env, parseInt(b.ghost, 10) || 0);
-      const gs = g && (await bikeSpec(env, g.bike));
+      const gs = g && (await bikeSpec(env, g.bike, ghostSetup(g)));
       const gsim = gs && replay(gs, g.seed, JSON.parse(g.tape));
       win = !!(sim && sim.finished && (!gsim || !gsim.finished || sim.finishK < gsim.finishK));
       rival = gsim ? { et: gsim.et, trap: gsim.trap, finished: gsim.finished } : null;
     }
 
-    const out = await settleRace(env, p, { bike: bike, rider: b.rider, sim: sim, win: win, mode: b.mode === 'ghost' ? 'ghost' : 'ai' });
+    const out = await settleRace(env, p, { bike: bike, rider: b.rider, sim: sim, setup: setup, win: win, mode: b.mode === 'ghost' ? 'ghost' : 'ai' });
     out.ok = true;
     out.rival = rival;
     if (!sim) out.reward.note = 'This race could not be checked, so it does not count for records.';

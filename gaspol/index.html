@@ -16,14 +16,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800;1,900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=b3eea6d947">
+<link rel="stylesheet" href="css/style.css?v=1c51a8a581">
 <script type="importmap">
 {
  "imports": {
   "three": "./vendor/three/build/three.module.js",
   "three/addons/": "./vendor/three/addons/",
   "./js/ai.js": "./js/ai.js?v=16305314dd",
-  "./js/api.js": "./js/api.js?v=bfc36814c5",
+  "./js/api.js": "./js/api.js?v=97ffbda4b9",
   "./js/assets.js": "./js/assets.js?v=96cecd14b4",
   "./js/audio.js": "./js/audio.js?v=9006516c75",
   "./js/bike.js": "./js/bike.js?v=1f7df48215",
@@ -33,13 +33,14 @@
   "./js/garage.js": "./js/garage.js?v=1c558b4ed6",
   "./js/imgkey.js": "./js/imgkey.js?v=17bbfb7b35",
   "./js/live.js": "./js/live.js?v=bd406dc5c5",
-  "./js/main.js": "./js/main.js?v=7ac21e8388",
-  "./js/physics.js": "./js/physics.js?v=20768a41ac",
+  "./js/main.js": "./js/main.js?v=854084752d",
+  "./js/physics.js": "./js/physics.js?v=8de4026957",
   "./js/rider.js": "./js/rider.js?v=6f90ade8cd",
   "./js/road.js": "./js/road.js?v=f5b33c5e3f",
   "./js/scene.js": "./js/scene.js?v=309af03883",
   "./js/sim.js": "./js/sim.js?v=48d441909f",
-  "./js/sounds.js": "./js/sounds.js?v=05c87b39a0"
+  "./js/sounds.js": "./js/sounds.js?v=05c87b39a0",
+  "./js/tune.js": "./js/tune.js?v=a6f1ddd843"
  }
 }
 </script>
@@ -70,6 +71,19 @@
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M21 6.5a5 5 0 0 1-6.6 4.7L6.2 19.4a2 2 0 0 1-2.8-2.8l8.2-8.2A5 5 0 0 1 17.5 3l-3 3 .9 2.6 2.6.9z" fill="currentColor"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="6" r="2.4" fill="currentColor"/><circle cx="9" cy="12" r="2.4" fill="currentColor"/><circle cx="17" cy="18" r="2.4" fill="currentColor"/></symbol>
+    <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="13" width="5" height="7" rx="1.5" fill="currentColor"/><rect x="16" y="13" width="5" height="7" rx="1.5" fill="currentColor"/><path d="M18.5 20c0 1.5-2 2.2-5.5 2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l9-12h-6z" fill="currentColor"/></symbol>
+    <symbol id="i-accel" viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m12 17 5-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-speed" viewBox="0 0 24 24"><path d="M2 7h7M1 12h8M3 17h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 5h7l4 7-4 7h-7l4-7z" fill="currentColor"/></symbol>
+    <symbol id="i-gearbox" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2.2" fill="currentColor"/><circle cx="12" cy="5" r="2.2" fill="currentColor"/><circle cx="19" cy="5" r="2.2" fill="currentColor"/><circle cx="5" cy="19" r="2.2" fill="currentColor"/><circle cx="12" cy="19" r="2.2" fill="currentColor"/><path d="M5 5v14M12 5v14M19 5v7H5" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-exhaust" viewBox="0 0 24 24"><path d="M2 14h5l3-3h7a4 4 0 0 1 0 8h-7l-3-3H2z" fill="currentColor"/><circle cx="17" cy="15" r="1.8" fill="#0b0c10"/><path d="M14 8c0-2 2-2 2-4M18 8c0-2 2-2 2-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/><rect x="9.5" y="9.5" width="5" height="5" fill="#0b0c10" opacity=".55"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-tyre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><circle cx="12" cy="12" r="5" fill="#0b0c10"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="#0b0c10" stroke-width="1.4"/></symbol>
+    <symbol id="i-chev2" viewBox="0 0 24 24"><path d="m4 4 7 8-7 8M12 4l7 8-7 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 20 21 12 3 4l2.5 8zm2.5-8H12" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
     <symbol id="i-wheel" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><circle cx="24" cy="24" r="4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6"><path d="M24 20V4M24 28v16M20 24H4M28 24h16M21 21 10 10M27 27l11 11M27 21l11-11M21 27 10 38"/></g></symbol>
   </defs>
 </svg>
@@ -112,30 +126,35 @@
     <header class="logo small">
       <span class="mark"><svg viewBox="0 0 24 24"><use href="#i-flag"/></svg></span>
       <span class="word"><b>GAS</b>POL</span>
+      <span class="sub">Drag racing<br>motorcycle game</span>
     </header>
 
-    <button id="pCard" type="button" class="pcard" aria-label="Edit rider name">
-      <span class="hel"><svg><use href="#i-helmet"/></svg></span>
-      <span class="who"><b id="pName">RIDER_01</b><span>LV <em id="pLv">1</em><i class="xp"><i id="pXp"></i></i></span></span>
-      <span class="sep"></span>
-      <span class="wins"><svg><use href="#i-trophy"/></svg><b id="pWins">0</b><small>wins</small></span>
-      <span class="sep"></span>
-      <span class="wins coin"><svg><use href="#i-coin"/></svg><b id="pCoins">0</b></span>
-    </button>
-    <button id="lFs" type="button" class="fsbtn" aria-label="Full screen"><svg><use href="#i-expand"/></svg></button>
+    <div class="lright">
+      <button id="pCard" type="button" class="pcard" aria-label="Your profile, rider and records">
+        <span class="hel"><svg><use href="#i-helmet"/></svg></span>
+        <span class="who"><b id="pName">RIDER_01</b><span>LV <em id="pLv">1</em><i class="xp"><i id="pXp"></i></i></span></span>
+        <span class="sep"></span>
+        <span class="wins"><svg><use href="#i-trophy"/></svg><b id="pWins">0</b><small>wins</small></span>
+        <span class="sep"></span>
+        <span class="wins coin"><svg><use href="#i-coin"/></svg><b id="pCoins">0</b></span>
+      </button>
+      <button id="lChat" type="button" class="tool crew" aria-label="Ask Bang Jai, your crew chief"><svg><use href="#i-headset"/></svg><span>Crew</span></button>
+      <button id="lFs" type="button" class="tool fsbtn" aria-label="Full screen"><svg><use href="#i-expand"/></svg></button>
+      <button id="lSet" type="button" class="tool" aria-label="Settings"><svg><use href="#i-cog"/></svg></button>
+    </div>
 
-    <nav class="menu" aria-label="Lobby menu">
-      <button type="button" data-open="garage"><svg><use href="#i-garage"/></svg>Garage</button>
-      <button type="button" data-sheet="rider"><svg><use href="#i-helmet"/></svg>Rider</button>
-      <button type="button" data-sheet="records"><svg><use href="#i-podium"/></svg>Records</button>
-      <button type="button" data-sheet="settings"><svg><use href="#i-cog"/></svg>Settings</button>
-      <button type="button" data-sheet="invite" class="invite"><svg><use href="#i-gift"/></svg>Invite</button>
+    <nav class="tabs" aria-label="Lobby">
+      <button type="button" data-tab="home" class="on" aria-current="page"><svg><use href="#i-home"/></svg><span>Home</span></button>
+      <button type="button" data-tab="garage"><svg><use href="#i-garage"/></svg><span>Garage</span></button>
+      <button type="button" data-tab="upgrade"><svg><use href="#i-wrench"/></svg><span>Upgrade</span></button>
+      <button type="button" data-tab="tune"><svg><use href="#i-tune"/></svg><span>Tune</span></button>
+      <button type="button" data-tab="rewards" class="gold"><svg><use href="#i-gift"/></svg><span>Rewards</span></button>
     </nav>
 
     <div class="bikebox">
       <div class="bhead">
         <button type="button" class="arr" id="bPrev" aria-label="Previous bike"><svg><use href="#i-left"/></svg></button>
-        <h2 id="bName">EX5 110</h2>
+        <h2><span class="sl" aria-hidden="true">///</span><b id="bName">EX5 110</b><small id="bClass">Kapcai 110cc</small></h2>
         <button type="button" class="arr" id="bNext" aria-label="Next bike"><svg><use href="#i-right"/></svg></button>
       </div>
       <div class="stats" id="bStats"></div>
@@ -144,19 +163,21 @@
 
     <div class="go">
       <div class="sel">
+        <small class="lab">Track</small>
         <button type="button" class="arr" id="lPrev" aria-label="Previous track"><svg><use href="#i-left"/></svg></button>
-        <span><b id="lName">City</b><i>•</i>402 M<small id="lTime">Night</small></span>
+        <span><b id="lName">City</b><i>—</i>402 M<small id="lTime">Night</small></span>
         <button type="button" class="arr" id="lNext" aria-label="Next track"><svg><use href="#i-right"/></svg></button>
       </div>
-      <div class="sel thin">
+      <div class="sel">
+        <small class="lab">Mode</small>
         <button type="button" class="arr" id="dPrev" aria-label="Easier rival"><svg><use href="#i-left"/></svg></button>
-        <span>Rival <b id="dName">Normal</b></span>
+        <span>Rival<i>—</i><b class="pill" id="dName">Normal</b></span>
         <button type="button" class="arr" id="dNext" aria-label="Harder rival"><svg><use href="#i-right"/></svg></button>
       </div>
       <p class="banbar" id="banBar" role="alert" hidden></p>
       <div class="gorow">
         <button type="button" class="cta online" id="bOnline"><svg><use href="#i-online"/></svg>Online</button>
-        <button type="button" class="cta start" id="bStart">Start race <svg><use href="#i-right"/></svg><svg><use href="#i-right"/></svg></button>
+        <button type="button" class="cta start" id="bStart"><span>Start race</span><svg><use href="#i-chev2"/></svg><svg class="flag"><use href="#i-flag"/></svg></button>
       </div>
     </div>
   </section>
@@ -250,6 +271,6 @@
     <button id="rFs" type="button" class="cta fsbtn"><svg><use href="#i-expand"/></svg><span>Full screen</span></button>
   </div>
 </div>
-<script type="module" src="./js/main.js?v=7ac21e8388"></script>
+<script type="module" src="./js/main.js?v=854084752d"></script>
 </body>
 </html>

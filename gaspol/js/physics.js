@@ -41,7 +41,7 @@ export function launch(r, clock) {
   r.clutchN = Math.min(n, 1);
   r.clutchT = 0.55;
   if (!r.throttle || n < 0.3) { r.bogT = 0.8; r.events.push('bog'); }
-  else if (n > 0.85) { r.spinT = 0.9; r.events.push('spin'); }
+  else if (n > (r.spec.spinN ?? 0.85)) { r.spinT = 0.9; r.events.push('spin'); }
   else if (n >= 0.55) r.events.push('launch');
   else { r.bogT = 0.35; r.events.push('soft'); }
 }
@@ -88,12 +88,12 @@ export function step(r, dt) {
       if (wheelN >= lim) r.limT += dt;
       else a = e.power * torque(n) / s.gears[r.gear];
     }
-    if (r.spinT > 0) { r.spinT -= dt; a *= 0.45; }
+    if (r.spinT > 0) { r.spinT -= dt; a *= s.spinMul ?? 0.45; }
     if (r.bogT > 0) { r.bogT -= dt; a *= 0.5; }
     if (r.boostT > 0) { r.boostT -= dt; a *= 1.12; }
     if (r.nitroT > 0) { r.nitroT -= dt; a = a * 1.5 + 1.2; }
     a = Math.min(a, 9) * r.perf;
-    a -= s.drag * r.v * r.v + (r.v > 0.1 ? 0.12 : 0);
+    a -= s.drag * r.v * r.v + (r.v > 0.1 ? s.roll ?? 0.12 : 0);
   } else {
     a = -(5 + s.drag * r.v * r.v);
   }

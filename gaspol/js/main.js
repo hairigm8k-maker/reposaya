@@ -10,6 +10,7 @@ import { createAI, updateAI } from './ai.js';
 import { FX } from './fx.js';
 import { EngineAudio } from './audio.js';
 import { soundOf } from './sounds.js';
+import { applySetup, cleanSetup, PARTS, PART_IDS, TUNES, TUNE_IDS, MAX_LVL, partPrice } from './tune.js';
 import { loadBanners, loadBannerUrls, loadManifest } from './assets.js';
 import { api, catalogBikes, catalogRiders, catalogBanners } from './api.js';
 import { createGarage } from './garage.js';
@@ -50,6 +51,13 @@ import { createGarage } from './garage.js';
   const lvlAt = (n) => 150 * (n - 1) * (n - 1);
   const level = () => { let n = 1; while (player && player.xp >= lvlAt(n + 1)) n++; return n; };
   const curBike = () => bikeById(settings.bike);
+  // upgrades + tuning: the bike as the player races it
+  const setupOf = (id) => cleanSetup(player && player.setups && player.setups[id]);
+  const rideSpec = (b) => applySetup(b, setupOf(b.id));
+  // the class line under the bike name, from its engine sound
+  const CLASSES = { ex5: 'Kapcai 110cc', kapcai_racing: 'Kapcai 100cc', y15: 'Underbone 150cc', rs150: 'Underbone 150cc', rxz: 'Two-stroke 135cc',
+    thumper: 'Single cylinder', twin: 'Parallel twin', vtwin: 'V-twin cruiser', inline4: 'Inline four' };
+  const bikeClass = (b) => CLASSES[b.sound] || 'Motorcycle';
 
   const game = {
     screen: 'splash', phase: 'idle', clock: 0, light: 0, greenAt: 0, sched: [],
@@ -141,23 +149,25 @@ import { createGarage } from './garage.js';
 
   // ---------- lobby ----------
   function bikeStats(b) {
-    const f = (x) => Math.max(0.08, Math.min(1, x));
+    const f = (x) => Math.max(1, Math.min(10, Math.round(x * 10)));
     return [
-      ['Power', f((b.engine.power - 1.8) / 0.9)],
-      ['Accel', f((b.engine.power / b.gears[0] - 5) / 5)],
-      ['Top speed', f((b.topSpeed - 28) / 26)],
-      ['Shifting', f((0.34 - b.shiftTime) / 0.2)]
+      ['Power', 'i-bolt', f((b.engine.power - 1.7) / 1.8)],
+      ['Accel', 'i-accel', f((b.engine.power / b.gears[0] - 5) / 9)],
+      ['Top speed', 'i-speed', f((b.topSpeed - 30) / 32)],
+      ['Shifting', 'i-shift', f((0.36 - b.shiftTime) / 0.24)]
     ];
   }
-  function fillStats(node, b) {
+  // base: the stock bike, so upgrades show as brighter segments
+  function fillStats(node, b, base) {
     node.textContent = '';
-    for (const [k, v] of bikeStats(b)) {
-      node.appendChild(el('span', '', k));
+    const was = base ? bikeStats(base) : null;
+    bikeStats(b).forEach(([k, icon, on], j) => {
+      const old = was ? Math.min(on, was[j][2]) : on;
+      const ic = el('span', 'ic'); ic.appendChild(svg(icon));
       const seg = el('div', 'seg');
-      const on = Math.round(v * 10);
-      for (let i = 0; i < 10; i++) seg.appendChild(el('i', i < on ? 'on' : ''));
-      node.appendChild(seg);
-    }
+      for (let i = 0; i < 10; i++) seg.appendChild(el('i', i < old ? 'on' : i < on ? 'on up' : ''));
+      node.append(ic, el('span', 'k', k), seg, el('b', 'v', on + '/10'));
+    });
   }
   const bestOf = (id) => player && player.best && player.best[id] ? player.best[id].et : null;
   // ---------- bans (set by the admin panel; the server enforces them) ----------
@@ -177,10 +187,11 @@ import { createGarage } from './garage.js';
   // engine sound of a bike for the player ('me') or the rival
   const bikeSound = (who, b) => { try { audio.setSound(who, soundOf(b.sound), b.engine.redline); } catch (e) { console.warn(e); } };
   function renderLobby() {
-    const b = curBike(), l = LOCATIONS[settings.loc];
-    bikeSound('me', b);
+    const b = curBike(), l = LOCATIONS[settings.loc], rb = rideSpec(b);
+    bikeSound('me', rb);
     $('bName').textContent = b.name;
-    fillStats($('bStats'), b);
+    $('bClass').textContent = bikeClass(b);
+    fillStats($('bStats'), rb, b);
     const be = $('bBest'); be.textContent = '';
     if (bestOf(b.id)) { be.append('Best 402 m '); be.appendChild(el('b', '', bestOf(b.id).toFixed(3) + ' s')); }
     else be.textContent = 'No best time yet';
@@ -270,7 +281,7 @@ import { createGarage } from './garage.js';
     $('gBlurb').textContent = b.blurb || '';
     $('gSnd').textContent = soundOf(b.sound).name;
     if (reload) revStop();
-    fillStats($('gStats'), b);
+    fillStats($('gStats'), rideSpec(b), b);
     const price = $('gPrice'), act = $('gAct'), note = $('gNote');
     price.textContent = ''; note.textContent = '';
     act.className = 'cta'; act.disabled = false;
@@ -310,8 +321,8 @@ import { createGarage } from './garage.js';
   $('gListen').addEventListener('click', () => {
     const b = bikeById(gSel);
     audio.start(); applySfx();
-    bikeSound('me', b);
-    rev = { t0: performance.now(), b };
+    bikeSound('me', rideSpec(b));
+    rev = { t0: performance.now(), b: rideSpec(b) };
     $('gListen').classList.add('on');
     if (!settings.sfx) toast('Sound effects are off in Settings.');
   });
@@ -334,13 +345,20 @@ import { createGarage } from './garage.js';
   // ---------- sheets ----------
   function openSheet(kind) {
     const body = $('sBody'); body.textContent = '';
-    const titles = { rider: 'Rider', records: 'Records', settings: 'Settings', online: 'Online', invite: 'Invite friends' };
+    const titles = { rider: 'Rider', records: 'Records', settings: 'Settings', online: 'Online', invite: 'Rewards', profile: 'Profile',
+      upgrade: 'Upgrade · ' + curBike().name, tune: 'Tune · ' + curBike().name, chat: 'Bang Jai · Crew chief' };
     $('sTitle').textContent = titles[kind];
+    $('sheet').dataset.kind = kind;
     if (kind === 'rider') riderSheet(body);
     if (kind === 'records') recordsSheet(body);
+    if (kind === 'profile') profileSheet(body);
     if (kind === 'settings') settingsSheet(body);
     if (kind === 'online') onlineSheet(body);
     if (kind === 'invite') inviteSheet(body);
+    if (kind === 'upgrade') upgradeSheet(body);
+    if (kind === 'tune') tuneSheet(body);
+    if (kind === 'chat') chatSheet(body);
+    setTab({ invite: 'rewards', upgrade: 'upgrade', tune: 'tune' }[kind] || 'home');
     show('sheet', true);
     $('sClose').focus({ preventScroll: true });
   }
@@ -348,9 +366,151 @@ import { createGarage } from './garage.js';
     if (sheetLive && !live.matched) { liveStop(); onlineView = 'menu'; }
     sheetLive = false;
     show('sheet', false);
+    setTab('home');
+  }
+  function setTab(id) {
+    document.querySelectorAll('.tabs button').forEach((b) => {
+      const on = b.dataset.tab === id;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
   }
 
-  function riderSheet(body) {
+  // ---------- profile: rider, records ----------
+  function profileSheet(body) {
+    body.appendChild(el('h3', 'lbh', 'Your rider'));
+    riderSheet(body, 'profile');
+    body.appendChild(el('h3', 'lbh', 'Records'));
+    recordsSheet(body);
+  }
+
+  // ---------- upgrade: parts bought with coins, per bike ----------
+  function upgradeSheet(body) {
+    const b = curBike(), set = setupOf(b.id);
+    const head = el('div', 'uphead');
+    const st = el('div', 'stats'); fillStats(st, rideSpec(b), b);
+    head.append(st, el('p', 'note', `Parts stay on the ${b.name}. Brighter segments show what your parts add. Coins: ${fmt(player.coins)}.`));
+    body.appendChild(head);
+    const grid = el('div', 'parts');
+    for (const id of PART_IDS) {
+      const P = PARTS[id], lvl = set.parts[id], price = partPrice(id, lvl);
+      const card = el('article', 'part' + (lvl ? ' got' : ''));
+      const ic = el('span', 'pic'); ic.appendChild(svg(P.icon));
+      const pips = el('span', 'pips'); for (let i = 0; i < MAX_LVL; i++) pips.appendChild(el('i', i < lvl ? 'on' : ''));
+      const top = el('div', 'ptop'); top.append(ic, el('b', '', P.name), pips);
+      card.append(top, el('small', 'stage', 'Stage ' + lvl + ' · ' + P.stages[lvl]), el('p', '', P.blurb));
+      const buy = el('button', 'mini buy');
+      buy.type = 'button';
+      if (price === null) { buy.textContent = 'Maxed'; buy.disabled = true; }
+      else {
+        buy.append('Stage ' + (lvl + 1) + ' · ', svg('i-coin'), fmt(price));
+        if (player.coins < price) buy.disabled = true;
+        buy.addEventListener('click', async () => {
+          buy.disabled = true;
+          try {
+            player = await api.setup(b.id, 'buy', { part: id });
+            toast(`${P.name}: ${P.stages[lvl + 1]} fitted.`);
+            renderLobby(); openSheet('upgrade');
+          } catch (e) { gotBanned(e); toast(e.message); buy.disabled = false; }
+        });
+      }
+      card.appendChild(buy);
+      grid.appendChild(card);
+    }
+    body.appendChild(grid);
+    if (!api.online) body.appendChild(el('p', 'note', 'Offline: parts are kept on this device only.'));
+  }
+
+  // ---------- tune: free settings with trade-offs ----------
+  function tuneSheet(body) {
+    const b = curBike(), saved = setupOf(b.id);
+    const tune = Object.assign({}, saved.tune);
+    const st = el('div', 'stats');
+    const draw = () => fillStats(st, applySetup(b, { parts: saved.parts, tune }), b);
+    draw();
+    const head = el('div', 'uphead'); head.append(st);
+    body.appendChild(head);
+    const list = el('div', 'tunes');
+    for (const id of TUNE_IDS) {
+      const T = TUNES[id];
+      const row = el('div', 'tunerow');
+      const val = el('b', 'tv');
+      const show1 = () => { const v = tune[id]; val.textContent = id === 'limiter' ? '+' + v + ' rpm' : (v > 0 && id !== 'tyre' ? '+' : '') + v + (id === 'tyre' ? ' psi lower' : T.unit ? ' ' + T.unit : ''); };
+      const r = document.createElement('input');
+      r.type = 'range'; r.min = T.min; r.max = T.max; r.step = T.step; r.value = tune[id];
+      r.setAttribute('aria-label', T.name);
+      r.addEventListener('input', () => { tune[id] = Number(r.value); show1(); draw(); });
+      show1();
+      const lab = el('div', 'tl'); lab.append(el('span', '', T.name), val);
+      const ends = el('div', 'ends'); ends.append(el('small', '', T.lo), el('small', '', T.hi));
+      row.append(lab, r, ends, el('p', '', T.blurb));
+      list.appendChild(row);
+    }
+    body.appendChild(list);
+    const save = btn('cta', 'Save tune', async () => {
+      save.disabled = true;
+      try { player = await api.setup(b.id, 'tune', { tune }); toast('Tune saved. Go test it.'); renderLobby(); openSheet('tune'); }
+      catch (e) { gotBanned(e); toast(e.message); save.disabled = false; }
+    });
+    const reset = btn('ghost', 'Stock', () => { for (const id of TUNE_IDS) tune[id] = TUNES[id].def; openSheetWith('tune', tune); });
+    const ask = btn('mini crewbtn', '', () => openSheet('chat'));
+    ask.append(svg('i-headset'), 'Ask Bang Jai');
+    const row = el('div', 'tuneact'); row.append(save, reset, ask);
+    body.appendChild(row);
+    if (pendingTune) { const t = pendingTune; pendingTune = null; Object.assign(tune, t); list.querySelectorAll('input').forEach((r, i) => { r.value = tune[TUNE_IDS[i]]; r.dispatchEvent(new Event('input')); }); }
+  }
+  let pendingTune = null;
+  function openSheetWith(kind, tune) { pendingTune = Object.assign({}, tune); openSheet(kind); }
+
+  // ---------- Bang Jai: the crew chief chat (Workers AI on the server) ----------
+  const chatLog = [];
+  const STARTERS = ['Macam mana nak launch power?', 'Tune apa sesuai untuk motor aku?', 'Upgrade mana dulu?', 'Bila nak tekan nitro?'];
+  function chatSheet(body) {
+    const w = el('div', 'chat');
+    const list = el('div', 'msgs');
+    list.setAttribute('aria-live', 'polite');
+    const bubble = (role, text) => { const m = el('div', 'm ' + role); m.textContent = text; list.appendChild(m); return m; };
+    bubble('assistant', `Yo ${player.name}. Aku Bang Jai, crew chief kau. Motor ${curBike().name} kau tu, nak aku tolong apa? Launch, gear, tune, upgrade, tanya je.`);
+    for (const m of chatLog) bubble(m.role, m.content);
+    const starters = el('div', 'starters');
+    if (!chatLog.length) for (const q of STARTERS) starters.appendChild(btn('mini', q, () => send(q)));
+    const form = el('form', 'chatin');
+    const inp = document.createElement('input');
+    inp.maxLength = 500; inp.placeholder = 'Tanya Bang Jai…'; inp.setAttribute('aria-label', 'Message to Bang Jai'); inp.autocomplete = 'off';
+    const go = el('button', 'cta'); go.type = 'submit'; go.setAttribute('aria-label', 'Send'); go.appendChild(svg('i-send'));
+    form.append(inp, go);
+    const foot = el('small', 'note', 'Bang Jai is an AI. He can get things wrong. Race on the track only.');
+    w.append(list, starters, form, foot);
+    body.appendChild(w);
+    const down = () => { body.scrollTop = body.scrollHeight; };
+    let busy = false;
+    async function send(text) {
+      text = String(text || '').trim();
+      if (!text || busy) return;
+      if (!api.online) { toast('Bang Jai only works in the online game.'); return; }
+      busy = true; go.disabled = true; starters.textContent = '';
+      chatLog.push({ role: 'user', content: text });
+      bubble('user', text);
+      const wait = bubble('assistant typing', 'Bang Jai tengah fikir…');
+      inp.value = ''; down();
+      try {
+        const d = await api.chat(settings.bike, chatLog.slice(-10));
+        chatLog.push({ role: 'assistant', content: d.reply });
+        wait.className = 'm assistant'; wait.textContent = d.reply;
+        if (d.left <= 3) foot.textContent = `${d.left} messages left today.`;
+      } catch (e) {
+        chatLog.pop();
+        gotBanned(e);
+        wait.className = 'm assistant err'; wait.textContent = e.message;
+      }
+      busy = false; go.disabled = false; down();
+      inp.focus({ preventScroll: true });
+    }
+    form.addEventListener('submit', (e) => { e.preventDefault(); send(inp.value); });
+    setTimeout(down, 0);
+  }
+
+  function riderSheet(body, from = 'rider') {
     const wrap = el('div', 'cards');
     for (const r of RIDERS) {
       const mine = owns('rider', r.id) || !r.price;
@@ -364,7 +524,7 @@ import { createGarage } from './garage.js';
           catch (e) { toast(e.message); return; }
         }
         settings.rider = r.id; saveSettings();
-        openSheet('rider');
+        openSheet(from);
         await rebuildPreview();
       });
       const row = el('div', 'row'); row.appendChild(b); card.appendChild(row);
@@ -584,16 +744,17 @@ import { createGarage } from './garage.js';
     closeSheet();
     audio.start(); applySfx();
     await locReady;
-    const spec = curBike();
-    if (!pVis || pVis.spec !== spec) await rebuildPreview();
+    const stock = curBike(), spec = rideSpec(stock);
+    if (!pVis || pVis.spec !== stock) await rebuildPreview();
     const mode = opts.mode || 'ai';
-    let rSpec = spec, rRider = rivalRider(), rName = 'RIVAL';
-    if (mode === 'ghost') { rSpec = BIKES.find((b) => b.id === opts.ghost.bike) || spec; rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
-    if (mode === 'live') { rSpec = BIKES.find((b) => b.id === opts.opp.bike) || spec; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
+    // the AI rides the stock bike, so upgrades pay off against it
+    let rBike = stock, rSpec = stock, rRider = rivalRider(), rName = 'RIVAL';
+    if (mode === 'ghost') { rBike = BIKES.find((b) => b.id === opts.ghost.bike) || stock; rSpec = applySetup(rBike, opts.ghost.setup); rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
+    if (mode === 'live') { rBike = rSpec = BIKES.find((b) => b.id === opts.opp.bike) || stock; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
     bikeSound('me', spec);
     bikeSound('rival', rSpec);
     dropVis(aVis);
-    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider);
+    aVis = await makeVisual(rBike, LANE_A, AI_COLOR, rRider);
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
     fx.clear();
     game.p = createRacer(spec);
@@ -1175,9 +1336,15 @@ import { createGarage } from './garage.js';
   $('lNext').addEventListener('click', () => pickLoc(settings.loc + 1));
   $('dPrev').addEventListener('click', () => { settings.diff = Math.max(0, settings.diff - 1); saveSettings(); renderLobby(); });
   $('dNext').addEventListener('click', () => { settings.diff = Math.min(DIFFS.length - 1, settings.diff + 1); saveSettings(); renderLobby(); });
-  $('pCard').addEventListener('click', askName);
-  document.querySelectorAll('.menu button[data-sheet]').forEach((b) => b.addEventListener('click', () => openSheet(b.dataset.sheet)));
-  document.querySelector('.menu button[data-open="garage"]').addEventListener('click', openGarage);
+  $('pCard').addEventListener('click', () => openSheet('profile'));
+  $('lSet').addEventListener('click', () => openSheet('settings'));
+  $('lChat').addEventListener('click', () => openSheet('chat'));
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.tab;
+    if (t === 'home') closeSheet();
+    else if (t === 'garage') openGarage();
+    else openSheet(t === 'rewards' ? 'invite' : t);
+  }));
   $('sClose').addEventListener('click', closeSheet);
   $('sheet').addEventListener('pointerdown', (e) => { if (e.target === $('sheet')) closeSheet(); });
 

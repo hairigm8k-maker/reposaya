@@ -56,7 +56,8 @@
   function specFields(kind, s, p) {
     s = s || {};
     if (kind === 'bike') {
-      return '<div class="row-3">' +
+      return '<p class="help-block">Stock spec: set the bike as it leaves the factory. Riders add their own upgrades and tuning in the game. Changing it makes old records on this bike unfair, so reset them if you change a lot.</p>' +
+        '<div class="row-3">' +
         field(p + 'Power', 'Engine power', 'number', s.power != null ? s.power : 2.3, 'step="0.05" min="1.6" max="3.2"', '1.6 to 3.2. EX5 is 2.3') +
         field(p + 'Top', 'Top speed (km/h)', 'number', s.topSpeed != null ? s.topSpeed : 135, 'min="90" max="220"', '') +
         field(p + 'Red', 'Redline (rpm)', 'number', s.redline != null ? s.redline : 9500, 'step="100" min="6000" max="14000"', '') +

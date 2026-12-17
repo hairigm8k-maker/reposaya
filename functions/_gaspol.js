@@ -3,6 +3,7 @@
 // into chunks because one D1 value is capped at 2 MB.
 import { hashPassword, json } from './_utils.js';
 import { simulate, cleanTape, bikeFromItem, builtinBike } from '../gaspol/js/sim.js';
+import { applySetup, cleanSetup, isStock } from '../gaspol/js/tune.js';
 
 export const CHUNK_BYTES = 1536 * 1024;
 export const FILE_MAX_BYTES = 24 * 1024 * 1024;
@@ -89,6 +90,15 @@ export async function ensureGaspolTables(env) {
       data BLOB NOT NULL,
       PRIMARY KEY (file_id, idx)
     )`),
+    // upgrades bought and tuning chosen, per rider per bike (see gaspol/js/tune.js)
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS gaspol_setups (
+      player_id INTEGER NOT NULL,
+      bike TEXT NOT NULL,
+      parts TEXT NOT NULL DEFAULT '{}',
+      tune TEXT NOT NULL DEFAULT '{}',
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (player_id, bike)
+    )`),
     // networks blocked from making new riders (ban evasion), keyed by a hash of the IP
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS gaspol_ip_bans (
       ip_hash TEXT PRIMARY KEY,
@@ -109,7 +119,12 @@ export async function ensureGaspolTables(env) {
     'ALTER TABLE gaspol_players ADD COLUMN ref_races INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE gaspol_players ADD COLUMN ref_paid INTEGER NOT NULL DEFAULT 0',
     'CREATE UNIQUE INDEX IF NOT EXISTS gaspol_players_ref_code ON gaspol_players (ref_code)',
-    'CREATE INDEX IF NOT EXISTS gaspol_players_referred_by ON gaspol_players (referred_by)'
+    'CREATE INDEX IF NOT EXISTS gaspol_players_referred_by ON gaspol_players (referred_by)',
+    // the setup a ghost was raced with, so it replays the same
+    'ALTER TABLE gaspol_ghosts ADD COLUMN setup TEXT',
+    // the AI crew chief's daily message count
+    'ALTER TABLE gaspol_players ADD COLUMN chat_day TEXT',
+    'ALTER TABLE gaspol_players ADD COLUMN chat_n INTEGER NOT NULL DEFAULT 0'
   ]) { try { await env.DB.prepare(sql).run(); } catch (e) { /* already there */ } }
   ready = true;
 }
@@ -210,6 +225,20 @@ async function refStats(env, p) {
   return { code: code, invited: invited, paid: paid, waiting: invited - paid, earned: paid * REF_REWARD, reward: REF_REWARD, races: REF_RACES };
 }
 
+// ---------- upgrades + tuning ----------
+const parseJson = (t) => { try { return JSON.parse(t || '{}'); } catch (e) { return {}; } };
+const rowSetup = (r) => cleanSetup(r ? { parts: parseJson(r.parts), tune: parseJson(r.tune) } : null);
+export async function setupOf(env, playerId, bike) {
+  const r = await env.DB.prepare('SELECT parts, tune FROM gaspol_setups WHERE player_id = ? AND bike = ?').bind(playerId, bike).first();
+  return rowSetup(r);
+}
+async function allSetups(env, playerId) {
+  const { results } = await env.DB.prepare('SELECT bike, parts, tune FROM gaspol_setups WHERE player_id = ?').bind(playerId).all();
+  const out = {};
+  for (const r of results || []) { const s = rowSetup(r); if (!isStock(s)) out[r.bike] = s; }
+  return out;
+}
+
 export async function publicPlayer(env, p) {
   const { results } = await env.DB.prepare(
     'SELECT r.bike, r.et, r.trap, g.id AS ghost FROM gaspol_records r LEFT JOIN gaspol_ghosts g ON g.player_id = r.player_id AND g.bike = r.bike WHERE r.player_id = ?'
@@ -220,6 +249,7 @@ export async function publicPlayer(env, p) {
     ban: banOf(p),
     name: p.name, coins: p.coins, xp: p.xp, wins: p.wins, races: p.races,
     owned: Array.from(new Set(STARTER.concat(owned(p)))), best: best,
+    setups: await allSetups(env, p.id),
     ref: await refStats(env, p)
   };
 }
@@ -254,8 +284,12 @@ export async function priceOf(env, key) {
 }
 
 // ---------- races ----------
-// Bike spec for the sim: built-in, or a shop bike from Admin.
-export async function bikeSpec(env, bike) {
+// Bike spec for the sim: built-in, or a shop bike from Admin, with the rider's setup.
+export async function bikeSpec(env, bike, setup) {
+  const b = await stockSpec(env, bike);
+  return b && applySetup(b, setup);
+}
+async function stockSpec(env, bike) {
   const b = builtinBike(bike);
   if (b) return b;
   const row = await env.DB.prepare("SELECT slug, name, price, spec FROM gaspol_items WHERE kind = 'bike' AND slug = ?").bind(bike).first();
@@ -299,7 +333,9 @@ export async function settleRace(env, p, o) {
         env.DB.prepare(
           "INSERT INTO gaspol_ghosts (player_id, bike, rider, seed, tape, et, trap, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) " +
           'ON CONFLICT(player_id, bike) DO UPDATE SET rider = excluded.rider, seed = excluded.seed, tape = excluded.tape, et = excluded.et, trap = excluded.trap, created_at = excluded.created_at'
-        ).bind(p.id, o.bike, cleanRider(o.rider), sim.seed, JSON.stringify(sim.tape), sim.et, sim.trap)
+        ).bind(p.id, o.bike, cleanRider(o.rider), sim.seed, JSON.stringify(sim.tape), sim.et, sim.trap),
+        env.DB.prepare('UPDATE gaspol_ghosts SET setup = ? WHERE player_id = ? AND bike = ?')
+          .bind(o.setup && !isStock(o.setup) ? JSON.stringify(cleanSetup(o.setup)) : null, p.id, o.bike)
       ]);
     }
   }
@@ -316,12 +352,15 @@ export async function settleRace(env, p, o) {
 
 export async function ghostById(env, id) {
   return env.DB.prepare(
-    'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id WHERE g.id = ? AND p.banned_until <= ?'
+    'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, g.setup, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id WHERE g.id = ? AND p.banned_until <= ?'
   ).bind(id, Date.now()).first();
 }
 
 export function publicGhost(g) {
   let tape = [];
   try { tape = JSON.parse(g.tape); } catch (e) { tape = []; }
-  return { id: g.id, name: g.name, bike: g.bike, rider: g.rider, seed: g.seed, tape: tape, et: g.et, trap: g.trap };
+  return { id: g.id, name: g.name, bike: g.bike, rider: g.rider, seed: g.seed, tape: tape, et: g.et, trap: g.trap, setup: ghostSetup(g) };
 }
+
+// the setup a ghost was raced with (stock for ghosts from before tuning)
+export const ghostSetup = (g) => cleanSetup(g && g.setup ? parseJson(g.setup) : null);

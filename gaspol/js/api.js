@@ -3,6 +3,7 @@
 // so the game always works; only the online version keeps coins safe.
 import { BIKES, RIDERS, PRICES, START_COINS } from './config.js';
 import { bikeFromItem } from './sim.js';
+import { cleanSetup, cleanTune, partPrice, isStock, PARTS } from './tune.js';
 
 const TOKEN_KEY = 'gaspol-token';
 const LOCAL_KEY = 'gaspol-local';
@@ -155,6 +156,30 @@ export const api = {
     const xp = (valid ? 60 : 10) + (win ? 120 : 0) + r.perfect * 15 + (record ? 50 : 0);
     p.coins += coins; p.xp += xp; p.races++; if (win) p.wins++;
     return { player: local.write(p), reward: { coins, xp, record } };
+  },
+
+  // upgrades and tuning: op 'buy' { part } or 'tune' { tune } -> player
+  async setup(bike, op, data = {}) {
+    if (online) return (await call('setup', { method: 'POST', body: Object.assign({ bike, op }, data) })).player;
+    const p = local.player();
+    if (!p.owned.includes('bike:' + bike)) throw new Error('You do not own that bike.');
+    p.setups = p.setups || {};
+    const cur = cleanSetup(p.setups[bike]);
+    if (op === 'buy') {
+      if (!PARTS[data.part]) throw new Error('Unknown part.');
+      const price = partPrice(data.part, cur.parts[data.part]);
+      if (price === null) throw new Error('That part is fully upgraded.');
+      if (p.coins < price) throw Object.assign(new Error('Not enough coins.'), { code: 'COINS' });
+      p.coins -= price; cur.parts[data.part]++;
+    } else if (op === 'tune') cur.tune = cleanTune(data.tune);
+    if (isStock(cur)) delete p.setups[bike]; else p.setups[bike] = cur;
+    return local.write(p);
+  },
+
+  // the crew chief (Workers AI). messages: [{ role, content }] -> { reply, left }
+  async chat(bike, messages) {
+    if (!online) throw new Error('Bang Jai only works in the online game.');
+    return call('chat', { method: 'POST', body: { bike, messages }, timeout: 30000 });
   },
 
   async ghost(id) { return (await call('ghost?id=' + encodeURIComponent(id))).ghost; },

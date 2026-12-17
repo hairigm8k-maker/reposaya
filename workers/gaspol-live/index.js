@@ -10,7 +10,7 @@
 // game and the shortest 402 m time wins, so a slow connection never decides it.
 import { hashPassword } from '../../functions/_utils.js';
 import {
-  ensureGaspolTables, ownsBike, bikeSpec, replay, settleRace, cleanRider, banOf, bannedResponse
+  ensureGaspolTables, ownsBike, bikeSpec, replay, settleRace, cleanRider, banOf, bannedResponse, setupOf
 } from '../../functions/_gaspol.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -169,7 +169,8 @@ export class Room {
   }
 
   async finish(me, m) {
-    const spec = await bikeSpec(this.env, me.info.bike);
+    me.setup = await setupOf(this.env, me.info.id, me.info.bike);
+    const spec = await bikeSpec(this.env, me.info.bike, me.setup);
     me.sim = spec ? replay(spec, m.seed, m.tape) : null;
     if (this.players.every((p) => p.done || p.left)) await this.judge();
     else this.setTimer(35000);
@@ -194,7 +195,7 @@ export class Room {
       let out = null;
       try {
         const row = await this.env.DB.prepare('SELECT * FROM gaspol_players WHERE id = ?').bind(p.info.id).first();
-        if (row) out = await settleRace(this.env, row, { bike: p.info.bike, rider: p.info.rider, sim: p.sim, win: winner === p, mode: 'live' });
+        if (row) out = await settleRace(this.env, row, { bike: p.info.bike, rider: p.info.rider, sim: p.sim, setup: p.setup, win: winner === p, mode: 'live' });
       } catch (e) { out = null; }
       this.send(p, { t: 'result', win: winner === p, tie: !winner && fa !== Infinity, you: view(p), opp: o ? view(o) : null, reward: out && out.reward, player: out && out.player });
     }

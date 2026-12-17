@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
     const me = await playerFromRequest(env, request);
     const self = me ? me.id : 0;
     const pick = async (lo, hi) => env.DB.prepare(
-      'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id ' +
+      'SELECT g.id, g.bike, g.rider, g.seed, g.tape, g.et, g.trap, g.setup, p.name FROM gaspol_ghosts g JOIN gaspol_players p ON p.id = g.player_id ' +
       'WHERE g.bike = ? AND g.player_id != ? AND p.banned_until <= ? AND g.et BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 1'
     ).bind(bike, self, Date.now(), lo, hi).first();
     let g = near > 0 ? await pick(near - 1.5, near + 1.5) : null;
