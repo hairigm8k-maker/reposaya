@@ -769,6 +769,7 @@ import { createGarage } from './garage.js';
   let sheetLive = false;   // the Online sheet is showing a waiting screen
   function liveStop(cancel = true) {
     clearInterval(live.timer); live.timer = null;
+    clearTimeout(live.readyT);
     if (cancel && live.kind === 'quick' && !live.matched && live.room) api.live('cancel', { room: live.room }).catch(() => {});
     if (live.conn) live.conn.close();
     Object.assign(live, { conn: null, kind: null, room: '', opp: null, matched: false });
@@ -825,17 +826,7 @@ import { createGarage } from './garage.js';
       return true;
     } finally { onlineBusy = false; }
   };
-  // While a rider waits for a match, fetch every bike and rider model the
-  // other player might bring (one at a time), so the race can start at once.
-  let warmed = false;
-  async function warmModels() {
-    if (warmed) return;
-    warmed = true;
-    for (const b of BIKES) if (b.model && b.model.url) await preloadGLB(b.model.url);
-    for (const r of RIDERS) await loadRiderGLTF(r.url).catch(() => null);
-  }
   function liveJoin(room, kind) {
-    warmModels();
     live.kind = kind; live.room = room; live.matched = false;
     live.conn = connectLive({ room, bike: settings.bike, rider: settings.rider }, onLive);
   }
@@ -857,11 +848,19 @@ import { createGarage } from './garage.js';
       if (live.left <= 0 && !live.matched) { liveStop(); ghostFallback(); }
     }, 1000);
   }
-  async function ghostFallback() {
-    const g = await api.ghostNear(curBike().id, bestOf(curBike().id));
+  async function ghostFallback(why = 'No riders online right now.') {
+    const g = await api.ghostNear(curBike().id, bestOf(curBike().id)).catch(() => null);
     sheetLive = false;
-    if (g) { toast(`No riders online right now. Racing ${g.name}'s ghost.`); startRace({ mode: 'ghost', ghost: g }); }
-    else { toast('No riders online right now. Racing the AI.'); startRace({ mode: 'ai' }); }
+    if (g) { toast(`${why} Racing ${g.name}'s ghost.`); startRace({ mode: 'ghost', ghost: g }); }
+    else { toast(`${why} Racing the AI.`); startRace({ mode: 'ai' }); }
+  }
+  // the live race could not start: quick match falls back to a ghost, a room goes back to the lobby
+  function liveGiveUp(why) {
+    const kind = live.kind;
+    liveStop(false);
+    enterLobby();
+    if (kind === 'quick') ghostFallback(why);
+    else toast(why);
   }
   async function createRoom() {
     if (!(await canOnline())) return;
@@ -889,14 +888,23 @@ import { createGarage } from './garage.js';
       vsShow(m);
       const t0 = performance.now();
       game.starting = true;
-      try { await prepareRace({ mode: 'live', opp: m }); } finally { game.starting = false; }
+      try { await prepareRace({ mode: 'live', opp: m }); }
+      catch (e) { console.warn(e); return liveGiveUp('Could not set up the race.'); }
+      finally { game.starting = false; }
       if (live.opp !== m) return;
       vsStatus(`Waiting for ${m.name}…`);
       // let the intro play out before telling the server we are ready
       const wait = 1800 - (performance.now() - t0);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      if (live.conn && live.opp === m) live.conn.send({ t: 'ready' });
+      if (!live.conn || live.opp !== m) return;
+      live.conn.send({ t: 'ready' });
+      // never leave anyone on the VS screen: a phone that cannot load gets dropped
+      clearTimeout(live.readyT);
+      live.readyT = setTimeout(() => {
+        if (live.opp === m && game.screen !== 'race') liveGiveUp(`${m.name} is taking too long to load.`);
+      }, 15000);
     } else if (m.t === 'go') {
+      clearTimeout(live.readyT);
       if (game.mode === 'live' && game.p) { vsHide(); beginRace(); }
     } else if (m.t === 'ost') {
       game.remote = m;
@@ -908,7 +916,7 @@ import { createGarage } from './garage.js';
       if (!$('vs').hidden) {
         vsHide(); live.opp = null; live.matched = false;
         if (live.kind === 'room') { onlineView = 'room'; openSheet('online'); return; }
-        liveStop(false); return;
+        liveGiveUp(m.name + ' left.'); return;
       }
       if (game.screen === 'result' && live.kind === 'room') { $('bAgain').disabled = false; $('bAgain').textContent = 'Find another'; live.kind = 'quick'; if (live.conn) live.conn.close(); live.conn = null; }
       if (sheetLive && live.kind === 'room') openSheet('online');
