@@ -257,6 +257,7 @@
     'bulk-tokens': 'pageBulkTokens',
     'secret-keys': 'pageSecretKeys',
     'banners': 'pageBanners',
+    'gaspol': 'pageGaspol',
     'templates': 'pageTemplates',
     'prompts': 'pagePrompts',
     'notify': 'pageNotify',

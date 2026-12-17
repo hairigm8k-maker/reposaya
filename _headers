@@ -117,6 +117,22 @@
   X-Robots-Tag: noindex, nofollow
 
 
+# GASPOL game: models and images change rarely, code is revalidated
+/gaspol/models/*
+  Cache-Control: public, max-age=604800
+
+/gaspol/assets/*
+  Cache-Control: public, max-age=604800
+
+/gaspol/vendor/*
+  Cache-Control: public, max-age=2592000
+
+/gaspol/js/*
+  Cache-Control: no-cache
+
+/gaspol/css/*
+  Cache-Control: no-cache
+
 # Dashboard JS — no cache (dev)
 /dashboard/*.js
   Cache-Control: no-cache, no-store, must-revalidate
