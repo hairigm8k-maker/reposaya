@@ -436,8 +436,7 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 #vs.out { animation: vsOut .38s ease-in forwards }
 @keyframes vsOut { to { opacity: 0; transform: scale(1.08) } }
 .vs-side { position: absolute; top: 0; bottom: 0; width: 58%; display: flex; align-items: center; overflow: hidden }
-.vs-side::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-62deg, transparent 0 46px, rgba(255,255,255,.06) 46px 50px); animation: vsStripe 1.2s linear infinite }
-@keyframes vsStripe { to { background-position: 120px 0 } }
+.vs-side::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-62deg, transparent 0 46px, rgba(255,255,255,.06) 46px 50px) }
 .vs-side.me { left: 0; justify-content: flex-start; padding-left: max(5vw, env(safe-area-inset-left)); clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
   background: radial-gradient(90% 120% at 20% 50%, #ff3346, #b10d1c 55%, #4a0409); transform: translateX(-105%) }
 .vs-side.op { right: 0; justify-content: flex-end; padding-right: max(5vw, env(safe-area-inset-right)); text-align: right; clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%);

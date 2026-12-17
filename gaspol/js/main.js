@@ -500,7 +500,7 @@ import { createGarage } from './garage.js';
     if (mode === 'ghost') { rSpec = BIKES.find((b) => b.id === opts.ghost.bike) || spec; rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
     if (mode === 'live') { rSpec = BIKES.find((b) => b.id === opts.opp.bike) || spec; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
     dropVis(aVis);
-    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider, mode === 'ai' ? Infinity : 900);
+    aVis = await makeVisual(rSpec, LANE_A, AI_COLOR, rRider, mode === 'ai' ? Infinity : 3000);
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
     fx.clear();
     game.p = createRacer(spec);
@@ -777,7 +777,7 @@ import { createGarage } from './garage.js';
   }
 
   // ---------- match found: the VS screen ----------
-  let vsT = [];
+  let vsT = [], vsOn = false;
   function vsShow(opp) {
     const v = $('vs');
     vsT.forEach(clearTimeout); vsT = [];
@@ -787,7 +787,7 @@ import { createGarage } from './garage.js';
     $('vsOpBike').textContent = (BIKES.find((b) => b.id === opp.bike) || curBike()).name;
     for (const id of ['vsMe', 'vsOp']) $(id).classList.toggle('long', $(id).textContent.length > 8);
     vsStatus('Loading the start line…');
-    v.hidden = false;
+    v.hidden = false; vsOn = true;
     restart(v, 'on');
     audio.start();
     audio.whoosh();
@@ -796,6 +796,7 @@ import { createGarage } from './garage.js';
   const vsStatus = (t) => { $('vsStatus').textContent = t; };
   function vsHide() {
     const v = $('vs');
+    vsOn = false;
     if (v.hidden) return;
     vsT.forEach(clearTimeout); vsT = [];
     v.classList.add('out');
@@ -1278,6 +1279,8 @@ import { createGarage } from './garage.js';
       cameraLobby(t);
       audio.set(curBike().engine.idle, 0, game.screen === 'lobby');
       audio.setRival(0, 0, 0); audio.setRoad(0, 0);
+      // the VS screen covers everything: give the phone's time to loading instead
+      if (vsOn) return;
     }
     fx.update(dt, camera, game.p ? game.p.v / game.p.spec.topSpeed : 0);
     world.render();
