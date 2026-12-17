@@ -307,6 +307,20 @@ export async function loadGLBBike(spec, src, colorOverride) {
   };
 }
 
+// Riding styles: where the feet go and how far the rider leans over.
+const STYLES = {
+  kapcai: { lean: 0, peg: (s, g) => [Math.min(s[0] + 0.38, g[0] - 0.3), 0.26, 0.22] },
+  sport: { lean: 0.2, peg: (s) => [s[0] + 0.24, 0.42, 0.2] },
+  naked: { lean: 0.06, peg: (s) => [s[0] + 0.3, 0.34, 0.21] },
+  cruiser: { lean: -0.26, peg: (s) => [s[0] + 0.6, 0.3, 0.27] },
+  dirt: { lean: 0.04, peg: (s) => [s[0] + 0.32, 0.36, 0.22] }
+};
+const STYLE_OF_SOUND = { inline4: 'sport', vtwin: 'cruiser', twin: 'naked', thumper: 'dirt' };
+function riderStyle(spec) {
+  const s = (spec.rider && spec.rider.style) || 'auto';
+  return STYLES[s] ? s : STYLE_OF_SOUND[spec.sound] || 'kapcai';
+}
+
 // Where a rider sits, read from the model's own shape so any uploaded bike works:
 // seat = the top of the rear-half profile, grips = the widest points up front.
 // Values in the spec (spec.rider.grip / .peg) win over the measured ones.
@@ -335,16 +349,19 @@ function measureAnchors(holder, spec) {
   const seatY = rear.length ? rear[Math.floor(rear.length * 0.15)][1] : 0.78;
   let seatFront = 0.4;
   for (const [x, y] of rear) if (y > seatY - 0.05 && x > seatFront) seatFront = x;
-  const seat = [seatFront - 0.24, seatY + 0.085];
+  const r = spec.rider || {};
+  // admin can move the seat (dx, dy in metres) when the shape fools the measuring
+  const seat = r.seat || [seatFront - 0.24 + (r.dx || 0), seatY + 0.085 + (r.dy || 0)];
   // grips: the widest points ahead of the seat (bar ends)
   let gx = 0, gy = 0, n = 0;
   for (let i = 0; i < front.length; i += 3) if (front[i + 2] > gz - 0.035) { gx += front[i]; gy += front[i + 1]; n++; }
   const grip = n ? [gx / n - 0.02, gy / n, Math.max(0.2, gz - 0.06)] : [0.88, 1.0, 0.31];
-  const r = spec.rider || {};
+  const st = STYLES[riderStyle(spec)];
   return {
     seat,
     grip: r.grip || grip,
-    peg: r.peg || [Math.min(seat[0] + 0.38, grip[0] - 0.3), 0.26, 0.22]
+    peg: r.peg || st.peg(seat, grip),
+    lean: st.lean
   };
 }
 
@@ -369,7 +386,7 @@ export class BikeVisual {
     if (m.rider) m.rider.visible = !this.rider;
     if (this.rider) this.rider.setAnchor(this.anchors());
   }
-  anchors() { return this.model.anchors || this.spec.rider; }
+  anchors() { const r = this.spec.rider; return this.model.anchors || (r && r.seat && r.grip && r.peg ? r : null); }
   // rigged rider (rider.js) replaces the simple built-in one
   setRider(r) {
     if (this.rider) this.tilt.remove(this.rider.root);

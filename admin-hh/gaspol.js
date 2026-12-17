@@ -53,6 +53,12 @@
       SOUNDS.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') +
       '</select><span class="help-block">Players can hear it in the Garage</span></div>';
   }
+  var STYLES = [['auto', 'Auto (from the engine sound)'], ['kapcai', 'Kapcai / underbone'], ['sport', 'Sport (tucked, rearsets)'], ['naked', 'Naked / street'], ['cruiser', 'Cruiser (upright, feet forward)'], ['dirt', 'Dirt / enduro']];
+  function styleSelect(id, cur) {
+    return '<div class="form-group"><label for="' + id + '">Riding style</label><select class="input" id="' + id + '">' +
+      STYLES.map(function (x) { return '<option value="' + x[0] + '"' + ((cur || 'auto') === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') +
+      '</select><span class="help-block">Where the feet go and how far the rider leans</span></div>';
+  }
   function specFields(kind, s, p) {
     s = s || {};
     if (kind === 'bike') {
@@ -68,7 +74,10 @@
         '</div><div class="row-3">' +
         field(p + 'Rot', 'Turn model (degrees)', 'number', s.rotationY || 0, 'step="90" min="-180" max="180"', 'Only if it loads backwards') +
         field(p + 'Color', 'Accent colour', 'color', s.color || '#c8102e', '', '') +
-        soundSelect(p + 'Sound', s.sound) + '</div>';
+        soundSelect(p + 'Sound', s.sound) + '</div><div class="row-3">' +
+        field(p + 'SeatX', 'Rider seat forward/back (cm)', 'number', s.seatX || 0, 'step="1" min="-40" max="40"', '+ moves the rider forward') +
+        field(p + 'SeatY', 'Rider seat up/down (cm)', 'number', s.seatY || 0, 'step="1" min="-40" max="40"', '- sits the rider lower') +
+        styleSelect(p + 'Style', s.style) + '</div>';
     }
     if (kind === 'rider') return field(p + 'Height', 'Rider height (m)', 'number', s.height || 1.72, 'step="0.01" min="1.5" max="1.95"', '');
     return '';
@@ -79,7 +88,7 @@
   }
   function readSpec(kind, p) {
     var v = function (id) { var e = $(p + id); return e ? e.value : undefined; };
-    if (kind === 'bike') return { power: +v('Power'), topSpeed: +v('Top'), redline: +v('Red'), gears: +v('Gears'), shiftTime: +v('Shift'), length: +v('Len'), rotationY: +v('Rot'), color: v('Color'), sound: v('Sound') || undefined };
+    if (kind === 'bike') return { power: +v('Power'), topSpeed: +v('Top'), redline: +v('Red'), gears: +v('Gears'), shiftTime: +v('Shift'), length: +v('Len'), rotationY: +v('Rot'), color: v('Color'), sound: v('Sound') || undefined, seatX: +v('SeatX') || 0, seatY: +v('SeatY') || 0, style: v('Style') || 'auto' };
     if (kind === 'rider') return { height: +v('Height') };
     return {};
   }

@@ -13,6 +13,7 @@ const SOUND_IDS = ['ex5', 'kapcai_racing', 'y15', 'rs150', 'rxz', 'thumper', 'tw
 const num = (v, a, b, d) => { const n = Number(v); return isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 
 // Only known keys with sane ranges reach the game.
+const STYLES = ['auto', 'kapcai', 'sport', 'naked', 'cruiser', 'dirt'];
 function cleanSpec(kind, s) {
   s = s && typeof s === 'object' ? s : {};
   if (kind === 'bike') {
@@ -27,7 +28,11 @@ function cleanSpec(kind, s) {
       rotationY: num(s.rotationY, -180, 180, 0),
       color: /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color : '#c8102e',
       // engine sound preset (gaspol/js/sounds.js); left out = the game guesses from the name
-      sound: SOUND_IDS.indexOf(s.sound) >= 0 ? s.sound : undefined
+      sound: SOUND_IDS.indexOf(s.sound) >= 0 ? s.sound : undefined,
+      // where the rider sits: seat moved forward/back and up/down (cm), and how they ride
+      seatX: Math.round(num(s.seatX, -40, 40, 0)),
+      seatY: Math.round(num(s.seatY, -40, 40, 0)),
+      style: STYLES.indexOf(s.style) >= 0 ? s.style : 'auto'
     };
     return out;
   }

@@ -114,6 +114,7 @@ export function bikeFromItem(i) {
     engine: { idle: 1400, redline: red, limiter: red + 500, power: s.power || 2.3 },
     gears, topSpeed: (s.topSpeed || 135) / 3.6, drag: 0.0012, shiftTime: s.shiftTime || 0.22,
     wheelR: 0.29, wheelbase: 1.24,
+    rider: { dx: (Number(s.seatX) || 0) / 100, dy: (Number(s.seatY) || 0) / 100, style: s.style || 'auto' },
     model: { url: i.url, length: s.length || 1.92, rotationY: s.rotationY || 0, wheelFront: WHEEL_F, wheelRear: WHEEL_R, exhaust: ['exhaust', 'ekzos', 'muffler'], withRider: false }
   };
 }

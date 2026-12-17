@@ -117,7 +117,7 @@ export class Rider {
 
     // ---- spring-damper torso ----
     const base = s.phase === 'idle' ? 0.38 : s.phase === 'staged' ? 0.5 : s.phase === 'finish' ? 0.3 : 0.66 + 0.32 * clamp(s.speed01, 0, 1);
-    const target = base - clamp((s.accel || 0) * 0.05, -0.3, 0.55) + (s.pitch || 0) * 0.9;
+    const target = base + (A.lean || 0) - clamp((s.accel || 0) * 0.05, -0.3, 0.55) + (s.pitch || 0) * 0.9;
     const k = 70, c = 2 * Math.sqrt(k) * 0.5;
     this.leanV += (k * (target - this.lean) - c * this.leanV) * dt;
     this.lean += this.leanV * dt;
