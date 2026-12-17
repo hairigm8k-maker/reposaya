@@ -227,20 +227,28 @@ export function createGarage(renderer, { mobile, banner }) {
 
   // ---- the bike on show ----
   let vis = null, token = 0;
-  async function show(spec, src) {
+  // The new bike is built off stage and swapped in once its model is ready,
+  // so a slow first download never puts two bikes on the turntable.
+  async function show(spec, src, onLoading) {
     const t = ++token;
     const v = new BikeVisual(scene, spec, 0);
-    if (src) await v.loadGLB(src).catch(() => {});
-    if (t !== token) { scene.remove(v.root); return; }
+    scene.remove(v.root);
+    let ok = true;
+    if (src) {
+      if (onLoading) onLoading(true);
+      await v.loadGLB(src).catch((e) => { console.warn(e); ok = false; });
+    }
+    if (t !== token) return true;
+    if (onLoading) onLoading(false);
     if (vis) spinner.remove(vis.root);
     vis = v;
-    scene.remove(v.root);
     spinner.add(v.root);
     // centre the bike on the turntable
     const len = v.model.length || 1.9;
     v.root.position.set(-len * 0.42, 0, 0);
     v.update(0, 0, 0, 0);
     v.root.position.x = -len * 0.42;
+    return ok;
   }
 
   let angle = -0.5, drag = null, vel = 0.18;

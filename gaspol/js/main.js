@@ -224,7 +224,8 @@ import { createGarage } from './garage.js';
   }
   function renderGarage(reload) {
     $('gCoins').textContent = fmt(player.coins);
-    const list = $('gList'); list.textContent = '';
+    const list = $('gList'), sx = list.scrollLeft, sy = list.scrollTop;
+    list.textContent = '';
     for (const b of BIKES) {
       const card = el('button', 'gcard');
       card.type = 'button';
@@ -239,6 +240,7 @@ import { createGarage } from './garage.js';
       card.addEventListener('click', () => { gSel = b.id; renderGarage(true); });
       list.appendChild(card);
     }
+    list.scrollLeft = sx; list.scrollTop = sy;
     const b = bikeById(gSel);
     $('gTag').textContent = b.custom ? 'New arrival' : b.id === 'kapcai110' ? 'Starter bike' : 'Classic';
     $('gName').textContent = b.name;
@@ -258,7 +260,12 @@ import { createGarage } from './garage.js';
       act.textContent = 'Buy';
       if (player.coins < b.price) { act.disabled = true; note.textContent = `You need ${fmt(b.price - player.coins)} more coins. Win races to earn them.`; }
     }
-    if (reload) garage.show(b, custom[b.id] ? custom[b.id].buf : b.model && b.model.url);
+    if (reload) {
+      const src = custom[b.id] ? custom[b.id].buf : b.model && b.model.url;
+      garage.show(b, src, (on) => { $('gLoad').hidden = !on; }).then((ok) => {
+        if (!ok && gSel === b.id && game.screen === 'garage') toast(`Could not load the ${b.name} model. Check your connection and tap it again.`);
+      });
+    }
   }
   $('gAct').addEventListener('click', async () => {
     const b = bikeById(gSel);
@@ -762,6 +769,33 @@ import { createGarage } from './garage.js';
     if (cancel && live.kind === 'quick' && !live.matched && live.room) api.live('cancel', { room: live.room }).catch(() => {});
     if (live.conn) live.conn.close();
     Object.assign(live, { conn: null, kind: null, room: '', opp: null, matched: false });
+    vsHide();
+  }
+
+  // ---------- match found: the VS screen ----------
+  let vsT = [];
+  function vsShow(opp) {
+    const v = $('vs');
+    vsT.forEach(clearTimeout); vsT = [];
+    $('vsMe').textContent = player.name || 'YOU';
+    $('vsMeBike').textContent = curBike().name;
+    $('vsOp').textContent = opp.name || 'RIVAL';
+    $('vsOpBike').textContent = (BIKES.find((b) => b.id === opp.bike) || curBike()).name;
+    for (const id of ['vsMe', 'vsOp']) $(id).classList.toggle('long', $(id).textContent.length > 8);
+    vsStatus('Loading the start line…');
+    v.hidden = false;
+    restart(v, 'on');
+    audio.start();
+    audio.whoosh();
+    vsT.push(setTimeout(() => { audio.impact(); try { navigator.vibrate && navigator.vibrate([40, 30, 90]); } catch {} }, 520));
+  }
+  const vsStatus = (t) => { $('vsStatus').textContent = t; };
+  function vsHide() {
+    const v = $('vs');
+    if (v.hidden) return;
+    vsT.forEach(clearTimeout); vsT = [];
+    v.classList.add('out');
+    vsT.push(setTimeout(() => { v.hidden = true; v.className = ''; }, 380));
   }
   // Ready for online? Reconnects after a failed start and signs up riders who
   // only played offline, so nobody is asked for a name they already gave.
@@ -838,12 +872,19 @@ import { createGarage } from './garage.js';
       $('bAgain').disabled = false;
       if (game.screen === 'race') return;
       if (game.screen !== 'lobby') enterLobby(false);
-      toast('vs ' + m.name + ' · getting ready');
+      sheetLive = false; closeSheet();
+      vsShow(m);
+      const t0 = performance.now();
       game.starting = true;
       try { await prepareRace({ mode: 'live', opp: m }); } finally { game.starting = false; }
-      if (live.conn) live.conn.send({ t: 'ready' });
+      if (live.opp !== m) return;
+      vsStatus(`Waiting for ${m.name}…`);
+      // let the intro play out before telling the server we are ready
+      const wait = 2600 - (performance.now() - t0);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      if (live.conn && live.opp === m) live.conn.send({ t: 'ready' });
     } else if (m.t === 'go') {
-      if (game.mode === 'live' && game.p) beginRace();
+      if (game.mode === 'live' && game.p) { vsHide(); beginRace(); }
     } else if (m.t === 'ost') {
       game.remote = m;
     } else if (m.t === 'result') {
@@ -851,6 +892,11 @@ import { createGarage } from './garage.js';
       if (game.liveResult) game.liveResult(m);
     } else if (m.t === 'left') {
       toast(m.name + ' left');
+      if (!$('vs').hidden) {
+        vsHide(); live.opp = null; live.matched = false;
+        if (live.kind === 'room') { onlineView = 'room'; openSheet('online'); return; }
+        liveStop(false); return;
+      }
       if (game.screen === 'result' && live.kind === 'room') { $('bAgain').disabled = false; $('bAgain').textContent = 'Find another'; live.kind = 'quick'; if (live.conn) live.conn.close(); live.conn = null; }
       if (sheetLive && live.kind === 'room') openSheet('online');
     } else if (m.t === 'again') {
@@ -861,6 +907,7 @@ import { createGarage } from './garage.js';
     } else if (m.t === 'closed') {
       const was = live.conn; live.conn = null;
       if (!was) return;
+      vsHide();
       if (game.screen === 'race' && game.mode === 'live') toast('Connection lost. Finish the run, it still counts here.');
       else if (sheetLive) { toast('Could not reach the race server.'); onlineView = 'menu'; openSheet('online'); }
     }

@@ -116,6 +116,24 @@ export class EngineAudio {
     this.burst(3200, 0.05, 0.12);
   }
 
+  // match found: a rising rush of air, then a deep hit when VS lands
+  whoosh() {
+    if (!this.ctx || this.muted || !this.noise) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(4200, t + 0.5);
+    g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.42); g.gain.exponentialRampToValueAtTime(0.001, t + 0.56);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t + 0.6);
+  }
+  impact() {
+    if (!this.ctx || this.muted) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.45);
+    g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.62);
+    this.burst(900, 0.25, 0.5);
+  }
+
   beep(freq, dur = 0.15) {
     if (!this.ctx || this.muted) return;
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
