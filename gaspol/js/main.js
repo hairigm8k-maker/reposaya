@@ -410,8 +410,8 @@ import { createGarage } from './garage.js';
     }
     // launch window: rpm that gives a clean launch (physics.launch: 55% to 85% of redline)
     const l0 = ang((e.redline * 0.55) / tachoMax), l1 = ang((e.redline * 0.85) / tachoMax);
-    const [p0, q0] = pol(l0, 140), [p1, q1] = pol(l1, 140), [tx, ty] = pol((l0 + l1) / 2, 128);
-    s += `<path class="lz" d="M${p0.toFixed(1)} ${q0.toFixed(1)}A140 140 0 0 1 ${p1.toFixed(1)} ${q1.toFixed(1)}"/><text class="lzl" x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}">LAUNCH</text>`;
+    const [p0, q0] = pol(l0, 140), [p1, q1] = pol(l1, 140);
+    s += `<path class="lz" d="M${p0.toFixed(1)} ${q0.toFixed(1)}A140 140 0 0 1 ${p1.toFixed(1)} ${q1.toFixed(1)}"/><text class="lzl" x="${CX}" y="104">LAUNCH ZONE</text>`;
     for (let r = 0; r <= tachoMax; r += 2000) {
       const [x, y] = pol(ang(r / tachoMax), 116);
       s += `<text class="num${r >= e.redline ? ' red' : ''}" x="${x.toFixed(1)}" y="${(y + 7).toFixed(1)}">${r / 1000}</text>`;
@@ -623,6 +623,37 @@ import { createGarage } from './garage.js';
   $('bAgain').addEventListener('click', startRace);
   $('bMenu').addEventListener('click', enterLobby);
   $('bQuit').addEventListener('click', enterLobby);
+  // ---- full screen ----
+  const root = document.documentElement;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fsOk = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  const enterFs = () => {
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req || fsEl()) return;
+    Promise.resolve(req.call(root, { navigationUI: 'hide' })).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  };
+  const iosTab = /iP(hone|od|ad)/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  const toggleFs = () => {
+    if (!fsOk) { toast('For full screen on iPhone: tap Share, then Add to Home Screen, and open GASPOL from there.'); return; }
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else enterFs();
+  };
+  const syncFs = () => {
+    const on = !!fsEl();
+    for (const b of [$('lFs'), $('bFs'), $('rFs')]) {
+      b.hidden = !fsOk && !iosTab;
+      b.querySelector('use').setAttribute('href', on ? '#i-shrink' : '#i-expand');
+      if (b.id === 'rFs') { b.hidden = on || !fsOk; continue; }
+      b.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    }
+  };
+  for (const b of [$('lFs'), $('bFs')]) b.addEventListener('click', toggleFs);
+  $('rFs').addEventListener('click', enterFs);
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  syncFs();
+  window.gaspolEnterFs = enterFs;
+
   $('bMute').addEventListener('click', () => {
     const on = !(settings.sfx || settings.music);
     settings.sfx = on; settings.music = on; saveSettings();
@@ -847,7 +878,7 @@ import { createGarage } from './garage.js';
     show('loadBox', false);
     show('bTap', true);
     $('bTap').focus({ preventScroll: true });
-    $('bTap').addEventListener('click', () => { unlock(); go(); }, { once: true });
+    $('bTap').addEventListener('click', () => { if (matchMedia('(pointer: coarse)').matches) window.gaspolEnterFs?.(); unlock(); go(); }, { once: true });
   }
 
   window.claude?.hot?.snapshot?.(() => ({ screen: game.screen === 'splash' ? '' : 'lobby' }));

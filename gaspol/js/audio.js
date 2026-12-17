@@ -69,7 +69,7 @@ export class EngineAudio {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
     if (this.me) {
-      this.me.P.get('rpm').setTargetAtTime(rpm, t, 0.01);
+      this.me.P.get('rpm').setTargetAtTime(Math.max(300, rpm), t, 0.01);
       this.me.P.get('load').setTargetAtTime(load, t, 0.02);
       this.me.P.get('gain').setTargetAtTime(on ? 0.55 : 0, t, 0.15);
     } else if (this.fb) {
@@ -83,7 +83,7 @@ export class EngineAudio {
   setRival(rpm, load, level) {
     if (!this.rival) return;
     const t = this.ctx.currentTime;
-    this.rival.P.get('rpm').setTargetAtTime(rpm * 1.015, t, 0.01);
+    this.rival.P.get('rpm').setTargetAtTime(Math.max(300, rpm * 1.015), t, 0.01);
     this.rival.P.get('load').setTargetAtTime(load, t, 0.02);
     this.rival.P.get('gain').setTargetAtTime(level * 0.5, t, 0.1);
   }

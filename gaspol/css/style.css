@@ -174,6 +174,10 @@ svg { width: 1em; height: 1em; flex: none }
 #mA { background: var(--blue) }
 .tbtns { position: absolute; top: max(78px, calc(env(safe-area-inset-top) + 72px)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 8px }
 .tbtns button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); background: var(--panel); font-size: 22px; clip-path: var(--cut) }
+#lFs { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 76px); right: max(18px, env(safe-area-inset-right)); display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); background: var(--panel); color: var(--ink, #fff); clip-path: var(--cut); cursor: pointer }
+#lFs svg, .tbtns .fsbtn svg { width: 22px; height: 22px }
+#lFs:hover { border-color: var(--red, #e8202a) }
+.fsbtn[hidden] { display: none !important }
 .tbtns button.off { color: var(--mute); text-decoration: line-through }
 #count { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); font: italic 900 clamp(90px, 16vw, 170px)/1 var(--cond); color: var(--gold); text-shadow: 0 0 28px rgba(255,150,20,.7), 0 4px 0 rgba(0,0,0,.4); opacity: 0 }
 #count.show { animation: pop .9s ease-out both }
@@ -205,7 +209,7 @@ svg { width: 1em; height: 1em; flex: none }
 #tacho .lzl { fill: #fff; font: italic 800 12px var(--cond); letter-spacing: .1em; text-anchor: middle; opacity: 0 }
 #tacho.staged .lzl { opacity: .85 }
 
-.gauge { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 44vw) }
+.gauge { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 44vw); container-type: inline-size }
 #tacho { display: block; width: 100%; height: auto; overflow: visible }
 #tacho .bg { fill: rgba(10,11,15,.88); stroke: rgba(255,255,255,.2); stroke-width: 1.5 }
 #tacho .num { fill: #fff; font: italic 800 20px var(--cond); text-anchor: middle }
@@ -214,11 +218,11 @@ svg { width: 1em; height: 1em; flex: none }
 #tacho .sg { transition: opacity .05s }
 #tacho.shiftnow .zone { animation: blink .18s steps(2) infinite }
 @keyframes blink { 50% { opacity: .35 } }
-.read { position: absolute; left: 12%; right: 12%; bottom: 10%; display: flex; align-items: baseline; justify-content: center; gap: 8px; font-family: var(--cond) }
-.read b { font: italic 900 clamp(38px, 5vw, 58px)/1 var(--cond) }
-.read small { font: italic 700 15px/1 var(--cond); letter-spacing: .06em; color: var(--mute) }
-.read .div { width: 2px; height: 34px; margin: 0 10px; background: var(--line); transform: skewX(-14deg); align-self: center }
-.read .g { min-width: 1.3em; padding: 0 10px; text-align: center; background: linear-gradient(180deg, #ff2d40, #a80d1b); clip-path: var(--cut) }
+.read { position: absolute; left: 24%; right: 24%; bottom: 6%; white-space: nowrap; display: flex; align-items: baseline; justify-content: center; gap: 1.4cqw; font-family: var(--cond) }
+.read b { font: italic 900 8.6cqw/1 var(--cond) }
+.read small { font: italic 700 max(11px, 2.7cqw)/1 var(--cond); letter-spacing: .06em; color: var(--mute) }
+.read .div { width: 2px; height: 6cqw; margin: 0 1.6cqw; background: var(--line); transform: skewX(-14deg); align-self: center }
+.read .g { min-width: 1.1em; padding: 0 1.6cqw; text-align: center; background: linear-gradient(180deg, #ff2d40, #a80d1b); clip-path: var(--cut) }
 .nbar { position: absolute; left: 28%; right: 28%; bottom: -2px; height: 5px; background: rgba(255,255,255,.12) }
 .nbar i { display: block; height: 100%; width: 100%; background: #6fc3ff }
 #keys { position: absolute; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 46px); transform: translateX(-50%); margin: 0; font-size: 12px; color: rgba(255,255,255,.55); white-space: nowrap }
@@ -249,6 +253,7 @@ svg { width: 1em; height: 1em; flex: none }
   .menu { top: 78px; gap: 6px; width: 176px }
   .menu button { height: 44px; font-size: 19px }
   .pcard { height: 52px; padding: 0 18px 0 14px }
+  #lFs { top: calc(max(14px, env(safe-area-inset-top)) + 62px); width: 42px; height: 42px }
   .pcard .hel { width: 36px; height: 36px; font-size: 24px }
   .pcard .who b { font-size: 20px }
   .xp { width: 80px }
@@ -262,6 +267,7 @@ svg { width: 1em; height: 1em; flex: none }
 }
 @media (orientation: portrait) {
   .logo.small { font-size: 38px }
+  #lFs { top: max(14px, env(safe-area-inset-top)) }
   .pcard { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 250px); left: max(14px, env(safe-area-inset-left)); right: auto }
   .menu { top: 78px; left: auto; right: max(14px, env(safe-area-inset-right)); width: auto; grid-template-columns: repeat(4, 48px); gap: 6px }
   .menu button { height: 48px; padding: 0; justify-content: center; font-size: 0 }
@@ -319,3 +325,53 @@ svg { width: 1em; height: 1em; flex: none }
 .ghint { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; font: italic 700 14px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.55); pointer-events: none }
 .lbh { margin: 20px 0 8px; font: italic 900 22px/1 var(--cond); text-transform: uppercase; letter-spacing: .02em }
 .tbl caption { caption-side: bottom; padding: 10px 0; color: var(--mute); text-align: left }
+
+/* ---------- short landscape phones (last, so it wins) ---------- */
+@media (max-height: 460px) and (orientation: landscape) {
+  .logo.small { font-size: 32px }
+  .menu { top: 66px; gap: 5px; width: 160px }
+  .menu button { height: 38px; font-size: 17px; padding: 0 12px 0 18px }
+  .pcard { height: 46px; gap: 10px }
+  .pcard .hel { width: 30px; height: 30px; font-size: 20px }
+  .pcard .who b { font-size: 17px }
+  .pcard .wins { font-size: 21px } .pcard .wins svg { font-size: 22px }
+  #lFs { top: calc(max(14px, env(safe-area-inset-top)) + 54px); width: 40px; height: 40px }
+  .bikebox { width: min(330px, 40vw); padding: 6px 16px 8px }
+  .bhead { margin-bottom: 4px }
+  .bhead .arr { height: 32px }
+  .bhead h2 { font-size: 24px }
+  .stats { gap: 3px 10px }
+  .stats span { font-size: 13px }
+  .seg i { height: 8px }
+  .go { gap: 6px }
+  .sel { height: 40px } .sel.thin { height: 34px }
+  .go .cta { min-height: 52px }
+  .gauge { width: clamp(310px, 38vw, 440px) }
+  .shift { width: 104px; height: 104px }
+  .rpads { width: 160px; height: 172px }
+  .gas { width: 108px; height: 108px } .nos { right: 104px; bottom: 100px; width: 56px; height: 56px }
+  .pad span { font-size: 18px }
+  .gtop .back { width: 44px; height: 44px }
+  .gtop h1 { font-size: 28px }
+  .coins { height: 44px; font-size: 22px } .coins svg { font-size: 22px }
+  .glist { top: 66px; gap: 6px; width: min(260px, 30vw) }
+  .gcard { padding: 9px 12px 9px 14px }
+  .gcard b { font-size: 19px }
+  .gpanel { max-height: calc(100% - 76px); bottom: max(10px, env(safe-area-inset-bottom)); width: min(360px, 40vw); padding: 10px 16px; overflow-y: auto }
+  .gpanel h2 { font-size: 26px; margin: 2px 0 }
+  .gpanel p { font-size: 13px; margin-bottom: 6px }
+  .gbuy { margin-top: 8px }
+  .gbuy .price { font-size: 22px }
+  .gbuy .cta { min-height: 44px; font-size: 21px; padding: 0 20px }
+  .ghint { display: none }
+}
+
+/* ---------- portrait phones: ask for landscape ---------- */
+#rotate { display: none; position: fixed; inset: 0; z-index: 200; place-content: center; justify-items: center; gap: 14px; padding: 32px; text-align: center; background: radial-gradient(circle at 50% 35%, #1b1d26, #07080b 70%) }
+#rotate .rph { width: 96px; height: 96px; color: #fff; animation: rph 2.4s ease-in-out infinite }
+#rotate h2 { margin: 10px 0 0; font: italic 900 38px/1 var(--cond); text-transform: uppercase }
+#rotate p { margin: 0 0 10px; max-width: 280px; color: var(--mute); font-size: 16px }
+#rotate .cta { min-height: 52px; padding: 0 26px; font-size: 22px; gap: 10px }
+#rotate .cta svg { width: 22px; height: 22px }
+@keyframes rph { 0%, 25% { transform: rotate(0) } 55%, 85% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: grid } }
