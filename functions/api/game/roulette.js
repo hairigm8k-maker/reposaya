@@ -93,7 +93,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (rawName.length < 2 || rawName.length > 30) {
-      return json({ ok: false, error: 'Nama mesti antara 2 hingga 30 huruf' }, 400);
+      return json({ ok: false, error: 'Name must be 2 to 30 characters' }, 400);
     }
 
     const token = getCookie(request, 'hh_session');
