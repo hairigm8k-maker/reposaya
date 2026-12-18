@@ -1,0 +1,11 @@
+{
+  "name": "Takraw League",
+  "short_name": "Takraw",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [{ "src": "favicon.png", "sizes": "256x256", "type": "image/png" }]
+}

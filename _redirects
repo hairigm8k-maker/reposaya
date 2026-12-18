@@ -19,3 +19,6 @@
 # Friendly extensionless URLs (Cloudflare Pages serves .html files at the
 # extensionless path automatically, so never redirect extensionless -> .html)
 /cli-docs /cli-docs/ 301
+
+# Takraw League game lives in a folder; its relative asset paths need the trailing slash
+/takrawleague /takrawleague/ 301

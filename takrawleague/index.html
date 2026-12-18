@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="description" content="Takraw League — permainan sepak takraw 3D dalam pelayar. Regu 3 lawan 3, servis, set dan libas." />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./favicon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>Takraw League</title>
+  <script type="module" crossorigin src="./assets/index-Kc-zHm6X.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-D_4ox47Z.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-RTNywr2V.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="hud" class="hidden">
+    <div id="scoreboard"></div>
+    <div id="touches" aria-label="Sentuhan">
+      <span class="label">Sentuhan</span>
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    </div>
+    <div id="camera-label"></div>
+    <div id="message" class="hidden"><div class="title"></div><div class="sub"></div></div>
+    <div id="callout" aria-live="polite"></div>
+    <div id="hint" class="hidden"></div>
+    <div id="quality"></div>
+    <div id="replay-badge" class="hidden"><span class="rec"></span>ULANG TAYANG<small>Ketik skrin untuk langkau</small></div>
+    <div id="top-buttons">
+      <button id="fullscreen-button" type="button" class="fs-toggle" aria-label="Skrin penuh"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+      <button id="camera-button" type="button" aria-label="Tukar kamera"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button id="mute-button" type="button" aria-label="Bunyi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+      <button id="pause-button" type="button" aria-label="Jeda"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>
+
+  <div id="letterbox" class="hidden"><div></div><div></div></div>
+
+  <div id="intro" class="hidden">
+    <div class="card">
+      <div class="team home"><img alt="" /><span class="name"></span></div>
+      <div class="vs">VS</div>
+      <div class="team away"><img alt="" /><span class="name"></span></div>
+    </div>
+    <div class="meta"></div>
+    <div class="skip">Ketik skrin untuk mula</div>
+  </div>
+
+  <div id="touch-controls" class="hidden">
+    <div class="stick-zone"></div>
+    <div class="stick"><div class="knob"></div></div>
+    <div class="buttons"></div>
+  </div>
+
+  <div id="menu">
+    <div class="panel">
+      <img class="logo" alt="Takraw League" />
+      <div class="matchup">
+        <label>Pasukan anda<select id="home-team"></select></label>
+        <span class="vs">VS</span>
+        <label>Lawan<select id="away-team"></select></label>
+      </div>
+      <div class="options">
+        <label>Kesukaran<select id="opt-difficulty"></select></label>
+        <label>Format<select id="opt-format"></select></label>
+        <label>Grafik<select id="opt-quality"></select></label>
+      </div>
+      <button id="start" type="button" disabled>Memuatkan…</button>
+      <p id="ios-tip" class="hidden">iPhone: tekan <b>Kongsi</b> → <b>Tambah ke Skrin Utama</b> untuk main skrin penuh.</p>
+      <div class="row-buttons">
+        <button type="button" class="ghost fs-toggle" id="menu-fullscreen">Skrin penuh</button>
+        <button type="button" class="ghost" data-open="how">Cara bermain</button>
+        <button type="button" class="ghost" data-open="settings">Tetapan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="panel">
+      <h2 id="pause-title">Jeda</h2>
+      <button type="button" class="primary" data-action="resume">Sambung</button>
+      <button type="button" data-action="restart">Main semula</button>
+      <button type="button" data-open="settings">Tetapan</button>
+      <button type="button" data-open="how">Cara bermain</button>
+      <button type="button" data-action="quit">Keluar ke menu</button>
+    </div>
+  </div>
+
+  <div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="panel">
+      <h2 id="settings-title">Tetapan</h2>
+      <label class="field">Kelantangan <output id="volume-out"></output>
+        <input id="opt-volume" type="range" min="0" max="100" step="5" />
+      </label>
+      <label class="field">Kualiti grafik<select id="opt-quality-2"></select></label>
+      <label class="check"><input id="opt-replays" type="checkbox" /> Ulang tayang libasan maut dan ace</label>
+      <button type="button" class="primary" data-close>Selesai</button>
+    </div>
+  </div>
+
+  <div id="how" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="how-title">
+    <div class="panel wide">
+      <h2 id="how-title">Cara bermain</h2>
+      <ul>
+        <li><b>Regu 3 lawan 3.</b> Anda kawal seorang pemain (kon kuning). Kawalan bertukar sendiri kepada pemain yang patut menyambut bola.</li>
+        <li><b>Gerak:</b> letak ibu jari di mana-mana separuh kiri skrin dan seret — joystick muncul di situ.</li>
+        <li><b>Servis:</b> condongkan joystick kiri/kanan untuk arah, kemudian ketik <b>Hantar</b>.</li>
+        <li><b>Set:</b> angkat bola tinggi ke apit supaya boleh dilibas.</li>
+        <li><b>Libas:</b> ketik sekali untuk lompat, ketik lagi di udara dekat jaring untuk melibas.</li>
+        <li><b>Hantar:</b> tendang bola terus ke gelanggang lawan.</li>
+        <li>Butang yang bercahaya = boleh digunakan sekarang. Gelang hijau = bola dalam jangkauan. Penanda di lantai = tempat bola akan jatuh.</li>
+        <li>Maksimum 3 sentuhan setiap pasukan. Set dimenangi pada 21 mata (beza 2, maksimum 25); set ketiga hingga 15.</li>
+      </ul>
+      <button type="button" class="primary" data-close>Faham</button>
+    </div>
+  </div>
+
+  <div id="results" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
+    <div class="panel wide">
+      <h2 id="results-title"></h2>
+      <div class="sets"></div>
+      <table class="stats">
+        <thead><tr><th></th><th class="h"></th><th class="a"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row-buttons">
+        <button type="button" class="primary" data-action="restart">Main semula</button>
+        <button type="button" data-action="quit">Menu utama</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotate">Pusingkan telefon ke mod landskap untuk bermain</div>
+
+  <div id="loading">
+    <div class="title">TAKRAW LEAGUE</div>
+    <div class="bar"><div></div></div>
+    <div class="label">Memuatkan gelanggang…</div>
+  </div>
+
+</body>
+</html>

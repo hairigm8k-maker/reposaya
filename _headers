@@ -136,3 +136,10 @@
 # Dashboard JS — no cache (dev)
 /dashboard/*.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+# Takraw League game: Vite build, file names in assets/ carry a content hash
+/takrawleague/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/takrawleague/
+  Cache-Control: no-cache

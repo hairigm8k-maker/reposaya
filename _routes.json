@@ -18,6 +18,7 @@
     "/maintenance.html",
     "/gaspol/models/*",
     "/gaspol/assets/*",
-    "/gaspol/vendor/*"
+    "/gaspol/vendor/*",
+    "/takrawleague/*"
   ]
 }
