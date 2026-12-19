@@ -4,6 +4,7 @@
 import { BIKES, RIDERS, PRICES, START_COINS } from './config.js';
 import { bikeFromItem } from './sim.js';
 import { cleanSetup, cleanTune, partPrice, isStock, PARTS } from './tune.js';
+import { KINGS, careerOf, kingSetup, kingBikeId } from './career.js';
 
 const TOKEN_KEY = 'gaspol-token';
 const LOCAL_KEY = 'gaspol-local';
@@ -50,6 +51,7 @@ const local = {
     const p = this.read();
     if (!p) return null;
     p.owned = Array.from(new Set(STARTER.concat(p.owned || [])));
+    p.career = Object.assign({ king: 0, rep: 0, w: 0, l: 0 }, p.career);
     return p;
   }
 };
@@ -146,7 +148,7 @@ export const api = {
     return local.write(p);
   },
 
-  // r: { bike, rider, seed, tape, mode, ghost, win, et, trap, finished, perfect } -> { player, reward, rival }
+  // r: { bike, rider, seed, tape, mode, ghost, win, et, trap, finished, perfect } -> { player, reward, rival, career }
   async race(r) {
     if (online) {
       try { return await call('race', { method: 'POST', body: r }); }
@@ -160,7 +162,24 @@ export const api = {
     const coins = (valid ? 40 : 5) + (win ? 100 : 0) + r.perfect * 10 + (record ? 50 : 0);
     const xp = (valid ? 60 : 10) + (win ? 120 : 0) + r.perfect * 15 + (record ? 50 : 0);
     p.coins += coins; p.xp += xp; p.races++; if (win) p.wins++;
-    return { player: local.write(p), reward: { coins, xp, record } };
+    let career = null;
+    if (r.mode === 'boss') career = localKing(p, win);
+    else if (win) p.career.rep++;
+    return { player: local.write(p), reward: { coins, xp, record, win }, career };
+  },
+
+  // Street Kings: call out the next king. pool: the garage's bikes.
+  // -> { king, seed, bike, setup }
+  async careerStart(pool) {
+    if (online) return (await call('career', { method: 'POST', body: { op: 'start' } })).race;
+    const p = local.player();
+    const c = careerOf(p.career);
+    if (c.done) throw new Error('You already beat every king.');
+    if (!c.ready) throw new Error(`Win ${c.need - c.rep} more races first.`);
+    const bike = kingBikeId(pool, c.king);
+    p.career.bike = bike;
+    local.write(p);
+    return { king: c.king, seed: (Math.random() * 4294967296) >>> 0, bike, setup: kingSetup(c.king) };
   },
 
   // upgrades and tuning: op 'buy' { part } or 'tune' { tune } -> player
@@ -201,6 +220,23 @@ export const api = {
     try { return (await call('leaderboard?bike=' + encodeURIComponent(bike))).rows; } catch { return null; }
   }
 };
+
+// Offline copy of the server's settleKing (functions/_gaspol.js).
+function localKing(p, win) {
+  const i = p.career.king, K = KINGS[i];
+  if (!K) return null;
+  const w = p.career.w + (win ? 1 : 0), l = p.career.l + (win ? 0 : 1);
+  const out = { king: i, w, l, need: K.bo, beat: false, lost: false, coins: 0, xp: 0, bike: null };
+  if (w >= K.bo) {
+    const bike = p.career.bike;
+    if (bike && !p.owned.includes('bike:' + bike)) { p.owned.push('bike:' + bike); out.bike = bike; }
+    Object.assign(out, { beat: true, coins: K.coins, xp: K.xp });
+    p.coins += K.coins; p.xp += K.xp;
+    p.career = { king: i + 1, rep: 0, w: 0, l: 0 };
+  } else if (l >= K.bo) { out.lost = true; p.career.w = 0; p.career.l = 0; }
+  else { p.career.w = w; p.career.l = l; }
+  return out;
+}
 
 // Shop items from Admin turned into the same shape as the built-in config.
 export function catalogBikes(catalog) {

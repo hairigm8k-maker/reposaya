@@ -468,7 +468,7 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 .lright .crew { width: 66px }
 .lright .crew svg { color: var(--green) }
 
-.tabs { position: absolute; left: max(18px, env(safe-area-inset-left)); top: clamp(92px, 17vh, 132px); display: grid; grid-template-columns: repeat(5, clamp(62px, 6.6vw, 80px)); gap: 8px }
+.tabs { position: absolute; left: max(18px, env(safe-area-inset-left)); top: clamp(92px, 17vh, 132px); display: grid; grid-template-columns: repeat(6, clamp(62px, 6.6vw, 80px)); gap: 8px }
 .tabs button { display: grid; place-items: center; align-content: center; gap: 6px; aspect-ratio: 1; padding: 0; border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(30,32,40,.9), rgba(12,13,18,.92)); clip-path: var(--cut); transition: transform .12s, border-color .12s }
 .tabs button svg { width: clamp(24px, 2.6vw, 32px); height: clamp(24px, 2.6vw, 32px) }
@@ -552,7 +552,7 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
   .lright .pcard { height: 52px }
   .lright .tool, .lright #lFs { width: 48px; height: 52px }
   .lright .crew { width: 56px }
-  .tabs { top: 78px; grid-template-columns: repeat(5, 58px); gap: 6px }
+  .tabs { top: 78px; grid-template-columns: repeat(6, 58px); gap: 6px }
   .tabs button { gap: 3px }
   .tabs button svg { width: 22px; height: 22px }
   .tabs button span { font-size: 11px }
@@ -565,7 +565,7 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
   .lright .tool svg { width: 21px; height: 21px }
   .lright .crew { width: 42px }
   .lright .crew span { display: none }
-  .tabs { top: 60px; grid-template-columns: repeat(5, 46px); gap: 5px }
+  .tabs { top: 60px; grid-template-columns: repeat(6, 46px); gap: 5px }
   .tabs button span { font-size: 9.5px; letter-spacing: .04em }
   .tabs button svg { width: 19px; height: 19px }
   .tabs button:hover { transform: none }
@@ -591,7 +591,7 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
   .lright .pcard { order: 9; height: 52px; padding: 0 14px }
   .lright .tool, .lright #lFs { width: 46px; height: 46px }
   .lright .crew span { display: none }
-  .tabs { top: 136px; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); grid-template-columns: repeat(5, minmax(0, 1fr)) }
+  .tabs { top: 136px; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); grid-template-columns: repeat(6, minmax(0, 1fr)) }
   .tabs button { aspect-ratio: auto; height: 60px }
   #lobby .bikebox { width: auto; left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 196px) }
   .go { left: max(14px, env(safe-area-inset-left)); width: auto }
@@ -600,9 +600,45 @@ form.join input:focus { outline: 2px solid var(--red2); outline-offset: 1px }
 .cta.start span { white-space: nowrap }
 .modal { overflow-x: hidden }
 @media (max-height: 460px) and (orientation: landscape) {
-  .tabs { grid-template-columns: repeat(5, 52px) }
+  .tabs { grid-template-columns: repeat(6, 52px) }
   .tabs button span { font-size: 9px; letter-spacing: .02em }
   .cta.online { font-size: 17px }
   .cta.start { font-size: 26px }
 }
 #nameForm .ghost { justify-self: stretch; min-height: 46px; font-size: 19px }
+
+/* ---------- Street Kings ---------- */
+.tabs button.ready { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,194,26,.35) }
+.tabs button.ready::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold) }
+.tabs button { position: relative }
+.kwrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start }
+.knext { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--red2); background: linear-gradient(180deg, rgba(227,25,43,.22), rgba(227,25,43,.04)); clip-path: var(--cut) }
+.knext .tagline { font: italic 800 14px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--red2) }
+.knext h3 { margin: 0; font: italic 900 40px/1 var(--cond); text-transform: uppercase }
+.knext .quote { margin: 0; font: italic 600 17px/1.3 "Barlow", sans-serif; color: #fff }
+.knext p { margin: 0; color: var(--mute) }
+.knext dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 4px 0 }
+.knext dt { font: italic 800 13px/1.4 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mute) }
+.knext dd { margin: 0; font: italic 700 18px/1.2 var(--cond) }
+.knext dd.prize { color: var(--gold) }
+.rep { display: grid; gap: 6px }
+.rep .bar { height: 8px; background: rgba(255,255,255,.14) }
+.rep .bar i { display: block; height: 100%; background: var(--gold); transition: width .4s }
+.rep small { color: var(--mute) }
+.knext .cta:disabled { opacity: .45 }
+.klist { position: relative; margin: 0; padding: 0 4px 0 0; list-style: none; display: grid; gap: 4px; max-height: min(64vh, 560px); overflow-y: auto; overscroll-behavior: contain }
+.klist li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(255,255,255,.04); clip-path: var(--cut) }
+.klist .rk { font: italic 900 24px/1 var(--cond); color: var(--mute) }
+.klist b { font: italic 800 19px/1 var(--cond); text-transform: uppercase }
+.klist small { display: block; margin-top: 3px; color: var(--mute); font-size: 12px }
+.klist .st { display: inline-flex; align-items: center; gap: 5px; font: italic 800 13px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: var(--mute) }
+.klist .st svg { width: 15px; height: 15px }
+.klist li.down { opacity: .6 }
+.klist li.down .st { color: var(--green) }
+.klist li.next { background: rgba(227,25,43,.16); outline: 1px solid var(--red2) }
+.klist li.next .rk, .klist li.next .st { color: var(--red2) }
+.klist li.lock b { color: var(--mute) }
+.kdone { display: grid; justify-items: center; gap: 8px; padding: 18px; text-align: center }
+.kdone h3 { margin: 0; font: italic 900 44px/1 var(--cond); color: var(--gold); text-transform: uppercase }
+@media (orientation: portrait), (max-width: 760px) { .kwrap { grid-template-columns: 1fr } .knext h3 { font-size: 32px } }
+.kdone .tagline { font: italic 800 14px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--gold) }

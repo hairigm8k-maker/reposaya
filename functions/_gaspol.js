@@ -4,6 +4,8 @@
 import { hashPassword, json } from './_utils.js';
 import { simulate, cleanTape, bikeFromItem, builtinBike } from '../gaspol/js/sim.js';
 import { applySetup, cleanSetup, isStock } from '../gaspol/js/tune.js';
+import { BIKES } from '../gaspol/js/config.js';
+import { KINGS, kingSetup, kingBikeId, kingTape, careerOf } from '../gaspol/js/career.js';
 
 export const CHUNK_BYTES = 1536 * 1024;
 export const FILE_MAX_BYTES = 24 * 1024 * 1024;
@@ -124,7 +126,15 @@ export async function ensureGaspolTables(env) {
     'ALTER TABLE gaspol_ghosts ADD COLUMN setup TEXT',
     // the AI crew chief's daily message count
     'ALTER TABLE gaspol_players ADD COLUMN chat_day TEXT',
-    'ALTER TABLE gaspol_players ADD COLUMN chat_n INTEGER NOT NULL DEFAULT 0'
+    'ALTER TABLE gaspol_players ADD COLUMN chat_n INTEGER NOT NULL DEFAULT 0',
+    // Street Kings: kings beaten, rep (wins since the last one), the current
+    // series score, and the seed + bike of the king race handed out (one race each)
+    'ALTER TABLE gaspol_players ADD COLUMN career_king INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE gaspol_players ADD COLUMN career_rep INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE gaspol_players ADD COLUMN career_w INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE gaspol_players ADD COLUMN career_l INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE gaspol_players ADD COLUMN career_seed INTEGER',
+    'ALTER TABLE gaspol_players ADD COLUMN career_bike TEXT'
   ]) { try { await env.DB.prepare(sql).run(); } catch (e) { /* already there */ } }
   ready = true;
 }
@@ -268,7 +278,8 @@ export async function publicPlayer(env, p) {
     name: p.name, coins: p.coins, xp: p.xp, wins: p.wins, races: p.races,
     owned: Array.from(new Set(STARTER.concat(owned(p)))), best: best,
     setups: await allSetups(env, p.id),
-    ref: await refStats(env, p)
+    ref: await refStats(env, p),
+    career: { king: Number(p.career_king || 0), rep: Number(p.career_rep || 0), w: Number(p.career_w || 0), l: Number(p.career_l || 0) }
   };
 }
 
@@ -360,9 +371,11 @@ export async function settleRace(env, p, o) {
   const live = o.mode === 'live';
   const coins = (valid ? 40 : 5) + (win ? (live ? 150 : 100) : 0) + perfect * 10 + (record ? 50 : 0);
   const xp = (valid ? 60 : 10) + (win ? (live ? 160 : 120) : 0) + perfect * 15 + (record ? 50 : 0);
+  // a normal win builds rep for the next king; king races themselves do not
+  const rep = win && o.mode !== 'boss' ? 1 : 0;
   await env.DB.prepare(
-    "UPDATE gaspol_players SET coins = coins + ?, xp = xp + ?, wins = wins + ?, races = races + 1, last_race_at = ?, updated_at = datetime('now') WHERE id = ?"
-  ).bind(coins, xp, win ? 1 : 0, Date.now(), p.id).run();
+    "UPDATE gaspol_players SET coins = coins + ?, xp = xp + ?, wins = wins + ?, races = races + 1, career_rep = career_rep + ?, last_race_at = ?, updated_at = datetime('now') WHERE id = ?"
+  ).bind(coins, xp, win ? 1 : 0, rep, Date.now(), p.id).run();
   if (valid) await refProgress(env, p);
   const np = await env.DB.prepare('SELECT * FROM gaspol_players WHERE id = ?').bind(p.id).first();
   return { reward: { coins: coins, xp: xp, record: record, win: win, et: valid ? sim.et : null }, player: await publicPlayer(env, np) };
@@ -382,3 +395,76 @@ export function publicGhost(g) {
 
 // the setup a ghost was raced with (stock for ghosts from before tuning)
 export const ghostSetup = (g) => cleanSetup(g && g.setup ? parseJson(g.setup) : null);
+
+// ---------- Street Kings (career ladder, see gaspol/js/career.js) ----------
+// Every stock bike the garage shows: built-in plus Admin bikes with a ready model
+// (the same rows /api/gaspol/catalog sends), so kings ride bikes from the shop.
+async function bikePool(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT i.slug, i.name, i.price, i.spec FROM gaspol_items i JOIN gaspol_files f ON f.id = i.file_id AND f.ready = 1
+      WHERE i.active = 1 AND i.kind = 'bike' ORDER BY i.sort_order, i.id`
+  ).all();
+  const shop = (results || []).map(function (r) {
+    let spec = {};
+    try { spec = JSON.parse(r.spec || '{}'); } catch (e) { spec = {}; }
+    return bikeFromItem({ slug: r.slug, name: r.name, price: r.price, spec: spec });
+  });
+  return BIKES.concat(shop);
+}
+
+// POST career start: hands out the seed and bike for one race against the next king.
+// -> { king, seed, bike, setup } or { error }
+export async function startKing(env, p) {
+  const c = careerOf({ king: p.career_king, rep: p.career_rep });
+  if (c.done) return { error: 'You already beat every king.' };
+  if (!c.ready) return { error: `Win ${c.need - c.rep} more races first.` };
+  const bike = kingBikeId(await bikePool(env), c.king);
+  if (!bike) return { error: 'No bikes in the shop.' };
+  const b = new Uint32Array(1);
+  crypto.getRandomValues(b);
+  const seed = b[0];
+  await env.DB.prepare('UPDATE gaspol_players SET career_seed = ?, career_bike = ? WHERE id = ?').bind(seed, bike, p.id).run();
+  return { king: c.king, seed: seed, bike: bike, setup: kingSetup(c.king) };
+}
+
+// The king's run for the race handed out by startKing. Used once: the seed is
+// cleared here, so a race cannot be posted twice. -> { sim, king } or null
+export async function kingRun(env, p) {
+  const seed = p.career_seed;
+  if (seed === null || seed === undefined || !p.career_bike) return null;
+  const done = await env.DB.prepare('UPDATE gaspol_players SET career_seed = NULL WHERE id = ? AND career_seed = ?').bind(p.id, seed).run();
+  if (!done.meta || done.meta.changes !== 1) return null;
+  const i = Number(p.career_king || 0);
+  const K = KINGS[i];
+  if (!K) return null;
+  const spec = await bikeSpec(env, p.career_bike, kingSetup(i));
+  if (!spec) return null;
+  return { king: i, sim: simulate(spec, Number(seed), kingTape(spec, K, Number(seed))) };
+}
+
+// Scores one king race. First to K.bo wins takes the series; losing as many
+// resets it. Beating a king pays coins and XP, and their bike when the rider
+// does not have it yet. -> { king, w, l, need, beat, lost, coins, xp, bike }
+export async function settleKing(env, p, king, win) {
+  const K = KINGS[king];
+  if (!K || Number(p.career_king || 0) !== king) return null;
+  const w = Number(p.career_w || 0) + (win ? 1 : 0);
+  const l = Number(p.career_l || 0) + (win ? 0 : 1);
+  const out = { king: king, w: w, l: l, need: K.bo, beat: false, lost: false, coins: 0, xp: 0, bike: null };
+  if (w >= K.bo) {
+    const own = owned(p);
+    const bike = p.career_bike;
+    if (bike && !ownsBike(p, bike)) { own.push('bike:' + bike); out.bike = bike; }
+    out.beat = true; out.coins = K.coins; out.xp = K.xp;
+    // the WHERE pays each king once even if two posts race each other
+    await env.DB.prepare(
+      "UPDATE gaspol_players SET career_king = career_king + 1, career_rep = 0, career_w = 0, career_l = 0, coins = coins + ?, xp = xp + ?, owned = ?, updated_at = datetime('now') WHERE id = ? AND career_king = ?"
+    ).bind(K.coins, K.xp, JSON.stringify(own), p.id, king).run();
+  } else if (l >= K.bo) {
+    out.lost = true;
+    await env.DB.prepare('UPDATE gaspol_players SET career_w = 0, career_l = 0 WHERE id = ?').bind(p.id).run();
+  } else {
+    await env.DB.prepare('UPDATE gaspol_players SET career_w = ?, career_l = ? WHERE id = ?').bind(w, l, p.id).run();
+  }
+  return out;
+}

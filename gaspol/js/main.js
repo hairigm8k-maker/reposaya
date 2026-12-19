@@ -14,6 +14,7 @@ import { applySetup, cleanSetup, PARTS, PART_IDS, TUNES, TUNE_IDS, MAX_LVL, part
 import { loadBanners, loadBannerUrls, loadManifest } from './assets.js';
 import { api, catalogBikes, catalogRiders, catalogBanners } from './api.js';
 import { createGarage } from './garage.js';
+import { KINGS, careerOf, kingTape, kingSetup, kingBikeId } from './career.js';
 
 {
   const $ = (id) => document.getElementById(id);
@@ -198,6 +199,8 @@ import { createGarage } from './garage.js';
     $('lName').textContent = l.name; $('lTime').textContent = l.time;
     $('dName').textContent = DIFFS[settings.diff].name;
     refNotice();
+    if (game.screen === 'lobby') kingNotice();
+    else $('tKings').classList.toggle('ready', careerOf(player && player.career).ready);
     const ban = banOf(player);
     $('banBar').hidden = !ban;
     if (ban) $('banBar').textContent = banText(ban);
@@ -346,7 +349,7 @@ import { createGarage } from './garage.js';
   function openSheet(kind) {
     const body = $('sBody'); body.textContent = '';
     const titles = { rider: 'Rider', records: 'Records', settings: 'Settings', online: 'Online', invite: 'Rewards', profile: 'Profile',
-      upgrade: 'Upgrade · ' + curBike().name, tune: 'Tune · ' + curBike().name, chat: 'Bang Jai · Crew chief' };
+      upgrade: 'Upgrade · ' + curBike().name, tune: 'Tune · ' + curBike().name, chat: 'Bang Jai · Crew chief', kings: 'Street Kings' };
     $('sTitle').textContent = titles[kind];
     $('sheet').dataset.kind = kind;
     if (kind === 'rider') riderSheet(body);
@@ -358,7 +361,8 @@ import { createGarage } from './garage.js';
     if (kind === 'upgrade') upgradeSheet(body);
     if (kind === 'tune') tuneSheet(body);
     if (kind === 'chat') chatSheet(body);
-    setTab({ invite: 'rewards', upgrade: 'upgrade', tune: 'tune' }[kind] || 'home');
+    if (kind === 'kings') kingsSheet(body);
+    setTab({ invite: 'rewards', upgrade: 'upgrade', tune: 'tune', kings: 'kings' }[kind] || 'home');
     show('sheet', true);
     $('sClose').focus({ preventScroll: true });
   }
@@ -531,6 +535,84 @@ import { createGarage } from './garage.js';
       wrap.appendChild(card);
     }
     body.appendChild(wrap);
+  }
+
+  // ---------- Street Kings: the career ladder (js/career.js) ----------
+  function kingsSheet(body) {
+    const c = careerOf(player.career);
+    const wrap = el('div', 'kwrap');
+    const side = el('div', '');
+    if (c.done) {
+      const d = el('div', 'kdone');
+      d.append(el('span', 'tagline', 'Street Kings'), el('h3', '', 'Raja Gaspol'), el('p', 'note', 'Every king is down. The strip is yours. Keep your best times on the leaderboard.'));
+      side.appendChild(d);
+    } else {
+      const K = c.next;
+      const bike = bikeById(kingBikeId(BIKES, c.king));
+      const parts = kingSetup(c.king).parts.exhaust;
+      const box = el('article', 'knext');
+      box.append(el('span', 'tagline', `#${K.rank} · ${LOCATIONS[K.loc].name}`), el('h3', '', K.name), el('p', 'quote', `"${K.taunt}"`), el('p', '', K.tag));
+      const dl = el('dl');
+      const row = (k, v, cls) => { dl.append(el('dt', '', k), el('dd', cls || '', v)); };
+      row('Rides', bike.name + (parts ? ` · Stage ${parts} parts` : ' · Stock'));
+      row('Format', K.bo > 1 ? `Best of ${K.bo * 2 - 1}` + (c.w || c.l ? ` · now ${c.w}-${c.l}` : '') : 'One race');
+      row('Prize', `${fmt(K.coins)} coins` + (owns('bike', bike.id) ? '' : ` + the ${bike.name}`), 'prize');
+      box.appendChild(dl);
+      const rep = el('div', 'rep');
+      const bar = el('div', 'bar'); const fill = el('i'); fill.style.width = Math.min(100, (c.rep / c.need) * 100) + '%'; bar.appendChild(fill);
+      rep.append(el('small', '', `Rep ${Math.min(c.rep, c.need)} / ${c.need}`), bar,
+        el('small', '', c.ready ? `${K.name} is waiting on the line.` : `Win ${c.need - c.rep} more race${c.need - c.rep === 1 ? '' : 's'} (AI, ghost or online) to call out ${K.name}.`));
+      box.appendChild(rep);
+      const go = btn('cta', `Call out ${K.name}`, challengeKing);
+      go.disabled = !c.ready || !!banOf(player);
+      box.appendChild(go);
+      side.appendChild(box);
+    }
+    const list = el('ol', 'klist');
+    list.setAttribute('aria-label', 'The ten kings');
+    for (let i = KINGS.length - 1; i >= 0; i--) {
+      const K = KINGS[i];
+      const state = i < c.king ? 'down' : i === c.king ? 'next' : 'lock';
+      const li = el('li', state);
+      const who = el('span', ''); who.append(el('b', '', K.name), el('small', '', LOCATIONS[K.loc].name));
+      const st = el('span', 'st');
+      if (state === 'down') st.append(svg('i-check'), 'Beaten');
+      else if (state === 'next') st.append(c.ready ? 'Ready' : 'Next');
+      else st.append(svg('i-lock'));
+      li.append(el('span', 'rk', '#' + K.rank), who, st);
+      list.appendChild(li);
+    }
+    wrap.append(side, list);
+    body.appendChild(wrap);
+    // #1 sits on top like a chart: bring the king you are on into view
+    const cur = list.querySelector('.next');
+    if (cur) requestAnimationFrame(() => { list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2); });
+    if (!api.online) body.appendChild(el('p', 'note', 'Offline: your king progress is kept on this device only.'));
+  }
+
+  let kingBusy = false;
+  async function challengeKing() {
+    if (kingBusy || game.starting) return;
+    if (banOf(player)) { toast(banText(banOf(player))); return; }
+    kingBusy = true;
+    try {
+      const race = await api.careerStart(BIKES);
+      const K = KINGS[race.king];
+      if (settings.loc !== K.loc) { applyLocation(K.loc); saveSettings(); }
+      await startRace({ mode: 'boss', race });
+    } catch (e) { gotBanned(e); toast(e.message); }
+    finally { kingBusy = false; }
+  }
+
+  // the Kings tab lights up when the next king can be called out; one toast per king
+  function kingNotice() {
+    const c = careerOf(player && player.career);
+    $('tKings').classList.toggle('ready', c.ready);
+    if (!c.ready) return;
+    const key = 'gaspol-king-told';
+    if (store.get(key, -1) === c.king) return;
+    store.set(key, c.king);
+    toast(`${c.next.name} heard about you. Open Kings to call them out.`);
   }
 
   // ---------- invite friends: share a link, earn coins when they race ----------
@@ -744,6 +826,7 @@ import { createGarage } from './garage.js';
 
   // ---------- race ----------
   // opts: { mode: 'ai' } | { mode: 'ghost', ghost } | { mode: 'live', opp: { name, bike, rider } }
+  //     | { mode: 'boss', race: { king, seed, bike, setup } } (a Street King, from api.careerStart)
   async function prepareRace(opts = {}) {
     sheetLive = false;
     closeSheet();
@@ -756,6 +839,14 @@ import { createGarage } from './garage.js';
     let rBike = stock, rSpec = stock, rRider = rivalRider(), rName = 'RIVAL';
     if (mode === 'ghost') { rBike = BIKES.find((b) => b.id === opts.ghost.bike) || stock; rSpec = applySetup(rBike, opts.ghost.setup); rRider = riderById(opts.ghost.rider); rName = opts.ghost.name; }
     if (mode === 'live') { rBike = rSpec = BIKES.find((b) => b.id === opts.opp.bike) || stock; rRider = riderById(opts.opp.rider); rName = opts.opp.name; }
+    let bossTape = null;
+    if (mode === 'boss') {
+      const K = KINGS[opts.race.king];
+      rBike = BIKES.find((b) => b.id === opts.race.bike) || stock;
+      rSpec = applySetup(rBike, opts.race.setup);
+      rRider = riderById(K.rider); rName = K.name.toUpperCase();
+      bossTape = kingTape(rSpec, K, opts.race.seed);
+    }
     bikeSound('me', spec);
     bikeSound('rival', rSpec);
     dropVis(aVis);
@@ -763,9 +854,9 @@ import { createGarage } from './garage.js';
     for (const v of [pVis, aVis]) { v.pitch = 0; v.angle = 0; v.update(0, 0, 0, 0); }
     fx.clear();
     game.p = createRacer(spec);
-    game.a = createRacer(rSpec, mode === 'ai' ? DIFFS[settings.diff].perf : 1, mode === 'ghost' ? opts.ghost.seed : undefined);
+    game.a = createRacer(rSpec, mode === 'ai' ? DIFFS[settings.diff].perf : 1, mode === 'ghost' ? opts.ghost.seed : mode === 'boss' ? opts.race.seed : undefined);
     game.ai = mode === 'ai' ? createAI(DIFFS[settings.diff], rSpec) : null;
-    game.ghostDrv = mode === 'ghost' ? tapeDriver(opts.ghost.tape) : null;
+    game.ghostDrv = mode === 'ghost' ? tapeDriver(opts.ghost.tape) : mode === 'boss' ? tapeDriver(bossTape) : null;
     Object.assign(game, { mode, opts, rivalName: rName, remote: null, liveResult: null, liveMsg: null });
   }
 
@@ -791,7 +882,11 @@ import { createGarage } from './garage.js';
     show('lobby', false); show('result', false); show('garage', false); show('hud', true);
     game.screen = 'race';
     music.play('race');
-    msg('Get ready', 'warn', 'Hold GAS · keep the needle in the white LAUNCH zone');
+    if (game.mode === 'boss') {
+      const K = KINGS[game.opts.race.king], c = careerOf(player.career);
+      const series = K.bo > 1 ? `Race ${c.w + c.l + 1} · ${c.w}-${c.l} · first to ${K.bo}` : 'One race, winner takes it';
+      msg(`#${K.rank} ${K.name}`, 'warn', `"${K.taunt}" · ${series}`);
+    } else msg('Get ready', 'warn', 'Hold GAS · keep the needle in the white LAUNCH zone');
   }
 
   function pressShift() {
@@ -850,7 +945,7 @@ import { createGarage } from './garage.js';
     step(p, dt);
     // the rival: AI, a replayed ghost, or a live rider's snapshots
     if (g.mode === 'ai') { updateAI(g.ai, a, g); step(a, dt); }
-    else if (g.mode === 'ghost') { g.ghostDrv.pre(a, g.k); step(a, dt); }
+    else if (g.mode === 'ghost' || g.mode === 'boss') { g.ghostDrv.pre(a, g.k); step(a, dt); }
     else remoteStep(a);
     for (const r of g.mode === 'live' ? [p] : [p, a]) {
       if (r.state === 'racing' && r.x >= TRACK_LEN) {
@@ -912,7 +1007,9 @@ import { createGarage } from './garage.js';
     let pa = a.events.filter((e) => e === 'perfect').length;
     const launchOf = (r) => { const e = r.events.find((x) => ['launch', 'spin', 'bog', 'soft'].includes(x)); return e ? EVENTS[e][0] : '-'; };
     let aLaunch = g.mode === 'live' ? '-' : launchOf(a);
-    const vsName = g.mode === 'ghost' ? g.rivalName + ' (ghost)' : g.mode === 'live' ? g.rivalName : 'Rival';
+    const king = g.mode === 'boss' ? KINGS[g.opts.race.king] : null;
+    g.kingSeries = false;
+    const vsName = g.mode === 'ghost' ? g.rivalName + ' (ghost)' : g.mode === 'live' ? g.rivalName : king ? king.name : 'Rival';
 
     const t = $('rTitle');
     const paint = (sub) => {
@@ -948,7 +1045,7 @@ import { createGarage } from './garage.js';
     };
     if (g.mode === 'live') { pa = null; paint('Waiting for the official times…'); }
     else paint(subOf());
-    $('bAgain').textContent = g.mode === 'live' ? (live.kind === 'room' && live.conn ? 'Rematch' : 'Find another') : 'Race again';
+    $('bAgain').textContent = g.mode === 'live' ? (live.kind === 'room' && live.conn ? 'Rematch' : 'Find another') : g.mode === 'boss' ? 'Kings' : 'Race again';
     renderShare(spec.id);
     $('rXp').textContent = 'Saving…';
     show('hud', false); show('result', true);
@@ -983,14 +1080,37 @@ import { createGarage } from './garage.js';
       });
       if (r.player) player = r.player;
       if (r.reward) {
-        if (g.mode === 'ghost' && r.reward.win !== win && pd) { win = r.reward.win; paint(subOf()); }
+        // ghost and king races: the server's replay decides the winner
+        if ((g.mode === 'ghost' || g.mode === 'boss') && r.reward.win !== win && pd) { win = r.reward.win; paint(subOf()); }
         $('rXp').textContent = rewardText(r.reward) + (r.reward.note ? ' · ' + r.reward.note : '');
       } else $('rXp').textContent = 'Race too soon after the last one, no reward this time.';
+      if (king) kingResult(king, r.career);
       renderShare(spec.id);
     } catch (e) {
       gotBanned(e);
       $('rXp').textContent = 'Could not save this race: ' + e.message;
     }
+  }
+
+  // the series line under a king race, and the big moment when he falls
+  function kingResult(K, c) {
+    game.kingSeries = false;
+    if (!c) { $('rSub').textContent += ' This king race was not counted.'; return; }
+    let line;
+    if (c.beat) {
+      const b = c.bike ? bikeById(c.bike) : null;
+      line = `You took down #${K.rank} ${K.name}! +${fmt(c.coins)} coins · +${fmt(c.xp)} XP` + (b ? ` · The ${b.name} is yours now.` : '');
+      $('rTitle').textContent = K.rank === 1 ? 'Raja Gaspol' : 'King down';
+      toast(`${K.name}: "${K.lose}"`);
+    } else if (c.lost) {
+      line = `${K.name} keeps the crown. Series over. Call ${K.name} out again from Kings.`;
+    } else {
+      line = `Series ${c.w}-${c.l} · first to ${c.need}`;
+      game.kingSeries = true;
+      $('bAgain').textContent = 'Next race';
+    }
+    $('rSub').textContent += ' ' + line;
+    renderLobby();
   }
 
   // "Challenge" button: shares a link to race your best run on this bike
@@ -1012,6 +1132,11 @@ import { createGarage } from './garage.js';
 
   function raceAgain() {
     if (game.mode === 'ghost') return startRace(game.opts);
+    if (game.mode === 'boss') {
+      // series still on: straight into the next race; otherwise back to the ladder
+      if (game.kingSeries) return challengeKing();
+      enterLobby(); return openSheet('kings');
+    }
     if (game.mode === 'live') {
       if (live.kind === 'room' && live.conn) {
         live.conn.send({ t: 'again' });
