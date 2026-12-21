@@ -143,3 +143,10 @@
 
 /takrawleague/
   Cache-Control: no-cache
+
+# Drag Legends game: code files carry a content hash, models and audio change rarely
+/draglegends/assets/*
+  Cache-Control: public, max-age=86400
+
+/draglegends/
+  Cache-Control: no-cache

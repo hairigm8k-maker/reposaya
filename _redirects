@@ -22,3 +22,6 @@
 
 # Takraw League game lives in a folder; its relative asset paths need the trailing slash
 /takrawleague /takrawleague/ 301
+
+# Drag Legends game lives in a folder; its relative asset paths need the trailing slash
+/draglegends /draglegends/ 301

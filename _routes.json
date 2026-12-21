@@ -19,6 +19,7 @@
     "/gaspol/models/*",
     "/gaspol/assets/*",
     "/gaspol/vendor/*",
-    "/takrawleague/*"
+    "/takrawleague/*",
+    "/draglegends/*"
   ]
 }
