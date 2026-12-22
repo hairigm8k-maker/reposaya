@@ -150,3 +150,19 @@
 
 /draglegends/
   Cache-Control: no-cache
+
+# Velodrome X game: Vite build, code files carry a content hash; models, audio and track data change rarely
+/velodromex/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/velodromex/models/*
+  Cache-Control: public, max-age=86400
+
+/velodromex/audio/*
+  Cache-Control: public, max-age=86400
+
+/velodromex/data/*
+  Cache-Control: public, max-age=86400
+
+/velodromex/
+  Cache-Control: no-cache
