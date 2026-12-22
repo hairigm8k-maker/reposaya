@@ -4,10 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#06182E" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <title>Velodrome X</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2306182E%22/%3E%3Cpath d=%22M8 7h5l3 7 3-7h5l-5.5 9L24 25h-5l-3-6-3 6H8l5.5-9z%22 fill=%22%23FFD000%22/%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./assets/index-BykLR6_G.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BdOt-rUM.css">
+    <script type="module" crossorigin src="./assets/index-CQPOY_uJ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bn0eXnLo.css">
   </head>
   <body>
     <canvas id="scene" aria-label="Warm-up lobby: your rider circling the velodrome apron. Drag to look around." role="img"></canvas>
@@ -21,6 +23,10 @@
           <span class="dot" aria-hidden="true"></span><span>Warm-up</span><span class="sep" aria-hidden="true"></span><span id="speed">18 km/h</span>
         </div>
         <button class="iconbtn" id="btn-sound" aria-label="Mute sound" aria-pressed="false"></button>
+        <button class="iconbtn" id="btn-fullscreen" aria-label="Full screen" aria-pressed="false">
+          <svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>
+          <svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h2v6H4V8h4zm6 0h2v4h4v2h-6zM4 14h6v6H8v-4H4zm10 0h6v2h-4v4h-2z"/></svg>
+        </button>
         <button class="iconbtn" id="btn-settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
         </button>

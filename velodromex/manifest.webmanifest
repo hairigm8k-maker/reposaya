@@ -1,0 +1,13 @@
+{
+  "name": "Velodrome X",
+  "short_name": "Velodrome X",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#06182E",
+  "theme_color": "#06182E",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
