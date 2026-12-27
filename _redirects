@@ -28,3 +28,5 @@
 
 # Velodrome X game lives in a folder; its relative asset paths need the trailing slash
 /velodromex /velodromex/ 301
+
+/railtimur /railtimur/ 301
