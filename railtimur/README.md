@@ -4,7 +4,11 @@ A browser train simulator for the Gombak – Kota Bharu ECRL corridor. The stati
 
 ## Driving
 
-Choose a departure, destination, service, time and weather. The reverse direction uses the same mapped line. Close the doors with D, then use the arrow keys to select a power or brake notch. 0 coasts. A switches on driver assistance outside challenge mode. Space applies the emergency brake and releases it at rest. Stop within 6 metres of the platform marker. The doors open on the platform side. Press D again to depart.
+Choose a departure, destination, service, time and weather. The reverse direction uses the same mapped line. Boarding lasts 120 seconds at the origin and each intermediate stop. The doors close automatically before departure. D operates them during the closing announcement until the final four seconds. The train stays at the terminus. Pause, incomplete track loading and an emergency hold suspend the countdown.
+
+Journey starts with driver assistance enabled. A toggles it outside challenge mode. Press the arrow keys to take over and select a power or brake notch. 0 coasts. Space applies the emergency brake and releases it at rest. Stop within 6 metres of the platform marker. The doors open on the platform side.
+
+The recorded announcements play before departure, on approach and at arrival. A browser voice announces individual station names where available. The HUD also displays the station name. Audio uses the supplied recordings, including an excerpt from the Kota Bharu recording as a general reminder on approach and a single blast from the horn recording.
 
 C changes view. Drag to look around and double click to recenter. H sounds the horn, W controls the wiper, L changes lights, R controls announcements and T cycles the time scale. The skip button moves to the approach outside challenge mode. Skipped kilometres do not count towards the driver's distance. Esc opens pause and save. Progress and settings are local to this browser.
 
@@ -13,6 +17,8 @@ The supplied 150 m six-car EMU is the only available consist. The train selector
 ## Maintenance
 
 Use Node.js and npm in this directory. Run npm ci and npm run build to compile main.mjs and its modules. Commit game.js together with the source. Run npm test to check the compressed asset references, emergency brake and assisted stops in both directions. The release assets are already packed. To rebuild them, run npm run assets -- <source-directory> with the original ECRL_MALAYSIA_523KM_AAA_WORLD, AUDIO and ECRL_150m_6Car_FullInterior.glb in that folder. A .bin file contains gzip data. The loader inflates the data locally before parsing GLB or the track spline. Keep the textures folder under assets.
+
+The v1.1 packer also needs tree.glb, pokoktepi.glb, realistic_grass.glb, horn.mp3, trainriding(inside).mp3 and bila, train sampai.mp3 at the source root. Install FFmpeg or set FFMPEG to its executable. Atlas baking uses Edge by default or the Playwright channel in BROWSER_CHANNEL. [Plant credits](assets/plants.txt) cover the new foliage and grass. Only the adapted game assets belong in the release.
 
 ## Scope and attribution
 

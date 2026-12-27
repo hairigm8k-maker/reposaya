@@ -1,6 +1,6 @@
 import {World,request} from './world.mjs'
 import {AudioDesk} from './audio.mjs'
-import {createRun,clamp,door,emergency,setPower,dashboard,tick,retry,skipApproach,score} from './sim.mjs'
+import {createRun,clamp,door,emergency,setPower,dashboard,tick,retry,skipApproach,score,DWELL,departureClip} from './sim.mjs'
 import {TrainFront,TrainTrack,TrainHighSpeed,Play,ChevronRight,Map,Compass,Trophy,Settings,UserRound,Languages,Volume2,VolumeX,Maximize,Minimize,LogOut,Info,Sun,CloudRain,CloudFog,X,ArrowRight,ArrowLeftRight,Clock3,CalendarDays,Pause,Camera,Lightbulb,Droplets,Radio,ShieldCheck,DoorOpen,Megaphone,OctagonAlert,Plus,Minus,FastForward,SkipForward,RotateCcw,CircleHelp,Flag,Check,LockKeyhole,ChevronsRight,Route,Star,Medal,Mountain,MapPin,Save,Sunrise,Moon,Timer} from 'lucide'
 const $=sel=>document.querySelector(sel)
 const icon=(paths,size=20)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths.map(([k,attrs])=>'<'+k+' '+Object.entries(attrs).map(([a,b])=>a+'="'+b+'"').join(' ')+'/>').join('')+'</svg>'
@@ -75,7 +75,7 @@ function drawMenu(){
   <footer>
     <div>${icon(Clock3,17)} <span id="clock"></span></div>
     <div>${icon(weatherIcon[trip.weather],18)} ${weatherText(trip.weather)}</div>
-    <span class="version">V1.0</span><span class="spacer"></span>
+    <span class="version">V1.1</span><span class="spacer"></span>
     ${btn('language',t('Bahasa Melayu','English'),Languages,'language')}
     ${tool('mute',t('Audio','Audio'),volume()?Volume2:VolumeX)}
     ${tool('fullscreen',t('Skrin penuh','Full screen'),document.fullscreenElement?Minimize:Maximize)}
@@ -122,7 +122,7 @@ function profilePanel(){
 }
 function setup(){
  const opts=stations.map((s,i)=>[i,pad(i+1)+'  ·  '+names(i)])
- const modes={journey:t('Bawa penumpang ke destinasi. Berhenti dalam jarak 6 m dari penanda platform.','Drive passengers to their destination. Stop within 6 m of the platform marker.'),free:t('Pandu ikut rentak sendiri. Stesen perantaraan boleh dilalui tanpa berhenti.','Drive at your own pace. Intermediate stops are optional.'),challenge:t('Pandu secara manual mengikut masa. Kelajuan berlebihan, brek kecemasan dan kelewatan mengurangkan skor.','Drive manually against the clock. Speeding, emergency braking and delays reduce your score.')}
+ const modes={journey:t('Tren bertolak selepas 2 minit. Bantuan pemandu mengurus setiap hentian. Tekan A atau pilih kuasa untuk mengambil alih.','The train departs after 2 minutes. Driver assist handles each stop. Press A or select power to take over.'),free:t('Pandu ikut rentak sendiri. Stesen perantaraan boleh dilalui tanpa berhenti.','Drive at your own pace. Intermediate stops are optional.'),challenge:t('Pandu secara manual mengikut masa. Kelajuan berlebihan, brek kecemasan dan kelewatan mengurangkan skor.','Drive manually against the clock. Speeding, emergency braking and delays reduce your score.')}
  const n=Math.abs(trip.from-trip.to)
  const len=Math.abs(stations[trip.from].s-stations[trip.to].s)
  const stops=trip.express?1:n
@@ -133,7 +133,7 @@ function setup(){
  <div class="pair stations">${field(t('Dari','From'),select('from',opts,trip.from))}${tool('swap',t('Tukar arah','Reverse route'),ArrowLeftRight)}${field(t('Ke','To'),select('to',opts,trip.to))}</div>
  <div class="pair">${field(t('Waktu','Time'),select('hour',times,trip.hour))}${field(t('Cuaca','Weather'),select('weather',Object.keys(weatherIcon).map(k=>[k,weatherText(k)]),trip.weather))}</div>
  <div class="pair">${field(t('Perkhidmatan','Service'),select('service',[[0,t('Semua stesen','All stops')],[1,t('Ekspres','Express')]],+trip.express))}${field(t('Tren','Train'),btn('train','ECRL • 6 '+t('gerabak','cars'),TrainFront,'choose'))}</div>
- <details><summary>${icon(Route,18)} ${km(len)} &nbsp; · &nbsp; ${stops} ${t('hentian','stops')} &nbsp; · &nbsp; ~${Math.round(len/(trip.weather==='rain'?2100:2420)+stops*1.9)} min ${icon(ChevronRight,16)}</summary>
+ <details><summary>${icon(Route,18)} ${km(len)} &nbsp; · &nbsp; ${stops} ${t('hentian','stops')} &nbsp; · &nbsp; ~${Math.round(len/(trip.weather==='rain'?2100:2420)+stops*3.9)} min ${icon(ChevronRight,16)}</summary>
  <div class="itinerary">${list.filter((_,i)=>!trip.express||!i||i===n).map(i=>row(stations[i].name,km(Math.abs(stations[i].s-stations[trip.from].s)))).join('')}</div></details>
  ${btn('start',t('Mula memandu','Start driving'),Play,'primary wide')}
  `,t('Pilihan laluan','Route selection'))
@@ -155,16 +155,17 @@ function settings(){
 }
 function help(){
  modal('help',t('Panduan memandu','Driving guide'),`
- <p>${t('Tutup pintu, kemudian tekan + untuk menambah kuasa. Kurangkan ke 0 untuk meluncur dan terus ke nilai negatif untuk membrek. Berhenti dalam jarak 6 m.','Close the doors, then press + to apply power. Reduce to 0 to coast and continue below zero to brake. Stop within 6 m.')}</p>
- <p>${t('Bantuan pemandu mengawal kelajuan dan memberhentikan tren di stesen. Anda masih mengawal pintu. Tekan brek kecemasan sekali lagi apabila berhenti untuk melepaskannya.','Driver assist controls speed and stops the train at stations. You still operate the doors. Press emergency again at rest to release it.')}</p>
+ <p>${t('Tren menunggu 2 minit di setiap stesen sebelum pintu tertutup dan tren bertolak secara automatik. Di destinasi akhir, tren kekal berhenti.','The train waits two minutes at each station. Doors close and departure is automatic. At the final stop the train stays put.')}</p>
+ <p>${t('Gunakan + untuk menambah kuasa, 0 untuk meluncur dan − untuk membrek. Berhenti dalam jarak 6 m. Bantuan pemandu mengawal kelajuan dan hentian. Lepaskan brek kecemasan apabila berhenti untuk menyambung kira detik.','Use + for power, 0 to coast and − to brake. Stop within 6 m. Driver assist controls speed and stopping. Release the emergency brake at rest to resume the countdown.')}</p>
  ${[['D',t('Pintu','Doors')],['↑ / ↓',t('Kuasa / brek','Power / brake')],['0',t('Neutral','Coast')],['Space',t('Brek kecemasan','Emergency brake')],['A',t('Bantuan pemandu','Driver assist')],['C',t('Tukar kamera','Switch camera')],['H / L / W',t('Hon / lampu / pengelap','Horn / lights / wiper')],['R / T',t('Radio / gandaan masa','Radio / time scale')],['Esc',t('Jeda','Pause')]].map(([k,v])=>row(v,k)).join('')}
  <p>${t('Seret pemandangan untuk melihat sekeliling. Ketik dua kali untuk tetapkan semula kamera.','Drag the view to look around. Double-tap to reset the camera.')}</p>
  ${btn('close',t('Faham','Got it'),Check,'wide primary')}`)
 }
 function about(){
- modal('about','Railtimur 1.0',`<p>${t('Simulasi bebas untuk hiburan. Stesen, had kelajuan, isyarat dan fizik ialah anggaran permainan.','Independent entertainment simulation. Stations, speed limits, signals and physics are approximations for gameplay.')}</p>
+ modal('about','Railtimur 1.1',`<p>${t('Simulasi bebas untuk hiburan. Stesen, had kelajuan, isyarat dan fizik ialah anggaran permainan.','Independent entertainment simulation. Stations, speed limits, signals and physics are approximations for gameplay.')}</p>
  ${row(t('Jarak rujukan','Reference extent'),'523 km')}${row(t('Landasan dipetakan','Mapped line'),'518.518 km')}${row(t('Stesen','Stations'),16)}
  <p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL 1.0<br>Copernicus DEM • ESA WorldCover</p>
+ <p>${t('Tumbuhan','Vegetation')} · <a href="assets/plants.txt" target="_blank">deni_spa, Nicholas-3D, Pasha</a></p>
  <div class="links"><a href="assets/credits.txt" target="_blank">${t('Kredit data','Data credits')}</a><a href="assets/alignment.json" download>${t('Data laluan','Route data')}</a><a href="assets/licenses.txt" target="_blank">${t('Lesen','Licenses')}</a></div>`)
 }
 function hudLayout(){
@@ -205,7 +206,8 @@ const content=(sel,value)=>{const n=$(sel);if(n&&n.textContent!==String(value))n
 const action=k=>hud.querySelector('[data-act="'+k+'"]')
 function refreshHUD(){
  const r=run,d=dashboard(r,stations)
- const waiting=r.phase==='boarding'
+ const waiting=r.phase==='boarding',terminal=r.phase==='terminus'||r.phase==='complete'
+ const countdown=time(Math.ceil(r.dwell??DWELL)).slice(3)
  const needsBrake=d.speed>d.target+4&&d.d<2200
  content('#speed',Math.round(d.speed))
  content('#limit',d.limit)
@@ -213,10 +215,10 @@ function refreshHUD(){
  content('#bp',(5-1.7*r.brake).toFixed(1))
  content('#station',names(waiting?r.current:r.next))
  content('#distance',waiting?('→ '+names(r.next)):dist(d.d))
- content('#where',waiting?t('Di platform','At platform'):t('Stesen seterusnya','Next station'))
- content('#now',r.mode==='challenge'?((r.leg>d.deadline?'+':'')+time(Math.abs(d.deadline-r.leg)).slice(3)):time(r.hour*3600+r.elapsed))
+ content('#where',terminal?t('Destinasi akhir','Final stop'):waiting?t('Di platform','At platform'):r.approach?t('Menghampiri','Approaching'):t('Stesen seterusnya','Next station'))
+ content('#now',waiting?countdown:r.mode==='challenge'?((r.leg>d.deadline?'+':'')+time(Math.abs(d.deadline-r.leg)).slice(3)):time(r.hour*3600+r.elapsed))
  $('#aspect').className=d.signal
- $('#progress').style.width=100*clamp(1-d.d/Math.abs(stations[r.next].s-stations[r.current].s||1),0,1)+'%'
+ $('#progress').style.width=100*clamp(terminal?1:waiting?(r.dwell??DWELL)/DWELL:1-d.d/Math.abs(stations[r.next].s-stations[r.current].s||1),0,1)+'%'
  const dial=$('.dial')
  dial.style.setProperty('--angle',Math.min(270,d.speed*1.5)+'deg')
  dial.classList.toggle('over',r.overspeed)
@@ -226,13 +228,14 @@ function refreshHUD(){
  $('#power').style.background=r.brake>r.power?'#ff9368':'var(--aqua)'
  for(const k of ['radio','lights','wiper','assist','emergency'])action(k)?.classList.toggle('on',!!r[k])
  action('doors').classList.toggle('on',r.open||r.doors>0)
- content('[data-act="doors"] span',r.open?t('Tutup pintu','Close doors'):r.doors>0?t('Menutup','Closing'):t('Tertutup','Closed'))
+ content('[data-act="doors"] span',r.open?(r.doors<1?t('Membuka','Opening'):t('Terbuka','Open')):r.doors>0?t('Menutup','Closing'):t('Tertutup','Closed'))
  content('[data-act="faster"] span',r.step+'×')
  if(action('skip'))action('skip').disabled=d.d<3500||waiting||r.emergency
  let note=''
  if(!world.readyForRun(r))note=t('Memuatkan landasan…','Loading track…')
  else if(r.emergency)note=r.v>0?t('Brek kecemasan aktif','Emergency brake applied'):t('Tekan kecemasan untuk lepaskan brek','Press emergency to release')
- else if(waiting)note=r.open?t('Tutup pintu untuk bertolak','Close the doors to depart'):t('Pintu sedang ditutup…','Closing doors…')
+ else if(terminal)note=t('Tiba di ','Arrived at ')+names(r.current)
+ else if(waiting)note=(r.doors>0&&!r.open?t('Pintu sedang ditutup','Closing doors'):t('Bertolak automatik','Auto departure'))+'  •  '+countdown
  else if(!r.assist&&r.v===0&&r.notch<=0)note=t('Tekan + untuk bergerak','Press + to move')
  else if(r.overspeed)note=t('Had kelajuan • ATP aktif','Speed limit • ATP active')
  else if(needsBrake&&!r.assist)note=t('Brek sekarang','Brake now')+'  •  '+dist(d.d)
@@ -252,20 +255,20 @@ function save(){
 }
 function soundEvent(e){
  const r=run
- if(e==='depart'&&r.radio){
-   if(r.dir>0&&r.current===6&&r.to>=11)audio.say('kuantan')
-   else if(r.dir>0&&r.current===11&&r.to===15)audio.say('ganu')
-   else audio.say('ride')
- }
- if(e==='approach'&&r.radio){
-   if(r.next===15)audio.say('arrival',true)
-   else audio.fx('warning')
+ if(e==='closing'&&r.radio)audio.say('close',true)
+ if(e==='ready'||e==='pass'||e==='missed')audio.clear()
+ if(e==='approach'){
+   const name=stations[r.next].name
+   notify(t('Tren sedang menghampiri ','Now approaching ')+name,8500)
+   if(r.radio)audio.say(r.next===15?'final':'approach',true,r.next===15?null:{ms:'Stesen seterusnya, '+name+'.',en:'Next station, '+name+'.'})
  }
  if(e==='warning')audio.fx('warning')
- if(e==='arrive'||e==='finish'){
+ if(e==='arrive'||e==='terminal'){
    profile.stops++
    if(Math.abs(r.error)<=2)profile.perfect++
-   if(r.radio)audio.say(r.current===15?'final':'reminder',true)
+   const name=stations[r.current].name
+   notify(t('Selamat tiba di ','Welcome to ')+name,7200)
+   if(r.radio)audio.say('reminder',true,{ms:'Selamat tiba di '+name+'.',en:'Welcome to '+name+'.'})
  }
  if(e==='finish'){
    profile.trips++
@@ -274,13 +277,14 @@ function soundEvent(e){
    saved=null
    store('save',null)
  }
- if(['ready','arrive','finish'].includes(e))save()
+ if(['ready','arrive','finish','closing','approach','terminal'].includes(e))save()
 }
 let prevHUD=0,prevSave=0,slow=0
 function frame(now){
  if(!run||paused)return
  const r=run
- const dt=Math.min(.32,Math.max(0,(now-last)/1000))
+ const wallTime=Math.max(0,(now-last)/1000)
+ const dt=Math.min(.32,wallTime)
  if(now-last>65)slow++
  else slow=Math.max(0,slow-1)
  if(slow>32&&prefs.quality==='auto'&&world.dynamicScale>.61){
@@ -291,7 +295,7 @@ function frame(now){
  last=now
  const meters=r.distance,seconds=r.elapsed
  const grade=world.grade(r)
- let delta=world.readyForRun(r)?dt*r.step:0
+ let delta=world.readyForRun(r)?(r.phase==='boarding'?Math.min(wallTime,DWELL):dt*r.step):0
  while(delta>0){
    const step=Math.min(.05,delta)
    tick(r,stations,step,grade,soundEvent)
@@ -300,7 +304,7 @@ function frame(now){
  profile.meters+=r.distance-meters
  profile.seconds+=r.elapsed-seconds
  try{world.render(r,cam,dt)}catch(err){fail(err);return}
- if(now-prevHUD>85){refreshHUD();audio.update(r);prevHUD=now}
+ if(now-prevHUD>85){refreshHUD();audio.update(r,cam,world.tunnel,dashboard(r,stations).d);prevHUD=now}
  if(now-prevSave>5000){save();prevSave=now}
  if(r.phase==='complete'||r.phase==='missed'){result();return}
  frameID=requestAnimationFrame(frame)
@@ -369,13 +373,13 @@ function fail(e){
 async function start(existing){
  close()
  const id=++loadID
- const r=existing?{...saved}:createRun(trip,stations)
+ const r=existing?{dwell:DWELL,closeAnnounced:false,...saved}:createRun(trip,stations)
  paused=true
  audio.unlock()
  audio.volume(volume())
  menu.hidden=true
  loading.hidden=false
- loading.innerHTML=`<div class="loadblock"><small>ECRL  /  ${modeText(r.mode)}</small><h2>${names(r.from)} ${icon(ArrowRight,30)} ${names(r.to)}</h2><div class="loadbar"><i></i></div><div class="loadstatus"><span id="stage"></span><b id="percent"></b></div><p>${t('Tutup pintu dengan D. Tekan ↑ untuk tambah kuasa dan ↓ untuk membrek.','Close doors with D. Press ↑ for power and ↓ to brake.')}</p>${btn('cancelLoad',t('Batal','Cancel'),X,'cancel')}</div>`
+ loading.innerHTML=`<div class="loadblock"><small>ECRL  /  ${modeText(r.mode)}</small><h2>${names(r.from)} ${icon(ArrowRight,30)} ${names(r.to)}</h2><div class="loadbar"><i></i></div><div class="loadstatus"><span id="stage"></span><b id="percent"></b></div><p>${t('Tren bertolak secara automatik selepas 2 minit di stesen. Tekan ↑ untuk tambah kuasa dan ↓ untuk membrek.','The train departs automatically after 2 minutes at each station. Press ↑ for power and ↓ to brake.')}</p>${btn('cancelLoad',t('Batal','Cancel'),X,'cancel')}</div>`
  const progress=(n,msg)=>{
    if(id!==loadID)return
    $('.loadbar i').style.width=n+'%'
@@ -404,7 +408,8 @@ async function start(existing){
    hudLayout()
    loading.hidden=true
    canvas.hidden=hud.hidden=false
-   if(!existing&&run.from===0&&run.radio)audio.say('welcome')
+   if(!existing&&r.radio)audio.say(departureClip(r),true)
+   if(existing&&r.radio&&r.phase==='boarding'&&r.dwell>DWELL-2)audio.say(r.stops?'reminder':departureClip(r),true)
    save()
    resume()
  }catch(e){if(id===loadID)fail(e)}
@@ -417,15 +422,13 @@ function drive(k){
    world.resetView()
    notify(cameraText()[cam],1500)
  } else if(k==='doors'){
-   if(door(r)){
-     if(!r.open&&r.radio)audio.say('close',true)
-   } else notify(t('Pintu hanya dibuka apabila berhenti di platform','Doors only open when stopped at the platform'))
+   if(!door(r))notify(r.phase==='boarding'?t('Pintu dikawal oleh pemasa stesen','Doors controlled by station timer'):t('Pintu hanya dibuka apabila berhenti di platform','Doors only open when stopped at the platform'))
  } else if(k==='assist'&&r.mode!=='challenge'&&!r.emergency){
    r.assist=!r.assist
    r.notch=0
    notify(r.assist?t('Bantuan pemandu aktif','Driver assist on'):t('Kawalan manual','Manual control'))
  } else if(k==='more'||k==='less'||k==='zero'){
-   if(!setPower(r,k==='zero'?0:r.notch+(k==='more'?1:-1)))notify(r.emergency?t('Lepaskan brek kecemasan dahulu','Release emergency brake first'):t('Pastikan pintu tertutup','Close the doors first'))
+   if(!setPower(r,k==='zero'?0:r.notch+(k==='more'?1:-1)))notify(r.emergency?t('Lepaskan brek kecemasan dahulu','Release emergency brake first'):t('Tunggu kira detik sebelum bertolak','Wait for the departure countdown'))
  } else if(k==='emergency'){
    if(emergency(r)&&r.emergency&&r.radio)audio.say('emergency',true)
  } else if(k==='faster'){

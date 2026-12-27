@@ -1,13 +1,15 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
-import {clamp,dashboard} from './sim.mjs'
+import {clamp,dashboard,tunnelExposure} from './sim.mjs'
+import {Vegetation} from './vegetation.mjs'
 const V=(...a)=>new T.Vector3(...a)
 const BASE='assets/'
 const loader=new GLTFLoader()
 T.Cache.enabled=true
 export async function request(file){
- const res=await fetch(BASE+file,{signal:AbortSignal.timeout(65000)})
+ const rev=/^land\/c\d+\.bin$|^route\.json$|ST16-Exterior/.test(file)?'?v=1.1':''
+ const res=await fetch(BASE+file+rev,{signal:AbortSignal.timeout(65000)})
  if(!res.ok)throw Error(file+' (HTTP '+res.status+')')
  if(!file.endsWith('.bin'))return res.json()
  const data=await res.arrayBuffer()
@@ -31,7 +33,7 @@ function release(node){
    if(n.geometry)used.add(n.geometry)
    if(n.material){
      used.add(n.material)
-     for(const t of Object.values(n.material))if(t?.isTexture)used.add(t)
+     for(const t of Object.values(n.material))if(t?.isTexture&&!t.userData.shared)used.add(t)
    }
  })
  used.forEach(x=>x.dispose())
@@ -92,8 +94,9 @@ export class World {
    this.sun=new T.DirectionalLight(0xffedd0,2)
    this.ambient=new T.HemisphereLight(0xe0f3ff,0x898b86,1.6)
    this.sky=makeSky()
-   this.head=new T.SpotLight(0xfff0cf,500,260,.37,.66,1.4)
-   this.scene.add(this.sun,this.ambient,this.sky,this.head,this.head.target)
+   this.head=new T.SpotLight(0xfff2d9,460,240,.55,.95,1.52)
+   this.cabLamp=new T.PointLight(0xfff2d6,0,3.5)
+   this.scene.add(this.sun,this.ambient,this.sky,this.head,this.head.target,this.cabLamp)
    this.slots=new Map()
    this.retryAfter=new Map()
    this.persistent=new Map()
@@ -143,8 +146,11 @@ export class World {
  }
  get assetCount(){return this.slots.size}
  async init(){
-   const [track,train]=await Promise.all([request('track.bin'),model('train')])
+   const texture=new T.TextureLoader()
+   const [track,train,grove,canopy,ground]=await Promise.all([request('track.bin'),model('train'),model('grove'),texture.loadAsync('assets/canopy.webp'),texture.loadAsync('assets/textures/foliage-grasss.webp')])
    this.track=JSON.parse(new TextDecoder().decode(track))
+   ground.userData.shared=true
+   this.forest=new Vegetation(this.scene,grove.scene,canopy,ground,this.route,this.track)
    this.train=train.scene
    this.scene.add(this.train)
    this.mix=new T.AnimationMixer(this.train)
@@ -232,14 +238,29 @@ export class World {
    if(key.startsWith('roads/'))return this.spawnCars(+key.split('/')[1],slot)
    const {scene,animations}=await model(key)
    if(slot.dead){release(scene);return}
+   if(key.startsWith('land/c')){
+     // The OSM context includes coarse boxes for the station buildings as well.
+     // Remove only the proxy roof/wall triangles inside the detailed station area.
+     const hubs=this.route.stations.filter(s=>slot.p.distanceToSquared(V(...s.p))<3400**2)
+     scene.traverse(n=>{
+       if(!n.isMesh||!hubs.length||!['foundation','sleeper'].includes(n.material.name))return
+       const geom=n.geometry,a=geom.attributes.position,ids=geom.index.array,keep=[]
+       const covered=Array.from({length:a.count},(_,i)=>hubs.some(h=>Math.hypot(a.getX(i)+slot.p.x-h.p[0],a.getZ(i)+slot.p.z-h.p[2])<145))
+       for(let i=0;i<ids.length;i+=3){
+         if(covered[ids[i]]||covered[ids[i+1]]||covered[ids[i+2]])continue
+         keep.push(ids[i],ids[i+1],ids[i+2])
+       }
+       geom.setIndex(keep)
+     })
+   }
+   this.forest.populate(key,scene,slot)
    slot.ready=true
    this.retryAfter.delete(key)
    // Sleepers have 132 triangles each. Only submit the near range of instances.
    if(key.startsWith('land/'))scene.traverse(n=>{
      if(!n.isInstancedMesh||n.count<100)return
      const sleepers=/sleeper|gasket|iron/i.test(n.material.name)
-     const trees=/stem|crown/i.test(n.material.name)
-     if(!sleepers&&!trees)return
+     if(!sleepers)return
      slot.batches.push({mesh:n,all:n.instanceMatrix.array.slice(),sleepers})
      n.frustumCulled=false
    })
@@ -270,13 +291,17 @@ export class World {
    // Pause the simulation when the next stretch is still downloading.
    const end=r.s+r.dir*155
    const start=r.s-r.dir*80
-   return this.route.chunks.every((c,i)=>c.b<Math.min(start,end)||c.a>Math.max(start,end)||this.slots.get('land/r'+i)?.ready)
+   const nearby=this.route.stations.filter(s=>Math.abs(s.s-r.s)<350)
+   return nearby.every(s=>s.layers.filter(k=>/Exterior|Platform|Approach|Surroundings/.test(k)).every(k=>this.slots.get(k)?.ready))
+     &&this.route.chunks.every((c,i)=>c.b<Math.min(start,end)||c.a>Math.max(start,end)||this.slots.get('land/r'+i)?.ready)
  }
  async prepare(r,quality,progress){
    this.quality=quality
    this.resize()
    this.eye=this.sample(r.s)
    this.clear()
+   this.adapted=null
+   this.instrumentAt=null
    const required=this.stream(r,true)
    let done=0
    await Promise.all(required.map(p=>p.then(()=>progress(++done/required.length))))
@@ -320,11 +345,10 @@ export class World {
      for(const key of s.layers){
        if(initial&&!/Exterior|Platform|Approach|Surroundings/.test(key))continue
        if(d>650&&!/Exterior|Platform|Approach|Surroundings/.test(key))continue
-       if(/Planting/.test(key)&&this.quality!=='high')continue
-       if(low&&/Traffic|Furniture|Occupants|AnimatedEquipment|Interior/.test(key))continue
+       if(low&&/Traffic|Occupants|AnimatedEquipment/.test(key))continue
        include(key,s.p,s.yaw)
      }
-     if(!initial&&s.cast.length&&d<370&&!low)include('cast/'+s.id,s.p,s.yaw,s.cast)
+     if(!initial&&s.cast.length&&d<510)include('cast/'+s.id,s.p,s.yaw,low?s.cast.slice(-2):s.cast)
    }
    for(const [i,p] of terrain.entries()){
      const dx=Math.max(0,Math.abs(p[0]+2400-this.eye.x)-2400),dz=Math.max(0,Math.abs(p[2]-2400-this.eye.z)-2400)
@@ -341,7 +365,7 @@ export class World {
      const m=new T.Matrix4().lookAt(head,tail,up)
      obj.quaternion.setFromRotationMatrix(m).multiply(original)
      obj.visible=camera===4?false:camera===0?offset>60:camera===2?offset>=12.5:true
-     for(const i of interior)i.visible=camera===0||(camera===2&&offset>=37.5)||this.quality==='high'
+     for(const i of interior)i.visible=camera===0||(camera===2&&offset>=37.5)||(camera===1&&r.doors>0&&offset>60)||this.quality==='high'
    }
    for(const d of this.doors)d.action.time=(d.side===r.side?r.doors:0)*d.len
    this.mix.update(0)
@@ -358,12 +382,17 @@ export class World {
      eye=this.view.getWorldPosition(V())
      target=V(0,2.675-1.1,16).applyMatrix4(this.front.matrixWorld)
    }else if(camera===1){
-     target=this.at(r,66).add(V(0,2,0))
+     const station=this.route.stations.find(s=>Math.abs(s.s-r.s)<220)
+     const near=station?1-T.MathUtils.smoothstep(Math.abs(station.s-r.s),105,220):0
+     const portal=tunnelExposure(r.s+r.dir*82,this.route.tunnels)
+     const tight=Math.max(near,portal)
+     target=this.at(r,66+tight*3).add(V(0,2,0))
      const unit=this.at(r,70).sub(this.at(r,50)).normalize()
      const side=unit.clone().cross(up)
-     const d=clamp(27*this.zoom,7,55)
-     eye=target.clone().addScaledVector(unit,Math.cos(.52+this.yaw)*d).addScaledVector(side,Math.sin(.52+this.yaw)*d)
-     eye.y+=clamp(d*(.17+this.pitch),.25,28)
+     const d=clamp((27-tight*13)*this.zoom,9,55)
+     const angle=T.MathUtils.lerp(.52,station?-.39*r.dir*station.side:.15,tight)+this.yaw
+     eye=target.clone().addScaledVector(unit,Math.cos(angle)*d).addScaledVector(side,Math.sin(angle)*d)
+     eye.y+=clamp(d*(.17-.08*tight+this.pitch),.25,28)
    }else if(camera===2){
      const coach=this.parts[2].obj
      eye=V(0,2.87,-7.8).applyMatrix4(coach.matrixWorld)
@@ -385,11 +414,19 @@ export class World {
    this.rain.position.y-=18
    this.head.position.copy(this.at(r,75.4)).y+=2.3
    this.head.target.position.copy(this.at(r,132)).y+=.1
+   this.cabLamp.position.set(0,3.1,7.45).applyMatrix4(this.front.matrixWorld)
+   this.cabLamp.visible=camera===0
  }
  lighting(r,dt){
    const h=(r.hour+r.elapsed/3600)%24,angle=(h-7)*Math.PI/12
    const rain=r.weather==='rain',cloud=rain||r.weather==='mist'
-   const inside=this.route.tunnels.some(([a,b])=>r.s+70*r.dir>a&&r.s+70*r.dir<b)
+   // Evaluate portal distance at the camera, including a trailing or reversed view.
+   const direction=this.at(r,5).sub(this.at(r,-5)).normalize()
+   const location=r.s+r.dir*this.cam.position.dot(direction)
+   const shade=tunnelExposure(location,this.route.tunnels)
+   this.tunnel=shade
+   if(this.adapted==null)this.adapted=shade
+   this.adapted+=(shade-this.adapted)*(1-Math.exp(-dt*(shade>this.adapted?.78:1.85)))
    const day=clamp(Math.sin(angle)*3+.18,0,1)
    const sunHeight=Math.sin(angle)
    const sunrise=clamp(1-Math.abs(sunHeight)*2.8,0,1)
@@ -399,14 +436,16 @@ export class World {
    u.intensity.value=cloud?0:day
    u.horizon.value.copy(black).lerp(new T.Color(cloud?0x99acb6:0xd7e8f3).lerp(warm,cloud?0:sunrise*.8),day)
    u.zenith.value.setHex(0x050d22).lerp(cloud?new T.Color(0x556775):blue,day)
-   this.scene.fog.color.copy(u.horizon.value)
-   this.scene.fog.density=inside?.004:rain?.002:r.weather==='mist'?.003:.00061
-   if(inside)this.scene.fog.color.set(0x0a1015)
+   this.scene.fog.color.copy(u.horizon.value).lerp(new T.Color(0x101825),shade)
+   this.scene.fog.density=T.MathUtils.lerp(rain?.002:r.weather==='mist'?.003:.00061,.0038,shade)
+   this.renderer.toneMappingExposure=1.14+this.adapted*.54
    this.sun.color.set(0xfff4d9).lerp(warm,sunrise)
-   this.sun.intensity=inside?.04:day*(cloud?.55:2.65)
-   this.ambient.intensity=inside?.48:.35+day*(cloud?1.35:1.75)
-   this.head.intensity=r.lights?inside||day<.5?2750:540:0
-   this.rain.visible=rain&&!inside&&this.cam.position.distanceTo(this.at(r,37))>10
+   this.sun.intensity=day*(cloud?.55:2.65)*(1-shade)
+   this.ambient.intensity=T.MathUtils.lerp(.35+day*(cloud?1.35:1.75),.145,shade)
+   this.head.intensity=r.lights?T.MathUtils.lerp(120,1850,Math.max(1-day,tunnelExposure(r.s+85*r.dir,this.route.tunnels))):0
+   this.cabLamp.intensity=.65*Math.max(1-day,shade)
+   this.rain.material.opacity=.45*(1-shade)
+   this.rain.visible=rain&&shade<.99&&this.cam.position.distanceTo(this.at(r,37))>10
    if(this.rain.visible){
      const a=this.rain.geometry.attributes.position
      for(let i=1;i<a.array.length;i+=6){
@@ -419,8 +458,10 @@ export class World {
  updateSignal(r,d){
    const dist=Math.min(d.d+90,100+((1500-((r.s*r.dir)%1500)+1500)%1500))
    const s=r.phase==='boarding'?93:dist
+   this.signal.visible=this.tunnel<.55&&r.phase!=='complete'&&!(r.phase==='boarding'&&r.current>0&&r.current<15)
    const pos=this.at(r,s),f=this.at(r,s+2).sub(pos).normalize()
-   this.signal.position.copy(pos).addScaledVector(f.clone().cross(up),-2.4)
+   const stop=this.route.stations.find(st=>Math.abs(st.s-r.s-r.dir*s)<110)
+   this.signal.position.copy(pos).addScaledVector(f.clone().cross(up),stop?-2.5*r.dir*stop.side:-2.4)
    this.signal.lookAt(this.signal.position.clone().add(f))
    this.bulbs.forEach((b,i)=>b.material.color.set(['red','yellow','green'][i]===d.signal?[0xff2727,0xffc027,0x12ff69][i]:0x16232a))
  }
@@ -432,7 +473,7 @@ export class World {
      c.fillText(key==='DMI01'?Math.round(d.speed)+' km/h':Math.round(r.power*100)+' %',32,238)
      c.font='bold 46px sans-serif'
      c.fillStyle='#68ede4'
-     c.fillText(key==='DMI01'?this.route.stations[r.next].name.toUpperCase():'BP   '+(5-1.7*r.brake).toFixed(1)+' BAR',32,325,700)
+     c.fillText(key==='DMI01'?this.route.stations[r.phase==='boarding'?r.current:r.next].name.toUpperCase():'BP   '+(5-1.7*r.brake).toFixed(1)+' BAR',32,325,700)
      c.fillStyle='#f3bc62';c.fillRect(32,380,700*(key==='DMI01'?d.speed/180:r.brake),14)
      tex.needsUpdate=true
    }
@@ -474,7 +515,7 @@ export class World {
      const group=slot.group
      group.position.copy(slot.p).sub(this.eye)
      this.ranges(slot,camera)
-     group.visible=!(camera===0&&this.yaw===0&&/Occupants|Traffic|AnimatedEquipment|Planting|Furniture|cast\//.test(key)&&group.position.length()<45)
+     group.visible=true
      if(!group.visible)continue
      for(const m of slot.mixers)m.update(dt)
      for(const {car,curve,length,phase} of slot.cars){
@@ -485,6 +526,7 @@ export class World {
      }
    }
    this.lighting(r,dt)
+   this.forest.update(this.eye,this.slots,this.quality)
    const d=dashboard(r,this.route.stations)
    this.updateSignal(r,d)
    if(!this.instrumentAt||this.time-this.instrumentAt>.15){this.instruments(r,d);this.instrumentAt=this.time}

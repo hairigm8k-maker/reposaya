@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import path from 'node:path'
 import sharp from 'sharp'
+import {execFileSync} from 'node:child_process'
 const root=path.resolve(process.argv[2] || '../..')
 const base=path.join(root,'ECRL_MALAYSIA_523KM_AAA_WORLD')
 const from=f=>path.join(base,f)
@@ -63,7 +64,7 @@ await glb(path.join(root,'ECRL_150m_6Car_FullInterior.glb'),'train')
 for(const [i,s] of data('StationCoordinates').entries()){
  const idx=data('StationIndex')[i], kit=json(idx.assembly), dir=path.dirname(idx.assembly)+'/'
  const a=json(dir+kit.anchors), layers=[]
- for(const f of kit.visual)layers.push(await glb(from(dir+f),'station/'+s.id+'-'+f.slice(8,-4)))
+ for(const f of kit.visual.filter(f=>!f.endsWith('Planting.glb')))layers.push(await glb(from(dir+f),'station/'+s.id+'-'+f.slice(8,-4)))
  const cast=i?a.cast.map(({asset,xyz,clip,phase01,yaw,file})=>{
    people.add(file)
    return {asset,xyz,clip,phase01,yaw}
@@ -97,4 +98,12 @@ for(const [key,prefix] of Object.entries({bell:'ANNOUCEMENT',close:'CLOSE_',kuan
  const f=readdirSync(audio).find(x=>x.startsWith(prefix))
  copyFileSync(path.join(audio,f),dest+'audio/'+key+'.mp3')
 }
+copyFileSync(path.join(root,'trainriding(inside).mp3'),dest+'audio/interior.mp3')
+copyFileSync(path.join(root,'bila, train sampai.mp3'),dest+'audio/platform.mp3')
+const encode=(file,args,out)=>execFileSync(process.env.FFMPEG||'ffmpeg',['-loglevel','error','-i',file,...args,'-b:a','160k','-y',dest+'audio/'+out+'.mp3'])
+encode(path.join(root,'horn.mp3'),['-af','atrim=start=3.04:end=6.35,asetpts=PTS-STARTPTS,afade=t=in:d=0.06,afade=t=out:st=2.96:d=0.34'],'horn')
+encode(dest+'audio/final.mp3',['-ss','9.81','-t','13.92'],'approach')
+await import('./plants-pack.mjs')
+await import('./atlas.mjs')
+await import('./terminal.mjs')
 console.log({stations:stations.length,landmarks:landmarks.length,chunks:chunks.length,terrain:terrain.length,textures:textures.size})
