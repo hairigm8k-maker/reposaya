@@ -1,0 +1,101 @@
+# Summit Pass asset credits
+
+The following metadata is copied from the supplied GLB files. Original files remain in the workspace. Board transformations include alignment, unit conversion, texture packing and mesh batching. The Vanguard copy has one detached face removed and a simplified riding mesh. The course uses traced and resampled geometry and surface data from the four road scans.
+
+## anime_girl_-_longboard.glb
+
+Anime Girl - Longboard by nimzu (https://sketchfab.com/nimzuk)
+
+https://sketchfab.com/3d-models/anime-girl-longboard-3fb3b312020048d7975bcdd067c721f6
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## arcadia_longboard.glb
+
+Arcadia Longboard by AntijnvanderGun (https://sketchfab.com/AntijnvanderGun)
+
+https://sketchfab.com/3d-models/arcadia-longboard-f14f4545c27b49cfab16965c8509b79f
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## loaded_vanguard.glb
+
+Loaded Vanguard by cbas (https://sketchfab.com/cbas)
+
+https://sketchfab.com/3d-models/loaded-vanguard-09ce3f31f20f4d40add59c28b5725235
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## longboard.glb
+
+Longboard by Nikita Kravchenko (https://sketchfab.com/NicKravchenko)
+
+https://sketchfab.com/3d-models/longboard-901b0f9372e043889671d4c6f6a967ac
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## pink_cruiser.glb
+
+Pink Cruiser by TGRRRR (https://sketchfab.com/Tgrrrr)
+
+https://sketchfab.com/3d-models/pink-cruiser-e40bdc9f634e418eac01c64674812bca
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## road1.glb
+
+mountain road at Phuket Island by Metazeon (https://sketchfab.com/Metazeon)
+
+https://sketchfab.com/3d-models/mountain-road-at-phuket-island-2f1da67c09aa4aa9bcbbb4ac6595ca14
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## road2.glb
+
+Coast road, tunnel and rock by Metazeon (https://sketchfab.com/Metazeon)
+
+https://sketchfab.com/3d-models/coast-road-tunnel-and-rock-6e644e41bd0e40968453c318a9e86978
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## road3.glb
+
+Mountain road by Metazeon (https://sketchfab.com/Metazeon)
+
+https://sketchfab.com/3d-models/mountain-road-5a7164248a244671953ebde24a7a876b
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+## road4.glb
+
+Mountain road by Metazeon (https://sketchfab.com/Metazeon)
+
+https://sketchfab.com/3d-models/mountain-road-fbd09c263f304cc2af6cddda5b1c3b7c
+
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+The Linea rider, clothing, actions, crash, pain and crowd recordings came with this project. Their redistribution rights should be confirmed before publishing. Wind, brake, wheels, forest ambience and menu tones were synthesized in Source/Summit/audio.cjs. Three.js license text is embedded in the offline HTML.
+
+
+Three.js
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

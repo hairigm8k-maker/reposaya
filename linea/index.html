@@ -1,0 +1,85 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Summit Pass · Linea 27</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overflow:hidden;background:#0a1c2a;color:white;font:600 16px "Segoe UI",Arial,sans-serif}
+#scene,#veil,#ui,#loading{position:fixed;inset:0;width:100%;height:100%}
+#ui{--s:min(1.8vw,3.3vh);inset:max(3vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(4vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));height:auto;width:auto;font-size:var(--s);font-variant-numeric:tabular-nums}
+#loading{display:grid;place-content:center;background:radial-gradient(ellipse at 70% 110%,#866e62,#08304c 60%,#051d2b);letter-spacing:.24em;text-transform:uppercase;font-size:14px}
+#loading span{margin:1em auto;letter-spacing:.08em;font-size:12px;color:#d7ffe2}
+button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;display:grid;place-content:center}
+button:hover{color:#d7ffe2}button:active{transform:scale(.965)}
+[hidden]{display:none!important}
+#veil{background:linear-gradient(90deg,rgba(4,20,31,.94),rgba(5,22,33,.75) 24%,transparent 66%),linear-gradient(0deg,#061d2e88,transparent 30%);pointer-events:none}
+#menu{position:absolute;left:3.1%;top:50%;transform:translateY(-50%);width:17.5em}
+small,.over{font-size:.65em;letter-spacing:.17em;font-weight:750;color:#d7ffe2;text-transform:uppercase}
+h1{font:900 italic 3.86em/.85 Arial,sans-serif;margin:.28em 0 .31em;letter-spacing:-.065em;text-transform:uppercase}
+#stats{font-weight:500;font-size:.79em;color:#e8f1ff;margin-bottom:1.9em}
+#deck,#options{display:flex;align-items:center;justify-content:space-between}
+#deck{border-block:1px solid #e8f1ff55;height:3.15em}
+#deck button{width:2.8em;height:100%;font-size:1.18em}
+#deckName{font-size:.95em}
+#options{font-size:.69em;margin:1.4em 0 1.7em}
+#options button{padding:.4em 0;text-align:left;letter-spacing:.07em}
+#go,#back{height:3.23em;width:100%;font-size:.86em;letter-spacing:.1em;font-weight:800;border-radius:.47em}
+#go{background:#d7ffe2;color:#08304c}
+#back{margin:.6em 0;background:#e8f1ff22}
+#guide{font-size:.67em;margin:1.6em 0 0;color:#e8f1ff;font-weight:500}
+#record{position:absolute;right:0;bottom:0;font-size:.76em;letter-spacing:.08em;text-shadow:0 1px 7px #08304c}
+#panel,#rank,#time,#best,#pause,#lap,#mini,#remain,#speed,#message{position:absolute}
+#rank,#time,#best,#pause,#lap,#mini,#remain,#speed,#message,#count{background:#061e34d9;box-shadow:0 .1em .4em #05131c26;border-radius:.65em;padding:.5em .9em;font-weight:750;font-style:italic}
+#pause,#lap,#rank,#speed{border:1.5px solid #e8f1ffdf}
+#pause{width:2.75em;height:2.6em;left:0;top:0;font-style:normal;letter-spacing:-.12em}
+#lap{left:3.2em;height:2.6em;display:flex;align-items:center;gap:.47em}
+#lap small,#rank small{letter-spacing:.03em;font-size:.73em;color:#e8f1ff}
+#time{background:#e8f1ff;color:#08304c;top:2.75em;font-size:1.13em;padding:.27em .9em;width:7.8em;text-align:center}
+#best{font-size:.72em;top:7.42em;width:12.1em;text-align:center;font-style:normal}
+#rank{right:0;padding:.4em .86em;display:flex;align-items:center;gap:.48em}
+#position{font-size:1.65em;line-height:1.12}
+#progress{position:absolute;width:42%;left:29%;top:1em;height:.43em;border-radius:2em;background:#08243bcd;outline:1.5px solid #fff9}
+#progress i,#dot{position:absolute;border-radius:50%;top:50%;transform:translate(-50%,-50%);width:.88em;height:.88em;border:2px solid #fff;background:#084e72}
+#progress b{display:block;border-radius:2em;background:#d7ffe2;height:100%}
+#progress i:last-child{width:1.38em;height:1.38em;background:repeating-conic-gradient(#08304c 0% 25%,#fff 0 50%) 50%/50% 50%}
+#dot{width:1.13em;height:1.13em;background:#d7ffe2;border:3px solid #084e72}
+#count{position:absolute;left:50%;transform:translateX(-50%);top:3.4em;font-style:normal;font-size:.61em;letter-spacing:.1em}
+#mini{bottom:9.4em;left:0;width:5.2em;height:7.75em;padding:.3em;background:#081e32a6}
+#remain{bottom:9.4em;font-size:.78em;left:0;min-width:6.68em;text-align:center}
+#speed{right:.3em;bottom:7.45em;transform:skew(-12deg);padding:.3em 1em;display:flex;align-items:baseline;gap:.4em}
+#speed b{font-size:2.58em;letter-spacing:-.05em;line-height:1.1}
+#speed small{font-style:normal;letter-spacing:.04em;color:white;text-transform:none}
+.control{position:absolute;bottom:0;border-radius:50%;width:6em;height:6em;border:.18em solid #ffffffa3;background:#07152265;box-shadow:inset 0 0 .9em #ffffff1f}
+#right{left:7.55em}#brake{right:0;width:6.45em;height:6.45em}
+.control.held{background:#d7ffe2cc;color:#08304c;transform:scale(.94)}
+.arrow{width:1.55em;height:1.55em;border-top:.46em solid;border-right:.46em solid;transform:translateX(.22em) rotate(-135deg);border-radius:.16em}
+#right .arrow{transform:translateX(-.22em) rotate(45deg)}
+#brake span{text-align:center;letter-spacing:.06em;font-size:.66em;color:inherit;margin-top:.5em}
+#brake svg{width:2.5em;margin:auto}
+#message{left:50%;transform:translateX(-50%);top:20%;font-size:.85em}
+@media(max-aspect-ratio:1/1){#ui{--s:3vw}#menu{top:55%;left:5%;font-size:1.35em}#progress{width:35%;left:33%}#guide{max-width:16em}#veil{background:#061d2e99}}
+#credits{position:absolute;right:0;top:0;color:white;font-size:.7em;text-shadow:0 1px 5px #08304c}#menu[hidden]~#credits{display:none}</style>
+<canvas id="scene"></canvas><div id="veil"></div>
+<section id="ui" hidden>
+<div id="menu">
+<div class="over">◢ &nbsp; LINEA &nbsp; / &nbsp; 27 &nbsp; &nbsp; DOWNHILL</div>
+<h1 id="title">Summit<br>Pass</h1><div id="stats">2.43 km &nbsp; · &nbsp; 3 checkpoints &nbsp; · &nbsp; Sunset</div>
+<div id="deck"><button id="prev" aria-label="Previous board">❮</button><div id="deckName"></div><button id="next" aria-label="Next board">❯</button></div>
+<div id="options"><button id="graphics"></button><button id="sensitivity"></button><button id="audio"></button></div>
+<button id="go">START RUN &nbsp; ❯</button><button id="back" hidden>BOARD SELECT</button>
+<div id="guide">Hold brake while turning to slide</div>
+</div>
+<div id="record"></div><a id="credits" href="./credits.txt" target="_blank" rel="noopener">Credits</a>
+<div id="hud" hidden>
+<button id="pause" aria-label="Pause">❚❚</button><div id="lap"><small>LAP</small> 1 / 1</div>
+<div id="time"></div><div id="best"></div>
+<div id="progress"><b id="bar"></b><span id="dot"></span></div><div id="count"></div>
+<div id="rank"><small>POS</small><span id="position"></span></div>
+<canvas id="mini" width="150" height="225"></canvas><div id="remain"></div>
+<div id="speed"><b id="kmh">0</b><small>km/h</small></div>
+<button class="control" id="left" aria-label="Left"><div class="arrow"></div></button>
+<button class="control" id="right" aria-label="Right"><div class="arrow"></div></button>
+<button class="control" id="brake"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="4"><circle cx="22" cy="22" r="17"/><circle cx="22" cy="22" r="7"/><path d="M3 22A19 19 0 0 1 21 3" stroke-width="8"/><path d="M32 14l1 1m0 13 1 1m-13 4h1m-12-5 1 1"/></svg><span>BRAKE</span></button>
+<div id="message" hidden></div>
+</div></section><div id="loading">LINEA &nbsp; / &nbsp; 27<span id="status">Preparing Summit Pass</span></div>
+
+<script src="./assets/summit-9d25a70e96ce.js"></script></html>

@@ -166,3 +166,10 @@
 
 /velodromex/
   Cache-Control: no-cache
+
+# Summit Pass
+/linea/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/linea/
+  Cache-Control: no-cache
