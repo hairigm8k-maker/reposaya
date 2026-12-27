@@ -5,19 +5,63 @@ import {clamp,dashboard,tunnelExposure} from './sim.mjs'
 import {Vegetation} from './vegetation.mjs'
 const V=(...a)=>new T.Vector3(...a)
 const BASE='assets/'
-const loader=new GLTFLoader()
+const manager=new T.LoadingManager()
+const loader=new GLTFLoader(manager)
+const textures=new T.TextureLoader(manager)
 T.Cache.enabled=true
+const queue=[]
+let active=0,retryAt=0
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function fetchAsset(url){
+ if(active>=4)await new Promise(resolve=>queue.push(resolve))
+ else active++
+ try{
+   for(let attempt=0;attempt<5;attempt++){
+     if(retryAt>Date.now())await sleep(retryAt-Date.now()+Math.random()*240)
+     let res
+     try{
+       res=await fetch(url,{signal:AbortSignal.timeout(65000)})
+     }catch(error){
+       if(attempt>=2)throw error
+       await sleep(1000*2**attempt)
+       continue
+     }
+     if(res.ok)return await res.arrayBuffer()
+     if(![408,429,500,502,503,504].includes(res.status)||attempt===4)throw Error(url+' (HTTP '+res.status+')')
+     await res.body?.cancel()
+     const hint=res.headers.get('Retry-After')
+     const delay=hint?(Number(hint)*1000||Date.parse(hint)-Date.now()):0
+     retryAt=Math.max(retryAt,Date.now()+Math.max(delay||0,1500*2**attempt))
+   }
+ }finally{
+   if(queue.length)queue.shift()()
+   else active--
+ }
+}
+let materialPromise
+function loadMaterials(){
+ if(!materialPromise)materialPromise=fetchAsset(BASE+'materials.bin').then(buffer=>{
+   const len=new DataView(buffer).getUint32(0,true)
+   const manifest=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,len)))
+   const urls=new Map()
+   let offset=4+len
+   for(const [name,size] of manifest){
+     urls.set(BASE+name,URL.createObjectURL(new Blob([new Uint8Array(buffer,offset,size)],{type:'image/webp'})))
+     offset+=size
+   }
+   manager.setURLModifier(url=>urls.get(url)||url)
+ }).catch(err=>{materialPromise=null;throw err})
+ return materialPromise
+}
 export async function request(file){
  const rev=/^land\/c\d+\.bin$|^route\.json$|ST16-Exterior/.test(file)?'?v=1.1':''
- const res=await fetch(BASE+file+rev,{signal:AbortSignal.timeout(65000)})
- if(!res.ok)throw Error(file+' (HTTP '+res.status+')')
- if(!file.endsWith('.bin'))return res.json()
- const data=await res.arrayBuffer()
+ const data=await fetchAsset(BASE+file+rev)
+ if(!file.endsWith('.bin'))return JSON.parse(new TextDecoder().decode(data))
  if(new Uint8Array(data)[0]!==31)return data
  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 async function model(name){
- const data=await request(name+'.bin')
+ const [data]=await Promise.all([request(name+'.bin'),loadMaterials()])
  const pack=await loader.parseAsync(data,BASE)
  pack.scene.traverse(n=>{
    if(n.isLight)n.intensity=Math.min(n.intensity,5)
@@ -146,8 +190,8 @@ export class World {
  }
  get assetCount(){return this.slots.size}
  async init(){
-   const texture=new T.TextureLoader()
-   const [track,train,grove,canopy,ground]=await Promise.all([request('track.bin'),model('train'),model('grove'),texture.loadAsync('assets/canopy.webp'),texture.loadAsync('assets/textures/foliage-grasss.webp')])
+   const texture=async name=>{await loadMaterials();return textures.loadAsync(BASE+name)}
+   const [track,train,grove,canopy,ground]=await Promise.all([request('track.bin'),model('train'),model('grove'),texture('canopy.webp'),texture('textures/foliage-grasss.webp')])
    this.track=JSON.parse(new TextDecoder().decode(track))
    ground.userData.shared=true
    this.forest=new Vegetation(this.scene,grove.scene,canopy,ground,this.route,this.track)
