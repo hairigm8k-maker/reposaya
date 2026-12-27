@@ -15,7 +15,7 @@
 
   # --- Content Security Policy ---
   # Whitelist semua CDN yang digunakan (termasuk Google AdSense)
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://esm.sh https://challenges.cloudflare.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com https://www.youtube.com https://s.ytimg.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://*.doubleclick.net https://www.google.com https://fundingchoicesmessages.google.com https://www.googletagservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.youtube.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https://esm.sh https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflare.com https://wa.me https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com https://fundingchoicesmessages.google.com; frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com https://youtube.com https://youtu.be https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://script.google.com https://wa.me
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://esm.sh https://challenges.cloudflare.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com https://www.youtube.com https://s.ytimg.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://*.doubleclick.net https://www.google.com https://fundingchoicesmessages.google.com https://www.googletagservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.youtube.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' blob: data: wss://hairiamri.buzz https://esm.sh https://challenges.cloudflare.com https://cloudflareinsights.com https://*.cloudflare.com https://wa.me https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com https://fundingchoicesmessages.google.com; frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com https://youtube.com https://youtu.be https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://script.google.com https://wa.me
 
 # ============================================
 # Jangan apply security headers pada admin
@@ -117,6 +117,52 @@
   X-Robots-Tag: noindex, nofollow
 
 
+# GASPOL game: models and images change rarely, code is revalidated
+/gaspol/models/*
+  Cache-Control: public, max-age=604800
+
+/gaspol/assets/*
+  Cache-Control: public, max-age=604800
+
+/gaspol/vendor/*
+  Cache-Control: public, max-age=2592000
+
+/gaspol/js/*
+  Cache-Control: no-cache
+
+/gaspol/css/*
+  Cache-Control: no-cache
+
 # Dashboard JS — no cache (dev)
 /dashboard/*.js
   Cache-Control: no-cache, no-store, must-revalidate
+
+# Takraw League game: Vite build, file names in assets/ carry a content hash
+/takrawleague/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/takrawleague/
+  Cache-Control: no-cache
+
+# Drag Legends game: code files carry a content hash, models and audio change rarely
+/draglegends/assets/*
+  Cache-Control: public, max-age=86400
+
+/draglegends/
+  Cache-Control: no-cache
+
+# Velodrome X game: Vite build, code files carry a content hash; models, audio and track data change rarely
+/velodromex/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/velodromex/models/*
+  Cache-Control: public, max-age=86400
+
+/velodromex/audio/*
+  Cache-Control: public, max-age=86400
+
+/velodromex/data/*
+  Cache-Control: public, max-age=86400
+
+/velodromex/
+  Cache-Control: no-cache

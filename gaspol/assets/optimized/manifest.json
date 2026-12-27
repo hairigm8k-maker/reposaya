@@ -1,0 +1,41 @@
+{
+  "files": {
+    "assets/lokasi/bandar/langit.jpg": "assets/optimized/lokasi/bandar/langit.webp",
+    "assets/lokasi/bandar/belakang.png": "assets/optimized/lokasi/bandar/belakang.webp",
+    "assets/lokasi/kampung/langit.jpg": "assets/optimized/lokasi/kampung/langit.webp",
+    "assets/lokasi/kampung/belakang.png": "assets/optimized/lokasi/kampung/belakang.webp",
+    "assets/lokasi/litar/langit.jpg": "assets/optimized/lokasi/litar/langit.webp",
+    "assets/lokasi/litar/belakang.png": "assets/optimized/lokasi/litar/belakang.webp",
+    "assets/banner/banner-01.jpg": "assets/optimized/banner/banner-01.webp",
+    "assets/banner/banner-02.jpg": "assets/optimized/banner/banner-02.webp",
+    "assets/banner/banner-03.jpg": "assets/optimized/banner/banner-03.webp",
+    "models/budak_bandar.glb": "models/optimized/budak_bandar.glb",
+    "models/Honda_EX5.glb": "models/optimized/Honda_EX5.glb",
+    "models/Kampung_Rider.glb": "models/optimized/Kampung_Rider.glb",
+    "models/kapcai.glb": "models/optimized/kapcai.glb",
+    "models/Rider_MY.glb": "models/optimized/Rider_MY.glb"
+  },
+  "meta": {
+    "assets/lokasi/bandar/belakang.png": {
+      "bottom": 0.913,
+      "keyed": true
+    },
+    "assets/lokasi/kampung/belakang.png": {
+      "bottom": 0.9724,
+      "keyed": true
+    },
+    "assets/lokasi/litar/belakang.png": {
+      "bottom": 0.9627,
+      "keyed": true
+    },
+    "assets/banner/banner-01.jpg": {
+      "cropped": true
+    },
+    "assets/banner/banner-02.jpg": {
+      "cropped": true
+    },
+    "assets/banner/banner-03.jpg": {
+      "cropped": true
+    }
+  }
+}

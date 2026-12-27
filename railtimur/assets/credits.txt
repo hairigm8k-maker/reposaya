@@ -1,0 +1,52 @@
+DATA AND MODEL CREDITS
+
+Map features and database extracts © OpenStreetMap contributors.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+OSM-derived databases and extracts are provided under the Open Database License
+1.0. Retain the attribution in downstream maps and include the data licence.
+The route is a derived selection with projected coordinates and smoothed geometry.
+Rail source via Overpass API, 27 December 2026. Context via Geofabrik, 26 December.
+https://download.geofabrik.de/asia/malaysia-singapore-brunei.html
+
+Terrain surface, adapted and resampled
+Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence
+and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA.
+All rights reserved.
+The organisations in charge of the Copernicus programme by law or by delegation
+do not incur any liability for any use of the Copernicus WorldDEM-30.
+https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf
+https://registry.opendata.aws/copernicus-dem/
+
+Land cover, reclassified as surface colour and tree placement masks
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)
+processed by ESA WorldCover consortium.
+Zanaga et al. (2022). ESA WorldCover 10 m 2021 v200.
+https://doi.org/10.5281/zenodo.7254221
+https://esa-worldcover.org/en/data-access
+https://creativecommons.org/licenses/by/4.0/
+
+PROJECT REFERENCES
+
+Bernama, 7 November 2026. Phase 1 handover and reference length.
+https://bernama.com/en/news.php?id=2631410
+CCCC, November 2026. Contractor's description of the 519.3 km section and 16 stops.
+https://en.ccccltd.cn/xwzx/ywfb/202611/t20261123_229366.html
+Malaysia Rail Link, 12 July 2025. Genting Tunnel breakthrough and length.
+https://www.mrl.com.my/wp-content/uploads/2025/07/COPYDR_1.pdf
+Malaysia Rail Link, project alignment diagram and technical presentation.
+https://www.mrl.com.my/wp-content/uploads/2023/05/ECRL-Alignment-1552023.pdf
+https://www.mida.gov.my/wp-content/uploads/2024/06/Slides-MRL.pdf
+Ministry of Transport, 14 August 2026. Principal station motifs, pages 6–8.
+https://www.mot.gov.my/en/YBM%20Speeches/Year%202026/TEKS%20UCAPAN%20YB%20MENTERI%20PENGANGKUTAN%20%2814%20OGOS%202026%29.pdf
+https://bernama.com/en/news.php?id=2594333
+Malaysia Rail Link, Kota Bharu station, 12 May 2023.
+https://www.mrl.com.my/wp-content/uploads/2023/05/Press-Release-PM-Launches-Construction-of-ECRLs-First-Station-Translation.pdf
+Individual station context and OSM polygons are listed in StationSources.json.
+
+Original reconstruction geometry and adapted environment modules from the
+project's prior ECRL_3D_ASSET_LIBRARY. Includes original procedural textures,
+reused character rigs and edited scene assemblies. Wayfinding uses rendered
+DejaVu Sans lettering. No operator affiliation or approval is implied.
+All inferred equipment positions, room layouts, effects and timings are visual studies.
